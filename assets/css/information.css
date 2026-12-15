@@ -1,0 +1,29 @@
+.jumbify-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem 1.3rem;
+  margin: 2rem auto 0;
+  color: #614d3b;
+  font: 600 .925rem/1.5 system-ui, sans-serif;
+}
+.jumbify-links a { padding: .55rem 0; }
+.jumbify-links a:hover, .jumbify-links a[aria-current], .information article a {
+  color: #a43914;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.information { background: #fff9ee; color: #30291f; }
+.information main { max-width: 47rem; margin: auto; padding: 2rem 1.35rem 4rem; }
+.information header { text-align: center; border-bottom: 1px solid #dfd3bf; padding-bottom: 1rem; }
+.information .top-wordmark { font-size: 3rem; color: #b84310; animation: none; text-shadow: none; }
+.information .jumbify-links { margin-top: .6rem; }
+.information h1, .information h2 { font-family: Fraunces, Georgia, serif; font-weight: 500; line-height: 1.16; }
+.information h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 2.5rem 0 .5rem; }
+.information h2 { font-size: 1.65rem; margin: 2rem 0 .7rem; }
+.information article { line-height: 1.7; font-size: 1.05rem; overflow-wrap: anywhere; }
+.information article p, .information li { margin: .65rem 0; }
+.information ul { padding-left: 1.25rem; }
+.information .updated { color: #72604d; font-size: .92rem; }
+.information footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #dfd3bf; }
+.store-page .jumbify-links { padding: 0 1.25rem 2rem; }

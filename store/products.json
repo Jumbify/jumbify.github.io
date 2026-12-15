@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "id": "whiteboard-holder",
+      "name": "Volleyball Whiteboard Holder & Shelf",
+      "description": "A 3D-printed whiteboard holder and shelving designed to be strapped to a 4 to 8 in square pole. Originally created for volleyball courts and putting your name in to play.",
+      "image": "/images/store/whiteboard-holder.png",
+      "imageAlt": "Whiteboard holder with a white panel, a dry erase marker on the top shelf, and an upright phone on the bottom shelf.",
+      "model": "/assets/models/whiteboard-holder.glb",
+      "modelAlt": "Interactive 3D whiteboard holder with a white panel, a dry erase marker on the top shelf, and an upright phone on the bottom shelf.",
+      "modelOrbit": "-25deg 75deg 145%",
+      "options": [
+        {
+          "id": "files",
+          "name": "3D files",
+          "type": "digital",
+          "url": "",
+          "status": "coming-soon"
+        }
+      ]
+    }
+  ]
+}
