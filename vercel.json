@@ -1,0 +1,25 @@
+{
+  "redirects": [
+    {
+      "source": "/leyline",
+      "destination": "https://games.jumbify.com/leyline/",
+      "permanent": false
+    },
+    {
+      "source": "/leyline/",
+      "destination": "https://games.jumbify.com/leyline/",
+      "permanent": false
+    },
+    {
+      "source": "/purchases",
+      "destination": "/refunds",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy",
+      "permanent": true
+    }
+  ],
+  "cleanUrls": true
+}

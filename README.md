@@ -1,6 +1,6 @@
 # Jumbify Website
 
-Small static placeholder site for `jumbify.com`.
+Shared pages for Jumbify, Leyline and Wordhenge live at /about, /privacy, /terms, /refunds and /contact. Edit the corresponding HTML files here. Vercel serves extensionless URLs. Keep the game links and legacy redirects pointed to these paths.
 
 ## Hosting
 

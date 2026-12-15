@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Stuff · Jumbify</title>
+		<meta name="description" content="Digital files and 3D-printed products from Jumbify." />
+		<meta name="theme-color" content="#fff8e8" />
+		<link rel="canonical" href="https://jumbify.com/store" />
+		<link rel="icon" href="/images/logo.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Lobster&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="/assets/css/jumbify.css" />
+		<link rel="stylesheet" href="/assets/css/store.css" />
+		<script src="/assets/js/analytics.js" defer></script>
+		<script src="/assets/js/store.js" defer></script>
+		<link rel="stylesheet" href="/assets/css/information.css" />
+	</head>
+	<body class="store-page">
+		<a class="skip-link" href="#main">Skip to content</a>
+		<header class="store-header page-width">
+			<a class="top-wordmark store-wordmark" href="/" aria-label="Jumbify home">Jumbify</a>
+			<nav aria-label="Main navigation">
+				<a href="/">Home</a>
+				<a href="/contact">Support</a>
+				<a href="/store" aria-current="page">Stuff <span class="nav-dot" aria-hidden="true"></span></a>
+			</nav>
+		</header>
+		<main id="main" class="page-width">
+			<section class="store-intro" aria-labelledby="store-title">
+				<h1 id="store-title">Stuff</h1>
+			</section>
+			<section class="collection" aria-label="Products">
+				<div id="catalog" class="product-list" aria-busy="true">
+					<p class="catalog-message" role="status">Loading the collection…</p>
+				</div>
+				<noscript><p class="catalog-message">Please enable JavaScript to see the collection and purchase options.</p></noscript>
+			</section>
+		</main>
+		<footer><nav class="jumbify-links" aria-label="Jumbify information">
+  <a href="/about">About</a>
+  <a href="/privacy">Privacy</a>
+  <a href="/terms">Terms</a>
+  <a href="/refunds">Purchases &amp; refunds</a>
+  <a href="/contact">Contact</a>
+</nav></footer>
+		<template id="product-template">
+			<article class="product">
+				<div class="product-visual">
+					<img class="product-image" width="800" height="640" loading="lazy" decoding="async" />
+					<span class="model-status" role="status" hidden></span>
+				</div>
+				<div class="product-details">
+					<h2 class="product-name"></h2>
+					<p class="product-description"></p>
+					<div class="product-links"></div>
+				</div>
+			</article>
+		</template>
+	</body>
+</html>
