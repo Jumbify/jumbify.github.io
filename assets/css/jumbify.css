@@ -126,15 +126,37 @@ h1, p { margin-top: 0; }
 	gap: .5rem;
 }
 .release-status {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	gap: .45rem;
 	vertical-align: middle;
-	padding: .2rem .6rem;
+	padding: .35rem .8rem;
+	border: 2px solid #442709;
 	border-radius: 999px;
-	background: #e8f3df;
-	color: #305e20;
-	font: 650 .8125rem/1.3 system-ui, sans-serif;
+	background: #ffcd54;
+	color: #352006;
+	box-shadow: 0 2px 0 #442709;
+	font: 800 .875rem/1.2 system-ui, sans-serif;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+.release-status::before {
+	content: "";
+	width: 1em;
+	height: 1em;
+	background: currentColor;
+	clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
 }
 .project-wordhenge { --project-accent: #3a7026; }
+.project-wordhenge > div { position: relative; }
+.project-wordhenge .release-status {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	transform: translate(-50%, -50%);
+}
+.home-page .project-wordhenge h2 { margin-top: .75rem; }
 .project-stuff { --project-accent: #ab4217; }
 .home-page b { font-size: 1.3rem; }
 .home-page main > nav a:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 5px; }
