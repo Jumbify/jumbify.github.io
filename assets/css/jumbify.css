@@ -147,7 +147,7 @@ h1, p { margin-top: 0; }
 	clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
 }
 .project-wordhenge { --project-accent: #3a7026; }
-.project-miniboss { --project-accent: #946009; }
+.project-meadowknight { --project-accent: #946009; }
 .project > div { position: relative; }
 .project .release-status {
 	position: absolute;

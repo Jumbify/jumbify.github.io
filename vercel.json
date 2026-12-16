@@ -1,13 +1,23 @@
 {
   "redirects": [
     {
+      "source": "/meadowknight",
+      "destination": "https://games.jumbify.com/meadowknight/",
+      "permanent": false
+    },
+    {
+      "source": "/meadowknight/",
+      "destination": "https://games.jumbify.com/meadowknight/",
+      "permanent": false
+    },
+    {
       "source": "/miniboss",
-      "destination": "https://games.jumbify.com/miniboss/",
+      "destination": "https://games.jumbify.com/meadowknight/",
       "permanent": false
     },
     {
       "source": "/miniboss/",
-      "destination": "https://games.jumbify.com/miniboss/",
+      "destination": "https://games.jumbify.com/meadowknight/",
       "permanent": false
     },
     {
