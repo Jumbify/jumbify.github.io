@@ -96,14 +96,12 @@ h1, p { margin-top: 0; }
 .home-page p { margin: 0; line-height: 1.55; color: #64594c; }
 .home-page header p { font-size: clamp(1rem, 2vw, 1.2rem); text-wrap: balance; }
 .home-page main > nav {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	justify-content: center;
 	gap: 1.5rem;
 }
 .project {
-	flex: 1 1 20rem;
-	max-width: 28.25rem;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
@@ -149,14 +147,15 @@ h1, p { margin-top: 0; }
 	clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
 }
 .project-wordhenge { --project-accent: #3a7026; }
-.project-wordhenge > div { position: relative; }
-.project-wordhenge .release-status {
+.project-miniboss { --project-accent: #946009; }
+.project > div { position: relative; }
+.project .release-status {
 	position: absolute;
 	top: 0;
 	left: 50%;
 	transform: translate(-50%, -50%);
 }
-.home-page .project-wordhenge h2 { margin-top: .75rem; }
+.home-page h2:has(.release-status) { margin-top: .75rem; }
 .project-stuff { --project-accent: #ab4217; }
 .home-page b { font-size: 1.3rem; }
 .home-page main > nav a:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 5px; }
@@ -165,9 +164,12 @@ h1, p { margin-top: 0; }
 	.home-page main > nav a { transition: transform .2s ease, box-shadow .2s ease; }
 	.home-page main > nav a:hover { transform: translateY(-4px); box-shadow: 0 9px 0 #efe5d5; }
 }
+@media (max-width: 1279px) {
+	.home-page main > nav { grid-template-columns: repeat(2, minmax(0, 28.25rem)); }
+}
 @media (max-width: 700px) {
 	.home-page main { max-width: 27rem; }
-	.project { flex-basis: 100%; }
+	.home-page main > nav { grid-template-columns: minmax(0, 1fr); }
 	.home-page main > nav div { padding: 1.15rem 1.35rem; }
 	.home-page h2 { font-size: 1.85rem; }
 	.home-page main > nav span { margin-top: .75rem; }
