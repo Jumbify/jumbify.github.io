@@ -49,3 +49,5 @@ Open `index.html` directly, or run a simple static server:
 ```sh
 python3 -m http.server 8000
 ```
+
+The short links `/leyline` and `/miniboss` redirect to the matching games on `games.jumbify.com` with a trailing slash for relative assets.
