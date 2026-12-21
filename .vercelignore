@@ -1,3 +1,8 @@
 CNAME
 README.md
 .gitignore
+
+.github
+*.mjs
+*.jsonc
+dist
