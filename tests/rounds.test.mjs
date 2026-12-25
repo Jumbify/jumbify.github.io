@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { act, roundView, timeout, modes } from "../rounds.mjs";
+
+function setup(mode, n = 3) {
+  const s = {
+    phase: "lobby",
+    pack: "Family",
+    mode,
+    round: 1,
+    turn: 0,
+    used: [],
+    custom: [],
+    players: Array.from({ length: n }, (_, i) => ({
+      name: "Fox" + i,
+      score: 0,
+    })),
+  };
+  const send = (me, type, extra = {}) =>
+    act(s, me, { type, turn: s.turn, ...extra }, () => true);
+  return {
+    s,
+    send,
+    play: (me, value) => send(me, "submit", { value }),
+    view: (me = -1) => roundView(s, s.players, me),
+  };
+}
+test("only a host can start, advance and reset a room, and old submissions expire", () => {
+  for (const mode of Object.keys(modes)) {
+    const { s, send, play } = setup(mode);
+    assert(!setup(mode, 2).send(-1, "start"));
+    assert(!send(0, "start"));
+    assert(send(-1, "start"));
+    assert(!send(-1, "next"));
+    assert(!send(0, "reset"));
+    assert(!send(0, "submit", { turn: 0, value: 0 }));
+    s.until = Date.now() - 1;
+    assert(!play(0, 0));
+    for (let i = 0; i < 4 && s.phase !== "report"; i++) timeout(s);
+    assert.equal(s.phase, "report");
+    assert(!send(0, "next"));
+    assert(send(-1, "next"));
+    assert.equal(s.round, 2);
+    assert(send(-1, "reset"));
+    assert.equal(s.phase, "lobby");
+  }
+});
+test("Most Likely hides interim scores and splits tied top picks without exposing voter order", () => {
+  const { s, send, play, view } = setup("likely", 5);
+  assert(!send(0, "settings", { pack: "Savage" }));
+  assert(!send(-1, "settings", { pack: "Custom", words: [" "] }));
+  assert(send(-1, "settings", { pack: "Custom", words: ["dance", "sing"] }));
+  assert.equal(view(0).custom, undefined);
+  assert(send(-1, "start"));
+  assert.equal(s.rounds, 2);
+  assert(!play(0, 5));
+  assert(play(0, 2));
+  assert(!play(0, 1));
+  assert.equal(view().entries, undefined);
+  for (const [i, pick] of [
+    [1, 1],
+    [2, 2],
+    [3, 1],
+    [4, 4],
+  ])
+    assert(play(i, pick));
+  assert.deepEqual(view().rows, [
+    ["Fox1", "2 votes"],
+    ["Fox2", "2 votes"],
+    ["Fox4", "1 vote"],
+  ]);
+  assert(view().players.every((p) => p.score === 0));
+  assert.deepEqual(
+    s.players.map((p) => p.score),
+    [1, 1, 1, 1, 0],
+  );
+  const prompt = s.prompt;
+  send(-1, "next");
+  assert.notEqual(s.prompt, prompt);
+  timeout(s);
+  assert.equal(view().players[0].score, 1);
+  assert(!send(-1, "next"));
+});
+test("Mind Meld only reveals submitted answers together and scores normalized matches", () => {
+  const { s, send, play, view } = setup("meld");
+  send(-1, "start");
+  assert(!play(0, ["?!"]));
+  assert(play(0, ["Ice cream"]));
+  assert(!JSON.stringify(view()).includes("Ice cream"));
+  assert(!play(0, ["Other"]));
+  assert(play(1, ["ice-cream!"]));
+  timeout(s);
+  assert.deepEqual(
+    s.players.map((p) => p.score),
+    [1, 1, 0],
+  );
+  send(-1, "next");
+  for (let i = 0; i < 3; i++) assert(play(i, ["Ａ"]));
+  assert.deepEqual(
+    s.players.map((p) => p.score),
+    [4, 4, 3],
+  );
+});
+test("Most Likely does not repeat a question in a match, including on rematch", () => {
+  const { s, send } = setup("likely");
+  for (let game = 0; game < 5; game++) {
+    const seen = new Set();
+    assert(send(-1, "start"));
+    for (let i = 0; i < 8; i++) {
+      assert(!seen.has(s.prompt));
+      seen.add(s.prompt);
+      timeout(s);
+      if (i < 7) assert(send(-1, "next"));
+    }
+    send(-1, "reset");
+  }
+});

@@ -1,0 +1,215 @@
+const prompts = [
+  "The last thing you want to hear over a plane’s speakers",
+  "A message that would get you kicked out of the family group chat",
+  "The only reason a ghost would move out of your house",
+  "A terrible slogan for a discount dentist",
+  "The real reason dinosaurs disappeared",
+  "A weird question to ask at the end of a job interview",
+  "What your dog would name you",
+  "An ice cream flavor that never made it past testing",
+  "The worst thing to find in a fortune cookie",
+  "A rejected name for a dating app",
+  "What the moon would say if it could finally talk back",
+  "A sentence that instantly ruins a wedding toast",
+  "A strange way to end a voicemail to your boss",
+  "The world’s least impressive magic trick",
+  "An unusual thing to whisper to a bowling ball",
+  "What a pirate says when the treasure chest is empty",
+  "The first law passed by a toddler president",
+  "A warning label that would make you put down a sandwich",
+  "The strangest thing to hear from the next bathroom stall",
+  "An absolutely useless superhero origin story",
+  "A headline from the day cats took over the world",
+  "The one thing you shouldn’t say to a driving instructor",
+  "A suspiciously specific rule at summer camp",
+  "An odd thing for a GPS to announce at midnight",
+  "The first thing aliens would complain about on Earth",
+  "A terrible reason to wake a sleeping dragon",
+  "The title of a horror movie about doing laundry",
+  "The real reason a restaurant only has one star",
+  "An awkward thing to have engraved on a trophy",
+  "A bad excuse for missing your own birthday party",
+  "An unusual item to bring to a sword fight",
+  "The least inspiring thing to write on a gym wall",
+  "An unexpected feature on a luxury toilet",
+  "The worst possible last line of a children’s book",
+  "A strange thing to yell during a silent auction",
+  "The secret ingredient in grandma’s suspiciously good soup",
+  "A reason to turn back ten feet from the summit",
+  "The slogan of a very honest hotel",
+  "The most alarming thing to hear from your barber",
+  "An emergency that would make a vampire call the dentist",
+  "The first thing a snowman buys with a million dollars",
+  "A suspicious thing to write on a moving box",
+  "What your fridge thinks when you open it for the sixth time",
+  "A bad name for a roller coaster made of wood",
+  "A new Olympic event for people who hate exercise",
+  "The title of a raccoon’s best-selling memoir",
+  "A sign you picked the wrong escape room",
+  "A strange thing to ask a mall Santa for",
+  "An excuse for getting banned from the aquarium",
+  "The real reason the magician needs a volunteer",
+  "The name of a band made up entirely of accountants",
+  "The last thing you’d want your smart speaker to order",
+  "A less glamorous job for a retired fairy godmother",
+  "A terrible thing to write on a surprise party invitation",
+  "A strange place to discover a tiny door",
+  "Something a time traveler would regret bringing to the past",
+  "A terrible way to convince someone you’re a doctor",
+  "A theme park attraction for extremely tired parents",
+  "An odd reason for a lifeguard to blow the whistle",
+  "A text that makes you immediately turn the car around",
+];
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+export function start(s) {
+  const n = s.players.length;
+  if (!s.punchDeck || s.punchDeck.length < n) {
+    const previous = new Set(s.punch?.pairs.map((p) => p.prompt));
+    s.punchDeck = shuffle(prompts.filter((p) => !previous.has(p)));
+  }
+  // Adjacent players in a random ring share a prompt. Shuffle the matchups
+  // separately so their order gives away neither the authors nor their seats.
+  const ring = shuffle(s.players.map((_, i) => i));
+  const pairs = shuffle(
+    ring.map((id, i) => ({
+      prompt: s.punchDeck.pop(),
+      authors: shuffle([id, ring[(i + 1) % n]]),
+      answers: [],
+      votes: {},
+    })),
+  );
+  s.punch = { pairs, index: 0, written: {} };
+  s.phase = "write";
+  s.until = Date.now() + 90000;
+}
+
+function assignments(s, me) {
+  return s.punch.pairs.filter((p) => p.authors.includes(me));
+}
+
+function matchup(s) {
+  return s.punch.pairs[s.punch.index];
+}
+
+function reveal(s) {
+  const pair = matchup(s);
+  const votes = Object.values(pair.votes);
+  pair.points = pair.authors.map((id, i) => {
+    const points = !pair.answers[i]
+      ? 0
+      : !pair.answers[1 - i]
+        ? 1
+        : votes.filter((v) => v === i).length;
+    s.players[id].score += points;
+    return points;
+  });
+  s.phase = "revealPair";
+  s.until = Date.now() + 6000;
+}
+
+export function advance(s) {
+  if (s.phase === "vote") return reveal(s);
+  if (s.phase === "revealPair") s.punch.index++;
+  else if (s.phase !== "write") return;
+  while (matchup(s)) {
+    const { answers } = matchup(s);
+    if (answers[0] && answers[1]) {
+      s.phase = "vote";
+      s.until = Date.now() + 20000;
+      return;
+    }
+    if (answers[0] || answers[1]) return reveal(s);
+    s.punch.index++;
+  }
+  s.phase = "report";
+  s.until = null;
+}
+
+export function submit(s, me, value) {
+  if (!Number.isInteger(me) || !s.players[me] || Date.now() >= s.until)
+    return false;
+  if (s.phase === "write") {
+    if (
+      s.punch.written[me] ||
+      !Array.isArray(value) ||
+      value.length !== 2 ||
+      !Array.from(value).every(
+        (v) => typeof v === "string" && v.trim() && v.length <= 100,
+      )
+    )
+      return false;
+    assignments(s, me).forEach((p, i) => {
+      p.answers[p.authors.indexOf(me)] = value[i].trim();
+    });
+    s.punch.written[me] = true;
+    if (Object.keys(s.punch.written).length === s.players.length) advance(s);
+  } else if (s.phase === "vote") {
+    const { authors, votes } = matchup(s);
+    if (authors.includes(me) || me in votes || ![0, 1].includes(value))
+      return false;
+    votes[me] = value;
+    if (Object.keys(votes).length === s.players.length - 2) advance(s);
+  } else return false;
+  return true;
+}
+
+export function view(s, me) {
+  const n = s.players.length;
+  const base = { locked: true, ready: 0, total: 0 };
+  if (s.phase === "write") {
+    const locked = me < 0 || !!s.punch.written[me];
+    return {
+      prompt: "Write two punchlines",
+      note: "Two writers per prompt. Keep your answers secret!",
+      fields: locked ? undefined : assignments(s, me).map((p) => p.prompt),
+      locked,
+      ready: Object.keys(s.punch.written).length,
+      total: n,
+    };
+  }
+  if (s.phase === "report") {
+    return {
+      ...base,
+      prompt: "Round complete",
+      note: "Each vote earns one point.",
+    };
+  }
+  const { prompt, answers, authors, votes, points } = matchup(s);
+  if (s.phase === "vote") {
+    const author = authors.includes(me);
+    return {
+      prompt,
+      choices: answers,
+      locked: me < 0 || author || me in votes,
+      ready: Object.keys(votes).length,
+      total: n - 2,
+      note: author
+        ? "You wrote one of these. Let the others decide!"
+        : me in votes
+          ? "Vote locked."
+          : "Vote for the funniest answer.",
+    };
+  }
+  return {
+    ...base,
+    prompt,
+    rows: authors.map((id, i) => [
+      s.players[id].name + " +" + points[i],
+      answers[i] || "No answer",
+    ]),
+    note:
+      !answers[0] || !answers[1]
+        ? "Unopposed answer earns one point."
+        : points[0] === points[1]
+          ? "Tie!"
+          : "One point per vote.",
+  };
+}

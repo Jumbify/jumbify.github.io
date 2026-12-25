@@ -1,0 +1,160 @@
+.cover.extra::before,
+.cover.extra::after {
+  display: none;
+}
+.extra.likely {
+  background: url(./likely.svg) center/cover;
+}
+.extra.punch {
+  background: url(./punch.svg) center/cover;
+}
+.extra.meld {
+  background: url(./meld.svg) center/cover;
+}
+.extra.bluff {
+  background: url(./bluff.svg) center/cover;
+}
+body[data-mode="likely"] {
+  --theme: #ff95ce;
+  --pop: #ffe458;
+}
+body[data-mode="punch"] {
+  --theme: #ff7652;
+  --pop: #ffed8b;
+}
+body[data-mode="meld"] {
+  --theme: #af99ff;
+  --pop: #79f3d3;
+}
+body[data-mode="bluff"] {
+  --theme: #61dcc7;
+  --pop: #f5fa68;
+}
+body[data-mode] {
+  background:
+    radial-gradient(#211a4224 1.35px, transparent 1.5px) 0 0/16px 16px,
+    var(--theme);
+}
+body[data-mode] #room .panel {
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+  padding: clamp(15px, 2.2vw, 34px);
+}
+body[data-mode] #room .lobby .panel:first-child,
+body[data-mode] #room #start,
+body[data-mode] #room #clock:not(.urgent),
+body[data-mode] #room button:not(.quiet) {
+  background: var(--pop);
+}
+body[data-mode] #room .round h2 {
+  font: 900 clamp(24px, 3.4vw, 58px)/1.1 system-ui;
+  letter-spacing: -0.04em;
+  margin: 18px 0;
+}
+body[data-mode] #room #clock {
+  margin-left: auto;
+  font: 900 20px system-ui;
+  white-space: nowrap;
+}
+.round label,
+.round input {
+  display: block;
+  width: 100%;
+}
+.round input {
+  margin: 6px 0 18px;
+}
+.round .progress {
+  margin: 14px 0 0;
+  font-size: 0.92em;
+}
+.round .progress:empty {
+  display: none;
+}
+.round .answers,
+.round .picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.round .answers div,
+.round .picks > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff1d7;
+  border-radius: 14px;
+  padding: 12px;
+  text-align: left;
+  min-width: 0;
+}
+.round .answers div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.round .picks b {
+  border-radius: 50%;
+  background: #221c40;
+  color: white;
+  min-width: 1.85em;
+  line-height: 1.85;
+  text-align: center;
+}
+.round .picks button:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.round .picks button:disabled {
+  box-shadow: none;
+}
+.shared .round .picks:has(> :nth-child(2):last-child),
+.shared[data-phase="revealPair"] .answers {
+  grid-template-columns: 1fr 1fr;
+  font-size: clamp(22px, 3vw, 52px);
+}
+.shared .round .picks:has(> :nth-child(2):last-child) > *,
+.shared[data-phase="revealPair"] .answers div {
+  padding: 1em;
+  align-items: flex-start;
+}
+.shared .round .picks:has(> :nth-child(2):last-child) > :first-child,
+.shared[data-phase="revealPair"] .answers div:first-child {
+  background: var(--pop);
+}
+.shared .round {
+  font-size: clamp(17px, 1.65vw, 32px);
+}
+.packlist {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+body[data-mode] #room .packlist button {
+  padding: 8px 11px;
+  font-size: 16px;
+  box-shadow: none;
+  background: #fff;
+}
+body[data-mode] #room .packlist button[aria-pressed="true"] {
+  background: var(--theme);
+  box-shadow: 0 3px var(--ink);
+}
+#prompts textarea {
+  width: 100%;
+  margin: 12px 0;
+  font: inherit;
+  padding: 10px;
+}
+@media (max-width: 680px) {
+  .round .answers,
+  .round .picks {
+    gap: 8px;
+  }
+  .round .picks > * {
+    padding: 8px 10px;
+  }
+  body[data-mode] #room .round small {
+    font-size: 12px;
+  }
+}
