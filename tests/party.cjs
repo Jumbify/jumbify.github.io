@@ -53,12 +53,15 @@ const { chromium } = require("playwright"),
       p.on("websocket", (ws) => ws.on("socketerror", console.error));
     }
     await tv.goto(url);
-    await fits(tv, "article", [
+    await fits(tv, "#join", [
       [320, 568],
       [568, 320],
       [768, 1024],
       [1920, 1080],
     ]);
+    assert.equal(await tv.innerText("h1"), "Party Games");
+    await tv.click("#rules");
+    await tv.click("dialog[open] button");
     await tv.click("#create");
     await tv.waitForSelector("#qr canvas");
     const code = await tv.innerText("strong");
@@ -70,7 +73,10 @@ const { chromium } = require("playwright"),
       await p.goto(p === a ? tv.url() : url);
       await p.fill("#name", name);
       if (p === b) await p.fill("#code", code);
-      else assert.equal(await p.inputValue("#code"), code);
+      else {
+        assert.equal(await p.inputValue("#code"), code);
+        assert(await p.locator("#library").isHidden());
+      }
       await p.click("#join button");
       await p.waitForSelector(".person");
     }

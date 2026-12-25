@@ -54,8 +54,6 @@ header button {
 }
 button,
 input,
-article,
-#join,
 .panel,
 dialog,
 canvas {
@@ -87,26 +85,11 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-article,
-#join,
 .panel,
 dialog {
   box-shadow: 5px 6px #211a42;
   padding: clamp(18px, 3vw, 42px);
   border-radius: 28px;
-}
-article {
-  display: flex;
-  align-items: center;
-  background: #bba7ff;
-  justify-content: space-between;
-  overflow: hidden;
-}
-article div {
-  max-width: 480px;
-}
-article img {
-  width: 47%;
 }
 h1,
 h2,
@@ -114,51 +97,16 @@ h3,
 p {
   margin: 0 0 16px;
 }
-h1 {
-  font-size: clamp(65px, 9vw, 118px);
-  letter-spacing: -0.045em;
-  line-height: 0.85;
-  font-weight: 1000;
-  transform: rotate(-4deg);
-  margin: 20px 0 32px;
-}
-em {
-  color: #fff;
-  -webkit-text-stroke: 3px #211a42;
-  text-shadow: 2px 6px #211a42;
-}
 small {
   font-weight: 850;
   text-transform: uppercase;
   letter-spacing: 0.065em;
   font-size: 14px;
 }
-article p {
-  max-width: 390px;
-}
-#join,
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-#join {
-  margin: 26px 0;
-  flex-wrap: wrap;
-}
-#join h2 {
-  margin: 0 auto 0 0;
-}
-#code {
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  width: 180px;
-}
-#name {
-  width: 220px;
-}
-#join button {
-  background: #77e1bf;
 }
 dialog {
   max-width: min(460px, 90vw);
@@ -274,25 +222,6 @@ strong {
   header button {
     font-size: 14px;
   }
-  #join > * {
-    width: 100%;
-    flex-basis: 100%;
-  }
-  article {
-    position: relative;
-  }
-  article img {
-    position: absolute;
-    right: 0;
-    top: 48px;
-    width: min(40%, 250px);
-  }
-  article p {
-    max-width: 100%;
-  }
-  article button {
-    width: 100%;
-  }
   .lobby,
   .stage {
     grid-template-columns: 1fr;
@@ -302,9 +231,6 @@ strong {
   }
   small {
     font-size: 12px;
-  }
-  h1 {
-    font-size: clamp(46px, 14.5vw, 88px);
   }
   h2 {
     font-size: 22px;
@@ -728,36 +654,6 @@ body.short #guess button {
   header {
     margin: 0 auto 6px;
   }
-  article {
-    padding: 12px 18px;
-  }
-  article div {
-    width: 64%;
-  }
-  article h1 {
-    font-size: clamp(36px, 12vh, 62px);
-    margin: 8px 0 12px;
-    transform: rotate(-2deg);
-  }
-  article h1 br {
-    display: none;
-  }
-  article h1 em {
-    margin-left: 0.16em;
-    -webkit-text-stroke: 2px #211a42;
-    text-shadow: 1px 3px #211a42;
-  }
-  article img {
-    width: 33%;
-    position: static;
-  }
-  article p {
-    font-size: 15px;
-    margin-bottom: 10px;
-  }
-  article button {
-    padding: 8px 10px;
-  }
   body[data-phase="pick"] header {
     display: none;
   }
@@ -773,45 +669,6 @@ body.short #guess button {
   }
   #options button {
     padding: 8px;
-  }
-}
-@media (min-width: 1500px) and (min-height: 900px) {
-  body:not([data-phase]) :is(header, main) {
-    width: min(85vw, 136vh);
-  }
-  body:not([data-phase]) :is(header, article, #join) {
-    font-size: 2.3vh;
-  }
-  body:not([data-phase]) header a:first-child {
-    font-size: 3.4vh;
-  }
-  body:not([data-phase]) :is(header button, small) {
-    font-size: 1.8vh;
-  }
-  article div {
-    max-width: 50%;
-  }
-  article p {
-    max-width: 22em;
-    margin-bottom: 1em;
-  }
-  article h1 {
-    font-size: 13vh;
-  }
-  article,
-  #join {
-    padding: 3.5vh;
-  }
-  #join input {
-    width: 23vh;
-  }
-  #join {
-    gap: 1.5vh;
-  }
-  article button,
-  #join input,
-  #join button {
-    padding: 1.4vh 2.2vh;
   }
 }
 #options button span {
@@ -892,4 +749,156 @@ dialog tr:nth-child(odd) {
   #options button div {
     font-size: 13px;
   }
+}
+
+/* Doodle Dash */
+body[data-phase] {
+  --ink: #18162a;
+  --dots: radial-gradient(#18162a38 1.15px, transparent 1.45px) 0 0 / 6px 6px;
+  color: var(--ink);
+  background-color: #fff7db;
+  background-image:
+    linear-gradient(
+      115deg,
+      transparent 0%,
+      #fff7db 26%,
+      #fff7db 72%,
+      transparent
+    ),
+    radial-gradient(#f8953873 1.4px, transparent 1.65px);
+  background-size:
+    100% 100%,
+    7px 7px;
+  min-height: 100dvh;
+}
+body[data-phase] :is(.panel, dialog, #board) {
+  border-radius: 5px;
+  border-color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+body[data-phase] .panel {
+  background-color: #fffefa;
+}
+body[data-phase]
+  :is(
+    .lobby .panel:first-child,
+    #start,
+    #heard,
+    #clock:not(.urgent),
+    #guess button
+  ) {
+  background: var(--dots), #ffdc49;
+}
+body[data-phase] .lobby .panel:first-child {
+  background:
+    linear-gradient(120deg, transparent 30%, #ffdc49 65%), var(--dots), #ffdc49;
+}
+body[data-phase]
+  :is(h2, h3, #start, #heard, #reset:not(.quiet), #guess button) {
+  font-family: Bangers, Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.045em;
+}
+body[data-phase] :is(#start, #heard, #guess button) {
+  font-size: 23px;
+  line-height: 1;
+}
+body[data-phase] :is(h2, h3) {
+  font-size: clamp(28px, 2.8vw, 56px);
+}
+body[data-phase] #room h2.row {
+  font-family: inherit;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+body[data-phase] #room small {
+  display: inline-block;
+  background: #18162a;
+  color: #fff8dc;
+  padding: 4px 10px;
+  transform: skew(-6deg);
+  line-height: 1.15;
+}
+body[data-phase] #clock {
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  transform: rotate(3deg);
+  font:
+    normal 1em/1 Bangers,
+    Impact,
+    sans-serif;
+  letter-spacing: 0.05em;
+}
+body[data-phase] #packs button[aria-pressed="true"],
+body[data-phase] #rounds button[aria-pressed="true"] {
+  background: #75dcfa;
+}
+body[data-phase] #options button {
+  border-radius: 5px;
+  box-shadow: 4px 4px var(--ink);
+  background-image:
+    linear-gradient(110deg, transparent, #ffffff4d 24% 75%, transparent),
+    radial-gradient(#211a4230 1px, transparent 1.2px);
+  background-size:
+    100% 100%,
+    6px 6px;
+}
+body[data-phase] #options button span {
+  font:
+    19px/1 Bangers,
+    Impact,
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+body[data-phase] #feed div {
+  position: relative;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  margin: 0 4px 12px 9px;
+  background: white;
+}
+body[data-phase] #feed div:before {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  width: 11px;
+  height: 9px;
+  bottom: 1px;
+  left: -5px;
+  transform: skew(-32deg) rotate(-20deg);
+}
+body[data-phase] #feed div:first-child {
+  background: #fff2ac;
+}
+body[data-phase] .person {
+  background: #e5f4fa;
+  border-radius: 4px;
+}
+body[data-phase] #hint:not(:empty) {
+  background: #ffdc49;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+body[data-phase="reveal"] #hint:not(:empty) {
+  background: #9df1d4;
+}
+body[data-phase="final"] .panel {
+  background: linear-gradient(white 72%, #fffefa55), var(--dots), #79dafe;
+}
+@media (max-width: 680px) {
+  body[data-phase] #room h2.row {
+    font-size: 21px;
+  }
+  body[data-phase] #room small {
+    font-size: 11px;
+  }
+  body[data-phase] header a:first-child img {
+    display: none;
+  }
+}
+body.short[data-phase] #room h2.row {
+  font-size: 18px;
 }
