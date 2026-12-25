@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/assets/css/game-tags.css" />
     <link rel="stylesheet" href="/assets/party/rounds.css" />
     <link rel="stylesheet" href="/assets/party/themes.css" />
+    <link rel="stylesheet" href="/assets/party/knockout.css" />
   </head>
   <body>
     <header>
@@ -55,6 +56,24 @@
           </form>
         </div>
         <section id="library" aria-label="Games">
+          <article data-game="knockout">
+            <div class="cover extra knockout" aria-hidden="true">
+              <b>Knock<br />Out!</b><i></i><i></i>
+            </div>
+            <div class="details">
+              <h2><a href="/partygames/knockout">Knockout</a></h2>
+              <div class="meta">2–8 players · First to 3 wins</div>
+              <small class="game-tag">Live arcade</small>
+              <p>
+                Dash into your friends and send them flying off a shrinking
+                arena. Last one standing takes the round.
+              </p>
+              <div class="controls">
+                <button id="knockout" data-host>Host game</button
+                ><button id="koRules">How to play</button>
+              </div>
+            </div>
+          </article>
           <article data-game="create">
             <div class="cover" aria-hidden="true">
               <div>Doodle<br /><em>Dash!</em></div>
@@ -285,6 +304,27 @@
         <button>Use prompts</button
         ><button type="button" class="quiet" id="cancelPrompts">Cancel</button>
       </form>
+    </dialog>
+    <dialog id="koHelp">
+      <h2>Knockout</h2>
+      <p>
+        Host on a TV or laptop. Everyone joins from a phone. Use the same Wi-Fi
+        for the best chance of a direct connection.
+      </p>
+      <p>
+        Find your number and color. Drag the left stick to steer, then tap Dash
+        to knock someone out. The arrow shows your aim. The white ring refills
+        in 1.6 seconds.
+      </p>
+      <p>
+        Stay inside the shrinking rim. Last player standing wins a point. First
+        to three wins, or highest score after seven rounds. Simultaneous
+        knockouts score nothing.
+      </p>
+      <p>
+        Keep the host screen open. Refreshing it restarts the current round.
+      </p>
+      <form method="dialog"><button>Got it</button></form>
     </dialog>
   </body>
 </html>

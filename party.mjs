@@ -1,3 +1,4 @@
+import { route, matchAction } from "./arcade.mjs";
 import { wordKey } from "./assets/party/words.js";
 import { skipAbsent, act, roundView, timeout, modes } from "./rounds.mjs";
 import { advance, signalAction, signalView } from "./signal.mjs";
@@ -51,6 +52,7 @@ export class Room extends DurableObject {
       this.s = {
         mode,
         pack: "Family",
+        arcade: game === "knockout",
         signal: game === "signal",
         host,
         phase: "lobby",
@@ -104,6 +106,23 @@ export class Room extends DurableObject {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
       const me = s.players.findIndex((p) => p.token === token);
+      if (s.arcade) {
+        if (me !== -1 || token === s.host)
+          w.send(
+            JSON.stringify({
+              arcade: true,
+              phase: s.phase,
+              players,
+              host: token === s.host,
+              me,
+              turn: s.turn,
+              round: s.round,
+              winner: s.winner,
+              max: 8,
+            }),
+          );
+        continue;
+      }
       if (s.signal || s.mode) {
         if (me !== -1 || token === s.host)
           w.send(
@@ -230,7 +249,12 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.mode) timeout(s);
+      if (s.arcade) {
+        s.phase = "playing";
+        s.round++;
+        s.turn++;
+        s.until = null;
+      } else if (s.mode) timeout(s);
       else if (s.signal) advance(s);
       else if (s.phase === "pick") this.draw(0);
       else if (s.phase === "draw") this.reveal();
@@ -263,7 +287,7 @@ export class Room extends DurableObject {
   }
   async webSocketMessage(w, raw) {
     const s = this.s;
-    if (!s || typeof raw !== "string" || raw.length > 2048)
+    if (!s || typeof raw !== "string" || raw.length > (s.arcade ? 16384 : 2048))
       return w.close(4000, "Invalid request");
     let m;
     try {
@@ -283,7 +307,7 @@ export class Room extends DurableObject {
         return w.close(4000, "Invalid player");
       if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
         if (s.phase !== "lobby") return w.close(4000, "Game in progress");
-        if (s.players.length >= (modes[s.mode]?.max ?? 10))
+        if (s.players.length >= (s.arcade ? 8 : (modes[s.mode]?.max ?? 10)))
           return w.close(4000, "Room full");
         const name =
           typeof m.name === "string" ? m.name.trim().slice(0, 16) : "";
@@ -300,6 +324,22 @@ export class Room extends DurableObject {
         delete returning.checkAt;
         delete returning.away;
       }
+    } else if (s.arcade) {
+      const me = s.players.findIndex((p) => p.token === token);
+      if (me === -1 && token !== s.host) return;
+      const packet = route(s, me, m);
+      if (packet) {
+        for (const peer of this.ctx.getWebSockets()) {
+          if (
+            peer.readyState === 1 &&
+            peer.deserializeAttachment() === packet.to
+          )
+            peer.send(JSON.stringify(packet.data));
+        }
+        return;
+      }
+      if (token !== s.host || !matchAction(s, m, (t) => this.connected(t)))
+        return;
     } else if (s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;

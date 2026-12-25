@@ -1,3 +1,4 @@
+import { knockout, dispose, packet, enableSound } from "./knockout.js";
 import { wordKey } from "./words.js";
 import { games, showRules, renderRound, choosePack } from "./rounds.js";
 const $ = (id) => document.getElementById(id);
@@ -27,13 +28,16 @@ let socket,
 for (const button of document.querySelectorAll("[data-rules]"))
   button.onclick = () => showRules(button.dataset.rules);
 $("cancelPrompts").onclick = () => $("prompts").close();
+$("koRules").onclick = () => $("koHelp").showModal();
 $("signalRules").onclick = () => $("brief").showModal();
 $("help").onclick = () =>
-  game?.mode
-    ? showRules(game.mode)
-    : game?.signal
-      ? $("brief").showModal()
-      : $("rules").click();
+  game?.arcade
+    ? $("koRules").click()
+    : game?.mode
+      ? showRules(game.mode)
+      : game?.signal
+        ? $("brief").showModal()
+        : $("rules").click();
 $("rules").onclick = () => document.querySelector("dialog").showModal();
 const hosts = document.querySelectorAll("#create,#signal,[data-host]");
 for (const button of hosts)
@@ -78,6 +82,10 @@ function enter(id, token, name) {
     ws.onopen = () => send({ type: "join", token, name });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
+      if (data.pad || data.rtc || data.cue) {
+        packet(data);
+        return;
+      }
       if (data.limit) {
         if (!$("heard")) return;
         $("heard").textContent = "Canvas full · Undo or clear";
@@ -102,7 +110,9 @@ function enter(id, token, name) {
         );
         const page = document.querySelector(
           'article[data-game="' +
-            (data.mode || (data.signal ? "signal" : "create")) +
+            (data.arcade
+              ? "knockout"
+              : data.mode || (data.signal ? "signal" : "create")) +
             '"] h2 a',
         );
         history.replaceState(null, "", page.pathname + "?room=" + code);
@@ -132,6 +142,8 @@ function enter(id, token, name) {
           ? "/partygames/" + document.body.dataset.page
           : "/partygames",
       );
+      dispose();
+      document.body.classList.remove("arcade");
       game = null;
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;
@@ -280,6 +292,13 @@ function render() {
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
   body.classList.toggle("signal", !!game.signal);
+  body.classList.toggle("arcade", !!game.arcade);
+  if (game.arcade && phase !== "lobby") {
+    room.className = "";
+    knockout(room, game, send, escape);
+    return;
+  }
+  dispose();
   const minimum = game.mode ? 3 : game.signal ? 4 : 2;
   if (game.mode) body.dataset.mode = game.mode;
   if (game.mode && phase !== "lobby") {
@@ -303,11 +322,13 @@ function render() {
           "</strong></div>"
         : "") +
       '<div class="panel"><small>' +
-      (game.mode
-        ? games[game.mode].name
-        : game.signal
-          ? "Signal Lost"
-          : "Doodle Dash") +
+      (game.arcade
+        ? "Knockout"
+        : game.mode
+          ? games[game.mode].name
+          : game.signal
+            ? "Signal Lost"
+            : "Doodle Dash") +
       " · " +
       code +
       "</small><h2>" +
@@ -322,11 +343,13 @@ function render() {
           ">Start game</button><p>" +
           (active < minimum
             ? "Waiting for " + minimum + " players."
-            : game.mode
-              ? "Keep your phone private."
-              : game.signal
-                ? "Keep your role secret. Tap the format to change it."
-                : "Everyone draws once per round.") +
+            : game.arcade
+              ? "Drag to steer. Tap Dash to bump rivals."
+              : game.mode
+                ? "Keep your phone private."
+                : game.signal
+                  ? "Keep your role secret. Tap the format to change it."
+                  : "Everyone draws once per round.") +
           "</p>"
         : "<p>You’re in, " +
           escape(players[me].name) +
@@ -342,7 +365,7 @@ function render() {
           " ↻</button>";
         $("rotation").onclick = () => send({ type: "rotation" });
       } else if (game.mode === "likely") choosePack(game, send);
-      else if (!game.signal && !game.mode) settings(active);
+      else if (!game.arcade && !game.signal && !game.mode) settings(active);
       QrCreator.render(
         {
           text: location.href,
@@ -354,7 +377,10 @@ function render() {
         },
         $("qr"),
       );
-      $("start").onclick = () => send({ type: "start" });
+      $("start").onclick = () => {
+        if (game.arcade) enableSound();
+        send({ type: "start" });
+      };
     }
   } else if (phase === "pick") {
     key = null;

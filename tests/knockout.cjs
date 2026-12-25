@@ -1,0 +1,92 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const errors = [];
+    const tv = await browser.newPage({
+      viewport: { width: 1280, height: 720 },
+    });
+    const phones = await Promise.all(
+      [320, 390].map((width) =>
+        browser.newPage({ viewport: { width, height: 720 }, hasTouch: true }),
+      ),
+    );
+    const [a, b] = phones;
+    await b.addInitScript(() => {
+      window.RTCPeerConnection = undefined;
+    });
+    for (const p of [tv, ...phones]) {
+      p.setDefaultTimeout(12000);
+      p.on("pageerror", (e) => {
+        errors.push(e.message);
+        console.error(e);
+      });
+    }
+    await tv.goto(process.argv[2] + "/partygames");
+    await tv.click("#knockout");
+    await tv.waitForSelector("#qr canvas");
+    for (const [i, p] of phones.entries()) {
+      await p.goto(tv.url());
+      await p.fill("#name", i ? "Sky" : "Berry");
+      await p.click("#join button");
+      await p.waitForSelector(".person");
+    }
+    await tv.click("#start");
+    for (let round = 1; round <= 3; round++) {
+      await tv.waitForSelector(".ko-stage canvas");
+      await Promise.all(phones.map((p) => p.waitForSelector("#stick")));
+      await a.waitForFunction(
+        () => document.querySelector("#path")?.textContent === "Direct",
+      );
+      assert.equal(await b.textContent("#path"), "Relay");
+      console.log("direct and relay connected", round);
+      if (round === 1) {
+        await b.setViewportSize({ width: 640, height: 320 });
+        assert(
+          await b.evaluate(
+            () =>
+              document.querySelector("#dash").getBoundingClientRect().bottom <=
+              innerHeight,
+          ),
+        );
+      }
+      const phone = round === 2 ? b : a;
+      const box = await phone.locator("#stick").boundingBox();
+      const angle = round * 0.61 + (phone === b ? Math.PI : 0);
+      await phone.mouse.move(
+        box.x + box.width * (0.5 + 0.4 * Math.cos(angle)),
+        box.y + box.height * (0.5 + 0.4 * Math.sin(angle)),
+      );
+      await phone.mouse.down();
+      await phone.waitForSelector("#dash:enabled");
+      await phone.tap("#dash");
+      assert(await phone.locator("#dash").isDisabled());
+      await tv.waitForSelector(".ko-results");
+      await phone.mouse.up();
+      console.log(await tv.innerText(".ko-results h2"));
+      if (round !== 2)
+        assert.match(await tv.innerText(".ko-results h2"), /Sky/);
+      else assert.match(await tv.innerText(".ko-results h2"), /Berry/);
+    }
+    await tv.waitForSelector(".ko-stage");
+    await tv.reload();
+    await tv.waitForSelector(".ko-stage");
+    await a.reload();
+    await a.waitForSelector("#stick");
+    await a.waitForFunction(
+      () => document.querySelector("#path")?.textContent === "Direct",
+    );
+    const box = await a.locator("#stick").boundingBox();
+    await a.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.75);
+    await a.mouse.down();
+    await tv.waitForSelector(".ko-results");
+    assert.match(await tv.innerText(".ko-results h2"), /Sky wins/);
+    await tv.click("#reset");
+    await tv.waitForSelector("#qr canvas");
+    assert.deepEqual(errors, []);
+    console.log("Knockout passed");
+  } finally {
+    await browser.close();
+  }
+})();

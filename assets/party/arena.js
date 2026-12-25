@@ -1,0 +1,71 @@
+export function arena(count, round) {
+  const bodies = Array.from({ length: count }, (_, id) => {
+    const angle = (id / count) * Math.PI * 2 + round * 0.61;
+    const x = Math.cos(angle) * 145,
+      y = Math.sin(angle) * 145;
+    return {
+      id,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      face: angle + Math.PI,
+      cool: 0,
+      alive: true,
+    };
+  });
+  return { bodies, time: -3, radius: 260, winner: null };
+}
+export function step(world, inputs, dt, fx = () => {}) {
+  if (world.winner !== null) return;
+  world.time += dt;
+  if (world.time < 0) return;
+  world.radius = Math.max(0, 260 - Math.max(0, world.time - 4) * 8);
+  const live = world.bodies.filter((p) => p.alive);
+  for (const p of live) {
+    const { x, y, pressed } = inputs(p.id);
+    if (Math.hypot(x, y) > 0.1) p.face = Math.atan2(y, x);
+    p.cool = Math.max(0, p.cool - dt);
+    if (pressed && !p.cool) {
+      p.cool = 1.6;
+      p.vx += Math.cos(p.face) * 570;
+      p.vy += Math.sin(p.face) * 570;
+      fx("dash", p);
+    }
+    const drag = Math.exp(-3.3 * dt);
+    p.vx = (p.vx + x * 510 * dt) * drag;
+    p.vy = (p.vy + y * 510 * dt) * drag;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  for (let i = 0; i < live.length; i++)
+    for (const b of live.slice(i + 1)) {
+      const a = live[i],
+        dx = b.x - a.x,
+        dy = b.y - a.y,
+        d = Math.hypot(dx, dy);
+      if (d >= 48) continue;
+      const nx = d ? dx / d : 1,
+        ny = d ? dy / d : 0,
+        over = (48 - d) / 2;
+      a.x -= nx * over;
+      a.y -= ny * over;
+      b.x += nx * over;
+      b.y += ny * over;
+      const impact = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (impact <= 0) continue;
+      const impulse = impact * 0.97;
+      a.vx -= nx * impulse;
+      a.vy -= ny * impulse;
+      b.vx += nx * impulse;
+      b.vy += ny * impulse;
+      if (impact > 80) fx("hit", a);
+    }
+  for (const p of live)
+    if (Math.hypot(p.x, p.y) >= world.radius) {
+      p.alive = false;
+      fx("out", p);
+    }
+  const left = live.filter((p) => p.alive);
+  if (left.length <= 1) world.winner = left[0]?.id ?? -1;
+}
