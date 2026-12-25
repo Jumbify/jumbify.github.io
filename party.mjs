@@ -1,3 +1,4 @@
+import { advance, signalAction, signalView } from "./signal.mjs";
 import { DurableObject } from "cloudflare:workers";
 
 import { packs, clean, pool, choices, levels, prepareUsed } from "./packs.mjs";
@@ -44,6 +45,7 @@ export class Room extends DurableObject {
       if (this.s) return new Response(null, { status: 409 });
       const host = crypto.randomUUID();
       this.s = {
+        signal: new URL(req.url).searchParams.get("game") === "signal",
         host,
         phase: "lobby",
         players: [],
@@ -91,6 +93,11 @@ export class Room extends DurableObject {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
       const me = s.players.findIndex((p) => p.token === token);
+      if (s.signal) {
+        if (me !== -1 || token === s.host)
+          w.send(JSON.stringify(signalView(s, players, me)));
+        continue;
+      }
       w.send(
         JSON.stringify(
           delta || {
@@ -204,7 +211,8 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.phase === "pick") this.draw(0);
+      if (s.signal) advance(s);
+      else if (s.phase === "pick") this.draw(0);
       else if (s.phase === "draw") this.reveal();
       else if (s.phase === "judge") this.resume();
       else if (s.turn + 1 < s.players.length) {
@@ -259,6 +267,10 @@ export class Room extends DurableObject {
         s.players.push({ token: m.token, name, score: 0 });
       }
       w.serializeAttachment(m.token);
+    } else if (s.signal) {
+      const me = s.players.findIndex((p) => p.token === token);
+      if (me === -1 && token !== s.host) return;
+      if (!signalAction(s, me, m, (p) => this.connected(p.token))) return;
     } else if (token === s.host) {
       if (m.type === "settings" && s.phase === "lobby") {
         if (m.pack === "Custom" && Array.isArray(m.words)) {

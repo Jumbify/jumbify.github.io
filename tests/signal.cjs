@@ -1,0 +1,71 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const tv = await browser.newPage({
+      viewport: { width: 1280, height: 720 },
+    });
+    const phones = [];
+    const errors = [];
+    const watch = (p) => {
+      p.setDefaultTimeout(7000);
+      p.on("pageerror", (e) => errors.push(e.message));
+    };
+    watch(tv);
+    await tv.goto(process.argv[2] + "/partygames");
+    await tv.click("#signalRules");
+    await tv.click("#brief button");
+    await tv.click("#signal");
+    await tv.waitForSelector("#qr canvas");
+    for (let i = 0; i < 4; i++) {
+      const p = await browser.newPage({
+        viewport: { width: 360, height: 740 },
+      });
+      watch(p);
+      await p.goto(tv.url());
+      await p.fill("#name", "Player" + i);
+      await p.click("#join button");
+      await p.waitForSelector(".lobby, #room .person");
+      phones.push(p);
+    }
+    await tv.click("#start");
+    const spies = new Set();
+    for (let round = 1; round <= 3; round++) {
+      await tv.waitForSelector('[data-phase="clues"]');
+      await Promise.all(phones.map((p) => p.waitForSelector("#transmit")));
+      const spy = (
+        await Promise.all(phones.map((p) => p.innerText("#room")))
+      ).findIndex((t) => t.includes("Interceptor"));
+      assert(spy >= 0);
+      spies.add(spy);
+      const word = await phones[(spy + 1) % 4].innerText(
+        "#room h2:last-of-type",
+      );
+      await phones[spy].reload();
+      await phones[spy].waitForSelector("#transmit");
+      assert((await phones[spy].innerText("#room")).includes(word));
+      for (const p of phones) {
+        await p.fill("#transmit input", "Testclue");
+        await p.click("#transmit button");
+      }
+      await tv.waitForSelector('[data-phase="vote"]');
+      for (const [i, p] of phones.entries()) {
+        await p
+          .locator(".ballot button")
+          .getByText(i === spy ? word : "Player" + spy, { exact: true })
+          .click();
+      }
+      await tv.waitForSelector(".report");
+      assert.match(await tv.innerText(".report"), /was caught/);
+      if (round < 3) await tv.click("#next");
+    }
+    assert.equal(spies.size, 3);
+    await tv.click("#reset");
+    await tv.waitForSelector("#qr canvas");
+    assert.deepEqual(errors, []);
+    console.log("Signal Lost passed");
+  } finally {
+    await browser.close();
+  }
+})();

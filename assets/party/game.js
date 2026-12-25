@@ -22,18 +22,26 @@ let socket,
   deadline,
   key,
   attempt = 0;
-$("rules").onclick = $("help").onclick = () =>
-  document.querySelector("dialog").showModal();
-$("create").onclick = async () => {
+$("signalRules").onclick = () => $("brief").showModal();
+$("help").onclick = () =>
+  game?.signal ? $("brief").showModal() : $("rules").click();
+$("rules").onclick = () => document.querySelector("dialog").showModal();
+$("create").onclick = $("signal").onclick = async (event) => {
+  const signal = event.currentTarget.id === "signal";
+  $("signal").disabled = true;
   $("create").disabled = true;
   try {
-    const result = await fetch("/party/create", { method: "POST" });
+    const result = await fetch(
+      signal ? "/party/create?game=signal" : "/party/create",
+      { method: "POST" },
+    );
     if (!result.ok) throw Error();
     const data = await result.json();
     enter(data.code, data.token, "");
   } catch {
     status.textContent = "Could not create a room. Try again.";
   }
+  $("signal").disabled = false;
   $("create").disabled = false;
 };
 $("join").onsubmit = (e) => {
@@ -87,6 +95,7 @@ function enter(id, token, name) {
       history.replaceState(null, "", location.pathname);
       game = null;
       delete document.body.dataset.phase;
+      document.body.classList.remove("signal");
       document.body.classList.remove("shared");
       key = null;
       home.hidden = false;
@@ -218,6 +227,13 @@ function render() {
   body.dataset.phase = phase;
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
+  body.classList.toggle("signal", !!game.signal);
+  const minimum = game.signal ? 4 : 2;
+  if (game.signal && phase !== "lobby") {
+    renderSignal(game, reset);
+    tick();
+    return;
+  }
   if (phase === "lobby") {
     room.innerHTML =
       '<div class="' +
@@ -228,7 +244,9 @@ function render() {
           code +
           "</strong></div>"
         : "") +
-      '<div class="panel"><small>Doodle Dash · ' +
+      '<div class="panel"><small>' +
+      (game.signal ? "Signal Lost" : "Doodle Dash") +
+      " · " +
       code +
       "</small><h2>" +
       active +
@@ -236,18 +254,22 @@ function render() {
       scores(players) +
       (host
         ? '<div id="settings"></div><button id="start" ' +
-          (active < 2 ? "disabled" : "") +
+          (active < minimum ? "disabled" : "") +
           ">Start game</button><p>" +
-          (active < 2
-            ? "Waiting for two players."
-            : "Everyone draws once per round.") +
+          (active < minimum
+            ? game.signal
+              ? "Waiting for four players."
+              : "Waiting for two players."
+            : game.signal
+              ? "Three rounds. Keep your phone private."
+              : "Everyone draws once per round.") +
           "</p>"
         : "<p>You’re in, " +
           escape(players[me].name) +
           ". Waiting for the host.</p>") +
       "</div></div>";
     if (host) {
-      settings(active);
+      if (!game.signal) settings(active);
       QrCreator.render(
         {
           text: location.href,
@@ -536,4 +558,82 @@ function tools() {
           pointer = null;
         }
       };
+}
+
+function renderSignal(g, reset) {
+  const { players, me, host, round, phase, options, answer, mine, result } = g;
+  const title =
+    "<small>Signal Lost &nbsp; / &nbsp; Round " + round + " of 3</small>";
+  if (result) {
+    const ranked = players
+      .map((p, i) => ({ ...p, i }))
+      .sort((a, b) => b.score - a.score);
+    const leaders = ranked.filter((p) => p.score === ranked[0].score);
+    const end = round === 3;
+    room.innerHTML = `<div class="panel report">${title}
+   <h2>${escape(players[result.spy].name)} ${result.caught ? "was caught" : "escaped"}!</h2>
+   <p>Secret word <b>${result.answer}</b> · Interceptor’s pick <b>${result.guess || "No guess"}</b></p>
+   ${end ? `<h3>${leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!"}</h3>` : ""}
+   <div class="readout">${ranked.map(({ name, i, score }) => `<div><b>${escape(name)}</b> · ${escape(g.clues[i] || "—")}<br/>${result.counts[i]} votes · +${result.gains[i]} · <b>${score} total</b></div>`).join("")}</div>
+   ${host ? (end ? "" : '<button id="next">Next round</button>') + reset : "Waiting for the host…"}</div>`;
+    if ($("next")) $("next").onclick = () => send({ type: "next" });
+  } else {
+    const writing = phase === "clues";
+    // Preserve focus and the onscreen keyboard as other players lock in.
+    if (writing && mine === undefined && $("transmit")) {
+      $("progress").textContent = g.ready;
+      return;
+    }
+    const board = `<div class="frequencies">${g.board.map((w) => `<div>${w}</div>`).join("")}</div>`;
+    const clues = `<div class="readout">${players.map((p, i) => `<div><b>${escape(p.name)}</b><br/>${escape(g.clues?.[i] || "No clue")}</div>`).join("")}</div>`;
+    let action = "";
+    if (!host) {
+      action = options
+        ? `<p>Interceptor · One of these is real</p><h2>${options.join(" · ")}</h2>`
+        : `<p>Crew · Your word</p><h2>${answer}</h2>`;
+      if (mine !== undefined)
+        action +=
+          "<p>Locked in · " +
+          escape(!writing && !options ? players[mine].name : mine) +
+          "</p>";
+      else if (writing)
+        action +=
+          '<form id="transmit"><label>Give one clue outside the board<input aria-label="Clue" required maxlength="20" autocomplete="off"/></label><button>Send clue</button></form>';
+      else
+        action += `<p>${options ? "Decode the word" : "Vote for the interceptor"} · Tap to lock</p><div class="ballot">${(options || players.map((p) => p.name)).map((name, i) => (!options && i === me ? "" : `<button data-pick="${i}">${escape(name)}</button>`)).join("")}</div>`;
+    }
+    room.innerHTML = `<div class="panel"><div class="row">${title}<b id="timer"><span id="clock"></span></b></div>
+     <h2>${g.channel}</h2>
+     <p>${writing ? "Send a clue" : "Discuss and vote"} · <span id="progress">${g.ready}</span>/${players.length} locked</p>
+     ${host ? board + (writing ? "<p>Crew, hint at your word. Interceptor, blend in. Clues appear together.</p>" : clues) : action + (writing ? board : clues)}
+     ${reset}</div>`;
+    if ($("transmit")) {
+      const input = $("transmit").querySelector("input");
+      input.oninput = () => input.setCustomValidity("");
+      $("transmit").onsubmit = (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (
+          !/^\p{L}{1,20}$/u.test(text) ||
+          g.board.some((w) => w.toLowerCase() === text.toLowerCase())
+        ) {
+          input.setCustomValidity(
+            "Use one word, letters only, outside the board.",
+          );
+          input.reportValidity();
+        } else send({ type: "clue", text });
+      };
+    }
+    for (const b of room.querySelectorAll("[data-pick]"))
+      b.onclick = () =>
+        send({
+          type: "vote",
+          pick: options ? options[b.dataset.pick] : Number(b.dataset.pick),
+        });
+  }
+  if ($("reset"))
+    $("reset").onclick = () => {
+      if ((result && round === 3) || confirm("End this game and reset scores?"))
+        send({ type: "reset" });
+    };
 }

@@ -1,0 +1,151 @@
+.cover.radio,
+body.signal {
+  color: #edfff8;
+  background:
+    radial-gradient(circle at 78% 46%, #135953, transparent 45%),
+    linear-gradient(135deg, #101c35, #071127);
+}
+.radio:before,
+.radio:after {
+  display: none;
+}
+.radio b {
+  position: absolute;
+  left: 7%;
+  top: 27%;
+  font: italic 1000 14cqw/0.87 system-ui;
+  letter-spacing: -0.07em;
+  transform: rotate(-6deg);
+  text-shadow: 0 0.8cqw #126565;
+  z-index: 1;
+}
+.radio i {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  right: -8%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(transparent 0 5.6cqw, #65f7bb77 5.7cqw 6cqw),
+    conic-gradient(from 28deg, #68ffd4, transparent 26%, transparent);
+  border: 1px solid #59dabb;
+}
+.radio i:after {
+  content: "";
+  position: absolute;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: #ff9473;
+  top: 25%;
+  left: 64%;
+  box-shadow: 0 0 4cqw #ff7859;
+}
+body.signal {
+  font: 500 17px/1.35 system-ui;
+  min-height: 100dvh;
+}
+body.signal #room .panel,
+body.signal dialog {
+  background: #101f35;
+  color: #edfff8;
+  border: 1px solid #34616b;
+  box-shadow: none;
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+body.signal #room .panel :is(h2, h3, button),
+body.signal #brief h2 {
+  font: 750 1em/1.15 system-ui;
+  letter-spacing: normal;
+  transform: none;
+  text-shadow: none;
+}
+body.signal #room .panel h2,
+body.signal #brief h2 {
+  font-size: clamp(24px, 3vw, 44px);
+  margin: 10px 0;
+}
+body.signal #room :is(small, #clock) {
+  background: none;
+  color: #83fbd2;
+  transform: none;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+}
+body.signal #room button:not(.quiet),
+body.signal dialog button {
+  background: #83fbd2;
+  color: #102440;
+  box-shadow: none;
+  border: none;
+  border-radius: 10px;
+}
+body.signal #room .person,
+body.signal #room .person b {
+  background: none;
+  color: inherit;
+}
+.signal #timer {
+  margin-left: auto;
+}
+body.signal #room #clock {
+  font: 800 1.2em system-ui;
+}
+body.signal #room #clock.urgent {
+  color: #ff9979;
+}
+.signal input {
+  width: 100%;
+  color: #12223a;
+  margin: 8px 0;
+}
+.frequencies,
+.readout,
+.ballot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.frequencies div,
+.readout div {
+  padding: 8px 3px;
+  border-radius: 9px;
+  text-align: center;
+  background: #203752;
+}
+.frequencies {
+  font-weight: 750;
+  color: #83fbd2;
+}
+.readout,
+.ballot {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.signal.shared .readout {
+  grid-template-columns: repeat(auto-fit, minmax(min(18%, 190px), 1fr));
+}
+.signal.shared .report .readout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.signal.shared .frequencies {
+  font-size: clamp(18px, 3.7vh, 46px);
+}
+.signal.shared .readout {
+  font-size: clamp(16px, 2.5vh, 32px);
+}
+.signal .ballot button {
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .frequencies {
+    font-size: clamp(12px, 3.5vw, 17px);
+    gap: 4px;
+  }
+  .signal.shared .readout {
+    grid-template-columns: 1fr 1fr;
+  }
+}
