@@ -13,7 +13,6 @@
   letter-spacing: normal;
   overflow-wrap: anywhere;
 }
-.project .game-tag { margin: .2rem 0 .9rem; }
 .details .game-tag {
   margin-top: .8em;
   font-size: max(.8em, 13px);
