@@ -35,7 +35,7 @@ header a {
   font-weight: 900;
 }
 header a:first-child {
-  font: italic bold 30px Georgia;
+  font: 400 30px/1.2 Lobster, cursive;
   border-right: 2px solid;
   padding-right: 16px;
 }
@@ -894,9 +894,6 @@ body[data-phase="final"] .panel {
   }
   body[data-phase] #room small {
     font-size: 11px;
-  }
-  body[data-phase] header a:first-child img {
-    display: none;
   }
 }
 body.short[data-phase] #room h2.row {

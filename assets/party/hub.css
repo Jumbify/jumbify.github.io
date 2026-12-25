@@ -3,32 +3,38 @@
   src: url(./bangers.woff2) format("woff2");
   font-display: swap;
 }
+@font-face {
+  font-family: Lobster;
+  src: url(./lobster.woff2) format("woff2");
+  font-display: swap;
+}
 body:not([data-phase]) {
-  background: #f8f8f6;
-  color: #22252a;
+  --ink: #231d40;
+  background:
+    radial-gradient(#e6dece 1px, transparent 1.4px) 0 0/20px 20px,
+    #fff9ed;
+  color: var(--ink);
   font:
-    400 17px/1.5 system-ui,
+    500 17px/1.5 ui-rounded,
+    "Trebuchet MS",
+    system-ui,
     sans-serif;
 }
-header a:first-child {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
 body:not([data-phase]) header {
-  padding: 22px 0;
+  padding: clamp(18px, 4vh, 46px) 0 0;
   margin: 0 auto;
-  border-bottom: 1px solid #dededa;
 }
 body:not([data-phase]) header a:first-child {
   border: 0;
-  font-size: 26px;
+  padding: 0;
+  font-size: clamp(34px, 3vw, 62px);
+  color: #cf4b14;
 }
 body:not([data-phase]) header :is(a:nth-child(2), button) {
   display: none;
 }
 #home {
-  padding: clamp(28px, 6vh, 84px) 0;
+  padding: clamp(22px, 3.6vh, 64px) 0 48px;
 }
 .intro,
 article,
@@ -40,50 +46,87 @@ article,
 }
 .intro {
   justify-content: space-between;
-  margin-bottom: clamp(32px, 6vh, 76px);
+  margin-bottom: clamp(32px, 5vh, 76px);
 }
 h1 {
-  font-size: clamp(38px, 4.6vw, 72px);
+  position: relative;
+  width: fit-content;
+  font-size: clamp(39px, 5.4vw, 76px);
+  font-weight: 950;
+  transform: rotate(-2deg);
+  isolation: isolate;
   letter-spacing: -0.055em;
   line-height: 1.12;
-  margin-bottom: 10px;
+  margin-bottom: 18px;
+}
+h1::before,
+h1::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+h1::before {
+  inset: 72% -2% 0 1%;
+  background: #bda7ff;
+  border-radius: 55% 45% 40% 60%;
+  transform: rotate(1deg);
+}
+h1::after {
+  right: -0.89em;
+  top: -0.18em;
+  width: 0.85em;
+  height: 0.85em;
+  background: url(./spark.svg) center/contain no-repeat;
+  transform: rotate(12deg);
 }
 #home p {
-  color: #555a60;
+  color: #4d4660;
   margin: 0;
 }
 #home button,
 #home input {
   font-size: 16px;
   font-weight: 500;
-  border: 1px solid #d0d2d4;
+  border: 2px solid var(--ink);
   border-radius: 10px;
   background: white;
   box-shadow: none;
   padding: 12px 15px;
 }
 #home button {
-  font-weight: 650;
+  font-weight: 850;
   cursor: pointer;
-  background: #202328;
-  color: white;
-  border-color: transparent;
+  background: #ffda54;
+  color: var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-width: 2.5px;
   padding-inline: 24px;
 }
 #home button:hover {
-  background: #41454b;
+  filter: brightness(1.06);
+  transform: translateY(-2px);
 }
 #home button:active {
-  transform: translateY(1px);
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
 }
 #join {
   display: grid;
   grid-template-columns: 1fr 1.2fr auto;
   gap: 10px;
-  width: min(50%, 520px);
+  width: min(49%, 540px);
+  padding: 20px 24px 26px;
+  background: #c6b5ff;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 5px 5px var(--ink);
+}
+#join button {
+  background: #7ce4be;
 }
 #join h2 {
-  font-size: 1.1em;
+  font-size: 1.3em;
+  font-weight: 850;
   grid-column: 1/-1;
   margin: 0;
   letter-spacing: -0.025em;
@@ -97,10 +140,10 @@ h1 {
 article {
   background: white;
   padding: 18px;
-  border: 1px solid #dededa;
+  border: 3px solid var(--ink);
   border-radius: 24px;
   gap: clamp(24px, 4vw, 72px);
-  box-shadow: 0 4px 12px #242a3005;
+  box-shadow: 5px 6px var(--ink);
 }
 article + article {
   margin-top: 22px;
@@ -112,6 +155,7 @@ article + article {
 .details h2 {
   font-size: clamp(30px, 3vw, 54px);
   line-height: 1.1;
+  font-weight: 900;
   letter-spacing: -0.045em;
   margin-bottom: 10px;
 }
@@ -130,7 +174,10 @@ article + article {
   flex-wrap: wrap;
 }
 #home :is(#rules, #signalRules) {
-  color: #34373b;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 700;
   background: transparent;
   padding-inline: 0;
   text-decoration: underline;
@@ -144,6 +191,7 @@ article + article {
   overflow: hidden;
   border-radius: 14px;
   isolation: isolate;
+  border: 2px solid var(--ink);
   background: repeating-conic-gradient(
     from 6deg at 65% 53%,
     #38bcef 0 9deg,
@@ -239,7 +287,7 @@ article + article {
 }
 @media (max-width: 680px) {
   body:not([data-phase]) header {
-    padding: 14px 0;
+    padding: 16px 0 0;
   }
   article {
     flex-direction: column;
@@ -255,12 +303,13 @@ article + article {
   }
   #join {
     gap: 7px;
+    padding: 14px 12px 19px;
   }
   #home input {
     padding: 9px;
   }
   #home button {
-    padding-inline: 15px;
+    padding-inline: 12px;
   }
   #join h2 {
     font-size: 16px;
@@ -289,7 +338,14 @@ article + article {
     padding: 8px 0;
   }
   #home {
-    padding: 16px 0;
+    padding: 6px 0;
+  }
+  h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  #join {
+    padding: 9px 14px 14px;
   }
   .intro {
     gap: 10px;
