@@ -1,71 +1,115 @@
+// Easy has a recognizable outline or a common visual symbol. Medium needs
+// distinctive details or an action. Hard combines clues or needs a precise
+// distinction. Each built-in tier covers 10 players drawing for 3 rounds.
 const lists = {
-  Classic:
-    "avocado balloon banana bed bicycle birthday-cake boat book butterfly cactus camera campfire castle cat caterpillar chair cheese cherry chicken clock cloud clown cookie crab crown cupcake dinosaur dog dolphin donut dragon drum duck elephant eye fish flower football frog ghost giraffe glasses guitar hamburger helicopter house ice-cream jellyfish key kite ladder lighthouse lightning lion lobster magic-wand mermaid microphone monkey moon mountain mushroom octopus owl paintbrush palm-tree panda parachute penguin piano pineapple pirate pizza popcorn pumpkin rabbit rainbow robot rocket roller-coaster sailboat sandwich shark skateboard snail snowman spider star submarine sun sunglasses sword taco tent toothbrush train treasure-chest turtle umbrella unicorn volcano watermelon whale windmill wizard zebra zipper",
-  "Wild things":
-    "alligator alpaca ant anteater armadillo bat beaver bee bison camel chameleon cheetah cobra cow crocodile deer donkey eagle flamingo fox goat gorilla hedgehog hippo hummingbird kangaroo koala ladybug llama meerkat moose moth otter peacock polar-bear raccoon rhino scorpion seahorse seal skunk sloth squid squirrel stingray tiger toucan walrus wolf worm",
-  "Snack attack":
-    "apple bacon bagel bread broccoli burrito butter candy-cane carrot cereal cherries cinnamon-roll coconut corn croissant cucumber cupcake dumpling egg french-fries fried-chicken grapes honey hot-dog hot-chocolate ketchup lemon lettuce lollipop marshmallow meatball milk milkshake muffin noodles onion pancakes peach pear pickle pie popsicle pretzel salad sausage shrimp soup spaghetti strawberry sushi toast waffles",
-  "Out of this world":
-    "alien asteroid astronaut black-hole comet constellation crater eclipse earth flying-saucer galaxy jetpack launchpad lunar-rover mars meteor moon-landing orbit planet satellite saturn solar-system space-station spaceship telescope wormhole laser-beam robot-arm time-machine space-helmet shooting-star sun moon rocket",
-  "Make believe":
-    "castle centaur crown crystal-ball dragon egg fairy genie giant goblin griffin haunted-house knight magic-carpet magic-wand mermaid monster ogre phoenix pirate princess potion rainbow sea-serpent skeleton spell-book sword treasure-map troll unicorn vampire werewolf witch wizard zombie",
-  "Game day":
-    "archery badminton baseball basketball bowling boxing canoeing cheerleader diving fencing finish-line fishing football goal golf gymnastics hockey ice-skating juggling karate medal ping-pong pool racing rowing running sailing skateboard skiing sledding soccer stadium surfing swimming tennis trampoline trophy volleyball wrestling",
-  "Around the house":
-    "alarm-clock apron bathtub blanket blender bookshelf broom bucket candle carpet ceiling-fan couch curtains desk doorbell flashlight fork fridge frying-pan hairbrush hanger headphones key lamp mirror mug oven pillow plant remote-control rocking-chair shower sink slippers soap sofa spoon stairs table toaster toilet towel vacuum-cleaner washing-machine window",
-  "Silly scenes":
-    "dancing-robot flying-pig surfing-cat moon-cheese sleepy-dragon giant-baby singing-frog roller-skating-bear melting-snowman space-pizza upside-down-house pirate-parrot dog-on-a-skateboard mouse-trap banana-phone chicken-crossing-the-road fish-out-of-water flying-car raining-cats-and-dogs monster-under-the-bed birthday-party runaway-train snowball-fight octopus-playing-drums cat-in-a-box penguin-in-a-hat piggy-bank couch-potato ninja-turtle angry-toaster sneezing-elephant dinosaur-on-a-bike",
+  Classic: [
+    "anchor apple balloon banana bed boat book butterfly cactus cake camera car cat chair cheese cherry clock cloud cookie crab crown dog donut duck egg elephant eye fish flower football frog ghost giraffe glasses hamburger hat heart house ice-cream key kite ladder lightning moon mountain mug mushroom octopus owl pencil penguin pizza rabbit rainbow robot rocket sailboat sandwich shoe snail snowman spider star sun sunglasses sword tent toothbrush tree turtle umbrella watermelon whale",
+    "avocado bicycle binoculars birthday-cake campfire castle caterpillar chicken clown cupcake dinosaur diving-board dolphin dragon drum fire-hydrant guitar helicopter helicopter-pad jellyfish lighthouse lion lobster magic-wand mailbox mermaid microphone monkey paintbrush palm-tree panda parachute piano pineapple pirate popcorn pumpkin shark skateboard snowflake suitcase taco tennis-racket traffic-light train unicorn violin volcano water-bottle windmill wizard zebra zipper",
+    "alarm-clock birthday-party bowling-alley broken-heart drawbridge falling-star ferris-wheel fire-engine flat-tire hatching-egg haunted-house hot-air-balloon ice-cream-truck lightning-rod lost-tooth marching-band mountain-climber paper-airplane puppet-show ringing-phone roller-coaster running-late sandcastle scuba-diver shipwreck smoke-alarm snow-globe solar-eclipse submarine traffic-jam treasure-chest treasure-map tree-house water-slide wishing-well",
+  ],
+  "Wild things": [
+    "ant bat bear bee bird butterfly cat cow crab dog duck elephant fish frog giraffe goat horse kitten ladybug mouse octopus owl penguin pig puppy rabbit sheep snail snake spider turtle whale worm",
+    "alligator camel chicken crocodile deer dinosaur dolphin donkey eagle flamingo fox gorilla hedgehog hippo jellyfish kangaroo koala lion lobster monkey panda peacock piglet polar-bear raccoon rhino rooster scorpion seahorse seal shark skunk squid squirrel stingray swan tiger toucan walrus wolf zebra",
+    "alpaca anteater armadillo baby-kangaroo bald-eagle bear-catching-fish beaver bison blue-whale chameleon cheetah cobra firefly flying-squirrel hammerhead-shark hatching-egg hermit-crab hummingbird lion-tamer llama meerkat migrating-birds moose moth otter penguin-colony platypus porcupine praying-mantis pufferfish sea-lion sloth snake-charmer spider-spinning-a-web woodpecker",
+  ],
+  "Snack attack": [
+    "apple banana bread fries cake candy-cane carrot cheese bag-of-chips cherry chocolate-bar cookie corn donut egg fish grapes hamburger hot-dog ice-cream lemon lollipop milk mushroom orange pear pizza popsicle sandwich strawberry toast tomato watermelon",
+    "bacon bagel baked-potato broccoli butter cereal chopsticks chicken-leg coconut cucumber cupcake french-fries fried-egg garlic honey hot-chocolate ice-cube jelly-beans ketchup lettuce meatball milkshake muffin noodles onion pancakes peach pickle pie pineapple popcorn pretzel salad sausage shrimp soup spaghetti sushi taco waffles",
+    "avocado-toast banana-split bubble-gum burnt-toast burrito pepperoni-pizza chocolate-chip-cookie chocolate-fountain cinnamon-roll cotton-candy croissant dumpling food-fight fortune-cookie fried-chicken fried-rice fruit-salad grilled-cheese ice-cream-sandwich ice-cream-truck lemon-slice lunch-box marshmallow mashed-potatoes onion-rings peanut-butter picnic-basket popcorn-machine scrambled-eggs slice-of-pie spilled-milk strawberry-milkshake taco-truck wedding-cake",
+  ],
+  "Out of this world": [
+    "airplane alien balloon battery circle cloud computer earth fire flag helmet ice ladder lightning moon moon-and-stars mountain night planet rainbow robot rock rocket sky spaceship star sun sunglasses telescope wheel flame countdown desert starry-sky",
+    "alien-egg antenna asteroid astronaut astronaut-helmet robot-head comet control-panel crater crescent-moon flying-saucer full-moon galaxy globe jetpack laser-beam mars meteor meteor-shower midnight moon-rock parachute robot-arm rocket-engines rocket-fuel rocket-launch rocket-landing satellite saturn shooting-star space-boot space-dog space-food space-helmet space-probe space-suit stargazing",
+    "alien-abduction alien-invasion astronaut-playing-golf big-dipper black-hole constellation eclipse exploding-star flag-on-the-moon floating-astronaut gravity landing-on-mars launchpad lunar-rover milky-way mission-control moon-landing moonwalk north-star orbit rings-of-saturn rocket-scientist satellite-dish solar-eclipse solar-panel solar-system space-race space-shuttle space-station space-walk meteor-crater time-machine wormhole asteroid-belt",
+  ],
+  "Make believe": [
+    "bat boat book broom candle cape cat crown diamond egg eye fire frog ghost hat horse island key mask moon rainbow ring shield skull snake spider star sword tower treasure wand wings",
+    "carriage castle cave crown-jewels crystal-ball dragon dragon-horn dragon-tail dungeon elf fairy fairy-dust fairy-tale fairy-wings genie giant gold gold-coin haunted-castle haunted-tree king knight magic-beans magic-hat magic-wand mermaid monster pirate potion princess pumpkin queen royal-family skeleton unicorn vampire wishing-star witch wizard wizard-hat wizard-staff zombie",
+    "castle-moat centaur dragon-egg enchanted-forest fairy-godmother fire-breathing-dragon glass-slipper goblin griffin haunted-house haunted-mansion invisible-man knight-in-armor magic-carpet magic-mirror magic-potion ogre phoenix pirate-ship poisoned-apple sea-serpent secret-door sleeping-beauty spell spell-book sword-in-the-stone talking-tree treasure-chest treasure-map troll werewolf wishing-well wizard-school",
+  ],
+  "Game day": [
+    "arrow ball baseball baseball-bat basketball cap bowling-pin dice flag football goal golf-ball golf-club hat helmet jumping medal net ping-pong-paddle pool racket running shoe soccer-ball sock star stopwatch swimming target tennis-ball tent trophy whistle",
+    "archery baseball-cap baseball-glove basketball-hoop bicycle bicycle-race bowling boxing boxing-glove diving finish-line fishing golf hockey ice-skating juggling jumping-rope racing referee roller-skates rowing running-shoe sailing skateboard skiing sledding soccer surfing swimming-goggles swimming-pool team-bus tennis trampoline volleyball water-bottle",
+    "badminton baseball-umpire bowling-alley canoeing cheerleader fencing figure-skating goalkeeper gymnastics high-jump home-run ice-hockey karate marathon-runner mountain-biking obstacle-course penalty-kick ping-pong pole-vault relay-race rock-climbing ski-jump slam-dunk soccer-coach stadium synchronized-swimming trophy-ceremony tug-of-war victory-lap water-polo weight-lifting wrestling",
+  ],
+  "Around the house": [
+    "ball bathtub bed book bowl broom bucket candle chair clock cup door flower fork key knife lamp mirror mug pan pencil pillow plant plate pot sink sofa spoon stairs table toilet toothbrush umbrella vase window",
+    "apron blanket blender bookshelf carpet coffee-table armchair curtains desk doorbell flashlight fridge frying-pan hairbrush hanger headphones kitchen-knife laundry-basket light-bulb mailbox oven picture-frame rocking-chair shower slippers soap television toaster towel wall-clock washing-line washing-machine",
+    "alarm-clock broken-window bunk-bed ceiling-fan clogged-toilet clothes-dryer coat-rack coffee-maker dish-soap dishwasher door-handle empty-fridge front-porch garbage-can garden-hose ironing-board keyhole kitchen-sink leaking-faucet light-switch microwave-oven paper-towel-roll remote-control rocking-horse rubber-duck shower-curtain smoke-alarm toothpaste-tube vacuum-cleaner wall-socket welcome-mat",
+  ],
+  "Silly scenes": [
+    "baby balloon banana bear cake cat clown-nose dog duck elephant fish frog ghost hat ice-cream mouse mustache parrot penguin pig pizza robot smiley-face snowman sock toast tongue wig bow-tie clown-shoes big-ears funny-face",
+    "angry-toaster banana-phone cat-in-a-box chicken clown crying-cloud dancing-banana dancing-robot dinosaur dragon flying-car flying-fish flying-pig ghost-on-a-swing giant-baby giant-cookie googly-eyes melting-snowman monkey monster moon-cheese mouse-trap penguin-in-a-hat piggy-bank pirate pirate-cat pirate-parrot robot-dog rubber-chicken runaway-train singing-frog sleeping-cat sleepy-dragon smiling-sun sneezing-elephant snowball-fight snowman-in-sunglasses space-pizza surfing-cat unicorn upside-down-house",
+    "alien-riding-a-horse bear-riding-a-unicycle birthday-party cat-playing-piano chicken-crossing-the-road couch-potato cow-jumping-over-the-moon dinosaur-on-a-bike dog-chasing-its-tail dog-on-a-skateboard dragon-blowing-bubbles duck-in-a-raincoat elephant-in-a-bathtub fish-out-of-water frog-playing-guitar ghost-taking-a-selfie monkey-driving-a-car monster-under-the-bed mouse-eating-a-pizza turtle-on-a-trampoline octopus-playing-drums penguin-eating-ice-cream pig-in-a-hot-air-balloon pirate-brushing-teeth raining-cats-and-dogs robot-walking-a-dog roller-skating-bear shark-on-a-surfboard snowman-at-the-beach unicorn-eating-a-rainbow vampire-at-the-dentist",
+  ],
 };
+
+export const levels = [
+  { label: "Easy", points: 100 },
+  { label: "Medium", points: 200 },
+  { label: "Hard", points: 300 },
+];
+
+export const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const ratings = new Map();
 export const packs = Object.fromEntries(
-  Object.entries(lists).map(([key, list]) => [
-    key,
-    list.split(" ").map((w) => w.replaceAll("-", " ")),
+  Object.entries(lists).map(([name, tiers]) => [
+    name,
+    tiers.flatMap((list, index) =>
+      list.split(" ").map((slug) => {
+        const word = slug.replaceAll("-", " ");
+        const id = clean(word);
+        if (ratings.has(id) && ratings.get(id) !== index)
+          throw new Error("Conflicting difficulty for " + word);
+        ratings.set(id, index);
+        return word;
+      }),
+    ),
   ]),
 );
-export const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function pool(selected, custom) {
   const all = selected.flatMap((name) =>
     name === "Custom" ? custom : packs[name],
   );
   return [...new Map(all.map((word) => [clean(word), word])).values()];
 }
-
-// Rank within the remaining pool so even a single themed pack offers three
-// distinct choices. Use visual complexity for familiar words and length as
-// a tiebreaker and fallback for room-specific phrases.
-const easy = new Set(
-  "balloon banana bed boat book cat chair cheese cherry clock cloud cookie crown dog egg eye fish flower ghost heart house key kite ladder moon mountain pizza rainbow snowman star sun tent tree apple ant bat bee cow duck worm bread candy-cane carrot corn grapes lemon pear pie toast alien earth planet rocket saturn sword giant football baseball medal pool golf goal ball running fork lamp mug pillow spoon table window soap stairs bucket candle desk bed flying-pig giant-baby banana-phone angry-toaster melting-snowman".split(
-    " ",
-  ),
-);
-const hard = new Set(
-  "avocado caterpillar helicopter lighthouse jellyfish microphone parachute roller-coaster submarine treasure-chest wizard zipper anteater armadillo chameleon hedgehog meerkat hummingbird raccoon stingray platypus walrus alpaca cinnamon-roll dumpling croissant marshmallow milkshake burrito ketchup spaghetti shrimp eclipse constellation orbit wormhole time-machine satellite moon-landing launchpad space-station griffin centaur goblin phoenix ogre sea-serpent troll werewolf badminton gymnastics fencing karate cheerleader wrestling archery diving ceiling-fan doorbell rocking-chair vacuum-cleaner washing-machine remote-control chicken-crossing-the-road fish-out-of-water raining-cats-and-dogs octopus-playing-drums dinosaur-on-a-bike monster-under-the-bed".split(
-    " ",
-  ),
-);
-function complexity(word) {
-  const slug = word.replaceAll(" ", "-");
-  const rank = easy.has(slug)
-    ? 0
-    : hard.has(slug)
-      ? 3
-      : word.includes(" ")
-        ? 2
-        : 1;
-  return rank * 40 + word.length;
+export function difficulty(word) {
+  return ratings.get(clean(word));
 }
-export const levels = [
-  { label: "Easy", points: 100 },
-  { label: "Medium", points: 200 },
-  { label: "Hard", points: 300 },
-];
-export function choices(all, used) {
-  const remaining = all
-    .filter((w) => !used.includes(clean(w)))
-    .sort((a, b) => complexity(a) - complexity(b));
-  return levels.map((level, i) => {
-    const start = Math.floor((i * remaining.length) / 3);
-    const end = Math.floor(((i + 1) * remaining.length) / 3);
-    return remaining[start + Math.floor(Math.random() * (end - start))];
-  });
+// Keep a rematch fresh when possible. If a tier runs low, refill it
+// before play starts so it cannot run out halfway through the match.
+export function prepareUsed(all, used, turns, customOnly) {
+  const available = all.filter((word) => !used.includes(clean(word)));
+  if (customOnly) return available.length >= turns + 2 ? used : [];
+  const refill = levels.map(
+    (_, i) => available.filter((word) => difficulty(word) === i).length < turns,
+  );
+  return used.filter((id) => !refill[difficulty(id)]);
+}
+
+export function choices(all, used, customOnly = false) {
+  const remaining = all.filter((w) => !used.includes(clean(w)));
+  const pick = (group) => group[Math.floor(Math.random() * group.length)];
+  // A custom-only room can contain any combination of words. Use the
+  // relative order there so all three choices are always available.
+  if (customOnly) {
+    const rank = (w) =>
+      difficulty(w) ?? (w.includes(" ") ? 2 : w.length > 5 ? 1 : 0);
+    remaining.sort((a, b) => rank(a) - rank(b) || a.length - b.length);
+    return levels.map((_, i) =>
+      pick(
+        remaining.slice(
+          Math.floor((i * remaining.length) / 3),
+          Math.floor(((i + 1) * remaining.length) / 3),
+        ),
+      ),
+    );
+  }
+  const groups = levels.map(() => []);
+  for (const word of remaining) {
+    const tier =
+      difficulty(word) ?? (word.includes(" ") ? 2 : word.length > 5 ? 1 : 0);
+    groups[tier].push(word);
+  }
+  return groups.map(pick);
 }

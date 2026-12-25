@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { packs, clean, pool, choices, levels } from "./packs.mjs";
+import { packs, clean, pool, choices, levels, prepareUsed } from "./packs.mjs";
 const ttl = 2 * 60 * 60 * 1000;
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export default {
@@ -144,7 +144,11 @@ export class Room extends DurableObject {
     Object.assign(s, {
       phase: "pick",
       level: null,
-      options: choices(pool(s.selected, s.custom), s.used),
+      options: choices(
+        pool(s.selected, s.custom),
+        s.used,
+        s.selected.length === 1 && s.selected[0] === "Custom",
+      ),
       lines: [],
       guesses: [],
       winner: null,
@@ -298,11 +302,12 @@ export class Room extends DurableObject {
         const all = pool(s.selected, s.custom);
         if (active.length < 2 || all.length < active.length * s.rounds + 2)
           return;
-        if (
-          all.filter((w) => !s.used.includes(clean(w))).length <
-          active.length * s.rounds + 2
-        )
-          s.used = [];
+        s.used = prepareUsed(
+          all,
+          s.used,
+          active.length * s.rounds,
+          s.selected.length === 1 && s.selected[0] === "Custom",
+        );
         s.players = active;
         this.start();
       } else return;

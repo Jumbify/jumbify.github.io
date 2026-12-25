@@ -38,8 +38,10 @@ Open /partygames on the shared screen and host Doodle Dash. Each of the
 2–10 players joins from a separate phone. Combine themed packs or add up
 to 50 custom prompts per room. Select one to three rounds, with one turn
 per player per round. Include two more prompts than turns so the last
-artist still has three choices. Prompts are ranked within the remaining
-pool by drawing complexity, with length as a fallback for custom words.
+artist still has three choices. Built-in words have fixed tiers. Easy uses recognizable shapes, Medium
+requires distinctive details, and Hard needs precise or combined clues.
+Custom-only rooms rank the available words relative to each other, using
+known ratings and estimating unfamiliar words by length and word count.
 
 Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
 automatically at timeout. Guessers have 60 seconds and get a first-letter
