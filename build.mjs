@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist');
-for (const file of ['assets', 'images', 'store', 'ads.txt', 'index.html', 'about.html',
+for (const file of ['assets', 'images', 'store', 'ads.txt', 'index.html', 'about.html', 'partygames.html',
   'contact.html', 'privacy.html', 'refunds.html', 'terms.html']) {
   cpSync(file, 'dist/' + file, { recursive: true });
 }
