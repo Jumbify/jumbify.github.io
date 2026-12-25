@@ -73,16 +73,22 @@ Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
 Host on a shared screen and join with 3–12 phones. Each player starts with
 three lives. The holder taps the ink color, sorts numbers, hits targets,
 spots an odd emoji or repeats a pattern, then chooses another player.
-Immediate returns are allowed only if no other recipient is online.
+Ink colors have matching symbols. A wrong tap locks input for 750 ms or
+replays the memory pattern. Immediate returns are allowed in a duel.
 Passing preserves the hidden 15–40 second deadline. The holder loses one
 life at each blast. Challenges get harder as players drop out. The last
 survivor wins. A disconnect lasting 12 seconds forfeits remaining lives.
-If all remaining players disconnect beyond that grace period, the room
-returns to the lobby.
+Players in that grace period can still receive deliberate passes. New rounds
+and forced transfers pick connected players only. A forced transfer after
+a forfeit gives the new holder at least eight seconds. If every survivor
+disconnects, the countdown pauses until someone returns or the last grace
+period expires and the room returns to the lobby.
 
 Run `node --test tests/fuse.test.mjs` for game rules and
 `node tests/fuse.cjs http://localhost:8787` with Playwright for a three-phone
 match, rejoining, passing, a timed blast, forfeits and replay.
+Run `node tests/fuse-ui.cjs http://localhost:8787` for all five puzzles,
+wrong answers, interrupted taps and small phone layouts.
 
 ### Knockout
 

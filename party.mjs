@@ -80,7 +80,7 @@ export class Room extends DurableObject {
   }
   async save() {
     const s = this.s;
-    if (s.fuse) checkFuse(s);
+    if (s.fuse) checkFuse(s, (p) => this.connected(p.token));
     else if (skipAbsent(s)) {
       s.word ??= s.options?.[0];
       this.reveal();
@@ -258,7 +258,7 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.fuse) fuseTimeout(s);
+      if (s.fuse) fuseTimeout(s, (p) => this.connected(p.token));
       else if (s.arcade) {
         s.phase = "playing";
         s.round++;

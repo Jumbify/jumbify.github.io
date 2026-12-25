@@ -106,10 +106,6 @@
   background: white;
   transform: scale(1.06);
 }
-#room .sf-pass button {
-  font-size: 0.95em;
-  padding: 0.55em;
-}
 @media (min-width: 851px) {
   .sf-seats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -151,5 +147,33 @@
       background: #ffac22;
       box-shadow: 0 0 3em #ff582e;
     }
+  }
+}
+#room .sf strong span {
+  font-family: system-ui, sans-serif;
+}
+#room .sf:has(.sf-pass) {
+  padding: 10px;
+}
+#room .sf:has(.sf-pass) h2 {
+  font-size: 1.35em;
+  margin: 0;
+}
+#room .sf-pass {
+  margin: 8px auto 0;
+  gap: 8px;
+}
+#room .sf-pass button {
+  line-height: 1.1;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 15px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #room .sf-pass {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #room .sf-pass button {
+    font-size: 14px;
   }
 }

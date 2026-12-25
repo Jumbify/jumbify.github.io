@@ -70,6 +70,23 @@ const assert = require("node:assert/strict");
     );
     await tv.click("#reset");
     await tv.waitForSelector("#qr canvas");
+    // Refill the lobby, then simulate staggered socket closes during a Wi-Fi outage.
+    for (const q of phones.filter((q) => q !== p)) {
+      const replacement = await page(320);
+      await replacement.goto(tv.url());
+      await replacement.fill("#name", "Rejoin" + phones.indexOf(q));
+      await replacement.click("#join button");
+      await replacement.waitForSelector(".crew");
+      phones[phones.indexOf(q)] = replacement;
+    }
+    await tv.click("#start");
+    await tv.waitForSelector(".sf-active");
+    for (const q of phones) {
+      await q.close();
+      await tv.waitForTimeout(400);
+    }
+    await tv.waitForSelector(".sf h2:has-text('Paused')");
+    await tv.waitForSelector("#qr canvas", { timeout: 16000 });
     assert.deepEqual(errors, []);
     console.log("Short Fuse passed", task.kind);
   } finally {
