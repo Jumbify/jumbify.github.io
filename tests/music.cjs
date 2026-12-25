@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
       "create",
       "signal",
       "knockout",
+      "short-fuse",
       "likely",
       "punch",
       "meld",
@@ -63,7 +64,9 @@ const assert = require("node:assert/strict");
       await tv.reload();
       await tv.waitForSelector('#music[aria-pressed="false"]');
       assert.deepEqual(requests, [
-        "/assets/party/music/" + (id === "create" ? "doodle" : id) + ".mp3",
+        "/assets/party/music/" +
+          (id === "create" ? "doodle" : id === "short-fuse" ? "knockout" : id) +
+          ".mp3",
       ]);
       await tv.click("#music");
       await tv.waitForFunction(() => songs[0]?.context.state === "running");

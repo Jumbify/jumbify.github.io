@@ -1,0 +1,78 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const errors = [];
+    async function page(width) {
+      const p = await browser.newPage({
+        viewport: { width, height: 720 },
+        hasTouch: true,
+      });
+      p.on("pageerror", (err) => errors.push(err.message));
+      p.setDefaultTimeout(7000);
+      return p;
+    }
+    const tv = await page(1280);
+    await tv.goto(process.argv[2] + "/partygames");
+    await tv.click("#fuseRules");
+    await tv.click("#fuseHelp button");
+    await tv.click("#short-fuse");
+    await tv.waitForSelector("#qr canvas");
+    const phones = [];
+    for (let i = 0; i < 3; i++) {
+      const p = await page(320);
+      await p.addInitScript(() => {
+        window.WebSocket = class extends WebSocket {
+          constructor(url) {
+            super(url);
+            this.addEventListener(
+              "message",
+              (e) => (window.state = JSON.parse(e.data)),
+            );
+          }
+        };
+      });
+      await p.goto(tv.url());
+      await p.fill("#name", "Player" + i);
+      await p.click("#join button");
+      await p.waitForSelector(".crew");
+      phones.push(p);
+      if (i === 1) assert(await tv.isDisabled("#start"));
+    }
+    await tv.click("#start");
+    await tv.waitForSelector(".sf-active");
+    const holder = Number((await tv.innerText(".sf-active span")).at(-1));
+    const p = phones[holder];
+    await p.waitForSelector(".sf-grid");
+    const task = await p.evaluate(() => state.task);
+    await p.reload();
+    await p.waitForSelector(".sf-grid");
+    assert.deepEqual(await p.evaluate(() => state.task), task);
+    for (const i of task.answer)
+      await p.locator(".sf-grid button").nth(i).tap();
+    await p.waitForSelector(".sf-pass button");
+    assert.equal(await p.locator(".sf-pass button").count(), 2);
+    const next = Number((await p.innerText(".sf-pass button")).at(-1));
+    await p.locator(".sf-pass button").first().tap();
+    await phones[next].waitForSelector(".sf-grid");
+    await tv.reload();
+    await tv.waitForSelector(".sf-active");
+    assert.equal(await tv.innerText(".sf-active span"), "Player" + next);
+    await tv.waitForSelector('[data-phase="blast"]', { timeout: 43000 });
+    assert.equal(await tv.innerText(".sf-active b"), "♥♥");
+    await tv.waitForSelector('[data-phase="lit"]');
+    await Promise.all(phones.filter((q) => q !== p).map((q) => q.close()));
+    await tv.waitForSelector('[data-phase="survivor"]', { timeout: 17500 });
+    assert.match(
+      await tv.innerText(".sf h2"),
+      new RegExp("Player" + holder + " wins"),
+    );
+    await tv.click("#reset");
+    await tv.waitForSelector("#qr canvas");
+    assert.deepEqual(errors, []);
+    console.log("Short Fuse passed", task.kind);
+  } finally {
+    await browser.close();
+  }
+})();

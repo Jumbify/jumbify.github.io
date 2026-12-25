@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
     tv.on("pageerror", (e) => errors.push(e.message));
     for (const slug of [
       "knockout",
+      "short-fuse",
       "doodle-dash",
       "signal-lost",
       "most-likely",

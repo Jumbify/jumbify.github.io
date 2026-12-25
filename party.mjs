@@ -1,3 +1,4 @@
+import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
 import { route, matchAction } from "./arcade.mjs";
 import { wordKey } from "./assets/party/words.js";
 import { skipAbsent, act, roundView, timeout, modes } from "./rounds.mjs";
@@ -52,6 +53,7 @@ export class Room extends DurableObject {
       this.s = {
         mode,
         pack: "Family",
+        fuse: game === "short-fuse",
         arcade: game === "knockout",
         signal: game === "signal",
         host,
@@ -78,7 +80,8 @@ export class Room extends DurableObject {
   }
   async save() {
     const s = this.s;
-    if (skipAbsent(s)) {
+    if (s.fuse) checkFuse(s);
+    else if (skipAbsent(s)) {
       s.word ??= s.options?.[0];
       this.reveal();
     }
@@ -123,10 +126,16 @@ export class Room extends DurableObject {
           );
         continue;
       }
-      if (s.signal || s.mode) {
+      if (s.fuse || s.signal || s.mode) {
         if (me !== -1 || token === s.host)
           w.send(
-            JSON.stringify((s.mode ? roundView : signalView)(s, players, me)),
+            JSON.stringify(
+              (s.fuse ? fuseView : s.mode ? roundView : signalView)(
+                s,
+                players,
+                me,
+              ),
+            ),
           );
         continue;
       }
@@ -249,7 +258,8 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.arcade) {
+      if (s.fuse) fuseTimeout(s);
+      else if (s.arcade) {
         s.phase = "playing";
         s.round++;
         s.turn++;
@@ -320,7 +330,10 @@ export class Room extends DurableObject {
           );
       }
       if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
-        if (s.players.length >= (s.arcade ? 8 : (modes[s.mode]?.max ?? 10)))
+        if (
+          s.players.length >=
+          (s.fuse ? 12 : s.arcade ? 8 : (modes[s.mode]?.max ?? 10))
+        )
           return w.close(4000, "Room full");
         if (!wanted || seat) return w.close(4000, "Choose another name");
         s.players.push({ token: m.token, name: wanted, score: 0 });
@@ -347,11 +360,13 @@ export class Room extends DurableObject {
       }
       if (token !== s.host || !matchAction(s, m, (t) => this.connected(t)))
         return;
-    } else if (s.signal || s.mode) {
+    } else if (s.fuse || s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;
       if (
-        !(s.mode ? act : signalAction)(s, me, m, (p) => this.connected(p.token))
+        !(s.fuse ? fuseAction : s.mode ? act : signalAction)(s, me, m, (p) =>
+          this.connected(p.token),
+        )
       )
         return;
     } else if (token === s.host) {

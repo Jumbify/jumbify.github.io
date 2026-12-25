@@ -39,7 +39,7 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 Open /partygames on the shared screen. Select a game title to share its
 page, or choose Host game to start immediately. The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
-/partygames/punchline, /partygames/mind-meld and /partygames/bluff-bowl.
+/partygames/punchline, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
@@ -48,7 +48,7 @@ with the same nickname. Seats that are still connected can't be taken.
 Each host lobby starts its own 32-bar instrumental loop. Music continues
 across rounds, pauses in hidden tabs and resumes on return. If the browser
 blocks autoplay, click or press a key. The Music toggle remembers the
-host's choice across games. Knockout effects have a separate switch.
+host's choice across games. Short Fuse shares the Knockout music. Both games have separate effects controls.
 Player phones do not download or play the music.
 
 The scores in `assets/party/music/` are original Sound-generated instrumentals
@@ -67,6 +67,22 @@ Run `node tests/layout.cjs http://localhost:8787` for full rooms at 720p,
 1080p and 4K, phone layouts, rejoining and the buzzer. Run `node build.mjs`
 after editing a page or asset, since wrangler only watches the Worker.
 Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
+
+### Short Fuse
+
+Host on a shared screen and join with 3–12 phones. Each player starts with
+three lives. The holder taps the ink color, sorts numbers, hits targets,
+spots an odd emoji or repeats a pattern, then chooses another player.
+Immediate returns are allowed only if no other recipient is online.
+Passing preserves the hidden 15–40 second deadline. The holder loses one
+life at each blast. Challenges get harder as players drop out. The last
+survivor wins. A disconnect lasting 12 seconds forfeits remaining lives.
+If all remaining players disconnect beyond that grace period, the room
+returns to the lobby.
+
+Run `node --test tests/fuse.test.mjs` for game rules and
+`node tests/fuse.cjs http://localhost:8787` with Playwright for a three-phone
+match, rejoining, passing, a timed blast, forfeits and replay.
 
 ### Knockout
 
