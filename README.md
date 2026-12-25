@@ -4,14 +4,16 @@ Shared pages for Jumbify, Leyline and Wordhenge live at /about, /privacy, /terms
 
 ## Hosting
 
-Merging to main publishes the allowlisted site files to Cloudflare Workers Static Assets
-and updates the www redirect Worker. GitHub Actions needs a CLOUDFLARE_API_TOKEN
-secret with Workers Scripts write access. DNS and routes are managed separately.
+Publish directly to Cloudflare from a clean checkout of the latest origin/main.
+Do not use GitHub Actions or GitHub Pages branch builds. A merge alone does not publish the site.
+DNS and routes are managed separately.
 Keep jumbify.com/* on jumbify-site and www.jumbify.com/* on jumbify-www.
 
-Run `node build.mjs` to prepare dist. For a manual release from a clean main
-checkout, use `npx wrangler@4.162.0 deploy -c wrangler.jsonc` and repeat with
-`-c www.jsonc`. Check /store, /ads.txt, the information pages and game redirects.
+Run `node build.mjs` and `node --test tests/*.test.mjs`. For each configuration
+(`wrangler.jsonc` for the site and `www.jsonc` for the redirect), run
+`npx wrangler@4.162.0 deploy --dry-run -c <config>` before
+`npx wrangler@4.162.0 deploy -c <config>`. Verify the www redirect, sitemap,
+store, ads.txt, information pages and game redirects.
 To undo a release, roll the affected Worker back to its previous version in Cloudflare.
 The legacy Vercel configuration is retained for emergency fallback.
 
