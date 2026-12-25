@@ -36,12 +36,45 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 Open /partygames on the shared screen. Select a game title to share its
 page, or choose Host game to start immediately. The build generates
-/partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
+/partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
 /partygames/punchline, /partygames/mind-meld and /partygames/bluff-bowl.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
 Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
+
+### Knockout
+
+Host on a TV browser or laptop. Keep that tab visible. Two to eight phones
+steer with the stick and dash with a second touch. The ring shrinks after
+four seconds. A player is out when their center crosses the rim. Last
+survivor gets a point, with no point for a simultaneous wipeout. First to
+three or highest score after seven rounds wins. Refreshing the host
+restarts the current round and keeps completed scores.
+
+#### Reusing the arcade engine
+
+- Use `assets/party/realtime.js` for a fixed 120 Hz simulation loop,
+  a pointer controller and per-seat input snapshots. Call `realtime` once
+  per turn on each device, forward incoming packets to `receive`, and close
+  the transport and stop the loop when leaving the turn.
+- On phones, call `move(x, y)` with normalized axes and `press()` for
+  an action. On the TV, call `read(seat)` once per simulation step. It
+  rejects stale sequences, normalizes diagonals, consumes a press once
+  and stops held movement after 350 ms without a packet.
+- The browser attempts a direct, unordered WebRTC data channel without
+  external ICE servers. If direct acknowledgments stop for 250 ms, inputs
+  use the room WebSocket. Direct connections can share network address
+  information between the controller and host. Use trusted rooms.
+- `arcade.mjs` routes messages by authenticated seat, outside the storage
+  write path. The TV is trusted to simulate play and report winners.
+  Only the host can advance a match. Cloudflare keeps scores, membership
+  and phase changes. `assets/party/arena.js` contains Knockout physics,
+  and `assets/party/knockout.js` handles the display, sound and controllers.
+
+Run `node --test tests/arcade.test.mjs` for physics, relay and scoring.
+Run `node tests/knockout.cjs http://localhost:8787` with Playwright for a
+mixed direct and relay match, TV and phone reloads and returning to the lobby.
 
 ### Doodle Dash
 The shared catalog and room form use assets/party/hub.css and the locally

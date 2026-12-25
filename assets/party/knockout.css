@@ -1,0 +1,251 @@
+[data-game="knockout"],
+body.arcade {
+  --paper: radial-gradient(ellipse at left, #44409b, #171537 70%);
+  --text: #fff;
+  --accent: #bcff43;
+}
+#library [data-game="knockout"] h2 {
+  font: normal clamp(42px, 5vw, 78px)/1 Bangers;
+  letter-spacing: 0.03em;
+  color: #bcff43;
+}
+#home #library #koRules {
+  color: white;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  text-decoration: underline;
+  padding-inline: 0;
+}
+.cover.knockout {
+  background: repeating-conic-gradient(
+    from -12deg at 65% 54%,
+    #ffcd2c 0deg 8deg,
+    #ff9923 8deg 16deg
+  );
+}
+.knockout b {
+  transform: rotate(-9deg);
+  font: 23cqw/0.85 Bangers;
+  left: 5%;
+  top: 18%;
+  color: white;
+  -webkit-text-stroke: 1cqw #121231;
+  paint-order: stroke;
+  text-shadow: 0 1.7cqw #121231;
+}
+.knockout i {
+  position: absolute;
+  right: 6%;
+  top: 7%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: #ff5979;
+  border: 1cqw solid #121231;
+  box-shadow:
+    inset 1cqw -3cqw #12123144,
+    0 1cqw #121231;
+  border-radius: 50%;
+  transform: rotate(22deg);
+}
+.knockout i:last-child {
+  right: 24%;
+  top: 51%;
+  width: 27%;
+  background: #4bdcff;
+  transform: rotate(-26deg);
+}
+.knockout i:before,
+.knockout i:after {
+  position: absolute;
+  content: "";
+  background: #121231;
+  inset: 24% 11% 33%;
+  border-radius: 12cqw;
+}
+.knockout i:after {
+  background: white;
+  inset: 34% 60% 46% 28%;
+  box-shadow: 8cqw 0 white;
+}
+body.arcade {
+  background: radial-gradient(ellipse at 25% 40%, #343573, #11132e 66%);
+  color: white;
+  min-height: 100dvh;
+}
+.arcade .panel,
+.arcade dialog {
+  color: #151633;
+}
+.arcade #room .lobby .panel:first-child,
+.arcade #room #start,
+.arcade #room #reset:not(.quiet) {
+  background: #bcff43;
+  color: #171537;
+}
+.arcade:not([data-phase="lobby"]) header {
+  display: none;
+}
+body.arcade main {
+  padding: 0;
+}
+.ko-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 28%);
+  align-items: center;
+  gap: 2vw;
+  height: 100dvh;
+}
+.ko-stage canvas {
+  width: min(100%, 98dvh);
+  background: none;
+  border: 0;
+  justify-self: center;
+  box-shadow: none;
+}
+.arcade #room h2 {
+  font: normal clamp(34px, 5vw, 72px)/1 Bangers;
+  color: #bcff43;
+  letter-spacing: 0.04em;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.arcade #room small {
+  font: bold 16px system-ui;
+  background: none;
+  transform: none;
+}
+.ko-scores {
+  display: grid;
+  gap: 6px;
+  margin: 2vh 0;
+}
+.ko-scores div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #ffffff12;
+  overflow-wrap: anywhere;
+}
+.ko-scores b {
+  border-radius: 50%;
+  padding: 3px;
+  text-align: center;
+  min-width: 1.7em;
+}
+.ko-scores span {
+  margin-left: auto;
+}
+.ko-scores .out {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.ko-phone,
+.ko-results {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3vh;
+}
+.ko-results .ko-scores {
+  width: min(100%, 460px);
+}
+.ko-phone {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.arcade #room .ko-phone h2 {
+  color: var(--p);
+  font: 900 clamp(22px, 6vmin, 38px) system-ui;
+  max-width: 90vw;
+}
+.ko-pad {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+#stick,
+#dash {
+  width: min(50vw, 54dvh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+}
+#stick {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#121127 40%, #323660);
+  border: 4px solid var(--p);
+}
+#stick i {
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 -6px #18112c33;
+}
+#dash,
+#stick i,
+.ko-scores b {
+  background: var(--p);
+  color: #10102b;
+}
+#dash {
+  width: min(32vw, 38dvh);
+  font: normal min(10vw, 12vh) Bangers;
+  box-shadow: 0 7px #070817;
+  letter-spacing: 0.04em;
+  padding: 0;
+}
+#dash:disabled {
+  transform: translateY(5px);
+  box-shadow: none;
+}
+@media (max-height: 540px) {
+  .ko-phone {
+    gap: 0;
+  }
+  .ko-phone p {
+    margin: 6px;
+    font-size: 14px;
+  }
+  .ko-phone > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .arcade #room .ko-phone h2 {
+    max-width: 50vw;
+    font-size: 18px;
+  }
+}
+@media (max-height: 760px) {
+  .ko-stage {
+    font-size: 15px;
+  }
+  .ko-stage h2 {
+    font-size: 44px !important;
+  }
+  .ko-scores div {
+    padding: 3px 8px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .ko-stage {
+    display: block;
+    text-align: center;
+  }
+  .ko-stage canvas {
+    width: min(100%, 60dvh);
+  }
+  .ko-stage .ko-scores {
+    grid-template-columns: 1fr 1fr;
+  }
+}

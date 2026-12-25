@@ -11,6 +11,7 @@ const assert = require("node:assert/strict");
     tv.setDefaultTimeout(8000);
     tv.on("pageerror", (e) => errors.push(e.message));
     for (const slug of [
+      "knockout",
       "doodle-dash",
       "signal-lost",
       "most-likely",
