@@ -3,6 +3,40 @@ const { chromium } = require("playwright"),
 (async () => {
   const browser = await chromium.launch();
   try {
+    async function fits(page, selector, sizes) {
+      const initial = page.viewportSize();
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          ([w, h]) => innerWidth === w && innerHeight === h,
+          [width, height],
+        );
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        const box = await page.locator(selector).boundingBox();
+        if (selector === "#guess")
+          assert(
+            (await page.locator("#guess input").boundingBox()).width >= 140,
+          );
+        assert(
+          box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= width + 1 &&
+            box.y + box.height <= height + 1,
+          selector + " outside " + width + "x" + height,
+        );
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await page.setViewportSize(initial);
+    }
     const url = process.argv[2] + "/partygames";
     const pages = await Promise.all(
       [1280, 390, 360].map((width) =>
@@ -19,6 +53,12 @@ const { chromium } = require("playwright"),
       p.on("websocket", (ws) => ws.on("socketerror", console.error));
     }
     await tv.goto(url);
+    await fits(tv, "article", [
+      [320, 568],
+      [568, 320],
+      [768, 1024],
+      [1920, 1080],
+    ]);
     await tv.click("#create");
     await tv.waitForSelector("#qr canvas");
     const code = await tv.innerText("strong");
@@ -34,6 +74,11 @@ const { chromium } = require("playwright"),
       await p.click("#join button");
       await p.waitForSelector(".person");
     }
+    await fits(tv, "#start", [
+      [1280, 720],
+      [1920, 1080],
+      [3840, 2160],
+    ]);
     const pack = (name) =>
       tv.locator("#packs button").filter({ hasText: name });
     await pack("Wild things").click();
@@ -56,6 +101,10 @@ const { chromium } = require("playwright"),
         await p.waitForSelector("#options", { state: "attached" });
         assert.equal(await p.locator("#options button").count(), 0);
       }
+      await fits(artist, "#options", [
+        [320, 568],
+        [568, 320],
+      ]);
       const chosen = await artist.locator("#options button").last().innerText();
       assert(!played.has(chosen));
       played.add(chosen);
@@ -70,6 +119,21 @@ const { chromium } = require("playwright"),
       await guesser.waitForSelector("#guess");
       for (const p of [guesser, tv])
         assert(!(await p.innerText("#room h2")).includes(word));
+      await fits(artist, "#tools", [
+        [320, 568],
+        [568, 320],
+        [844, 390],
+        [768, 1024],
+      ]);
+      await fits(guesser, "#guess", [
+        [320, 300],
+        [390, 420],
+        [844, 390],
+      ]);
+      await fits(tv, "#board", [
+        [1280, 720],
+        [1920, 1080],
+      ]);
       const { x, y } = await artist.locator("#board").boundingBox();
       await artist.mouse.move(x + 20, y + 20);
       await artist.mouse.down();

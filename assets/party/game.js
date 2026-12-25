@@ -85,6 +85,8 @@ function enter(id, token, name) {
       sessionStorage.removeItem("party-" + code);
       history.replaceState(null, "", location.pathname);
       game = null;
+      delete document.body.dataset.phase;
+      document.body.classList.remove("shared");
       key = null;
       home.hidden = false;
       room.hidden = true;
@@ -192,6 +194,14 @@ function settings(active) {
       "Select at least " + required + " prompts for this game.";
   }
 }
+function fitViewport() {
+  const height = window.visualViewport?.height ?? window.innerHeight;
+  document.documentElement.style.setProperty("--visible", height + "px");
+  document.body.classList.toggle("short", height < 535);
+}
+fitViewport();
+window.addEventListener("resize", fitViewport);
+window.visualViewport?.addEventListener("resize", fitViewport);
 function render() {
   const { players, phase, host, turn, me, word, winner, lines } = game;
   const artist = me === turn;
@@ -199,6 +209,12 @@ function render() {
   const reset = host
     ? '<button id="reset" class="quiet">Back to lobby</button>'
     : "";
+  const body = document.body;
+  const scene = phase + game.round + turn;
+  if (body.dataset.scene !== scene) window.scrollTo(0, 0);
+  body.dataset.scene = scene;
+  body.dataset.phase = phase;
+  body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
   if (phase === "lobby") {
     room.innerHTML =
@@ -311,11 +327,11 @@ function render() {
         title +
         '<b id="clock"></b></h2><div id="hint"></div><div class="' +
         (host ? "stage" : "") +
-        '"><div><canvas id="board" width="800" height="600"></canvas>' +
+        '"><div class="play"><canvas id="board" width="800" height="600"></canvas>' +
         (drawing && artist
           ? '<div id="tools"></div>'
           : drawing && !host
-            ? '<form class="row" id="guess"><input aria-label="Guess" placeholder="Your guess" autocomplete="off" maxlength="48" required><button>Guess</button></form>'
+            ? '<form class="row" id="guess"><input aria-label="Guess" enterkeyhint="send" placeholder="Your guess" autocomplete="off" maxlength="48" required><button>Guess</button></form>'
             : "") +
         '</div><div class="' +
         (host ? "panel" : "") +
@@ -349,6 +365,7 @@ function render() {
     lines.forEach((l) => paint(l));
   }
   if (phase === "lobby" || phase === "final") key = null;
+  if ($("feed")) $("feed").setAttribute("aria-live", "polite");
   if ($("reset"))
     $("reset").onclick = () => {
       if (phase === "final" || confirm("End this game and reset scores?"))
@@ -401,12 +418,13 @@ function tools() {
       b.setAttribute("aria-label", label);
       b.onclick = action;
       if (bg) b.style.background = bg;
+      if (selected !== undefined) b.setAttribute("aria-pressed", selected);
       if (selected) b.className = "selected";
       bar.append(b);
     }
     colors.forEach((bg, i) =>
       button(
-        i === 6 ? "Erase" : "",
+        i === 6 ? "Erase" : color === i ? "✓" : "",
         labels[i],
         () => {
           color = i;
