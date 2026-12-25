@@ -4,7 +4,7 @@ export const games = {
     name: "Most Likely",
     rules: [
       "The host picks a pack or writes up to 12 prompts. Couples works best with multiple couples. Each turn, choose the person who best fits the question. You can pick yourself.",
-      "Everyone who picks the most popular person earns a point. Tied favorites count if each gets at least two votes. The TV shows vote totals, never individual ballots. Scores appear at the end.",
+      "Everyone who picks the most popular person earns a point. Tied favorites count if each gets at least two votes. Top picks win a playful award. Votes and totals stay private. Scores appear at the end.",
     ],
   },
   punch: {
@@ -165,7 +165,10 @@ export function renderRound(room, g, send, escape) {
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? "" : '<span id="clock"></span>'}</div>
  ${end ? "<h2>" + heading + "</h2>" : ""}
  ${end ? "<h3>" + escape(g.prompt) + "</h3>" : "<h2>" + escape(g.prompt) + "</h2>"}
- ${g.outcome ? '<b class="outcome">' + escape(g.outcome) + "</b>" : ""}
+ ${g.outcome ? `<div class="award">
+   <b class="outcome">🏆 ${escape(g.outcome)}</b>
+   <strong>${escape(g.award || "")}</strong>
+ </div>` : ""}
  <p>${escape(g.note || "")}</p>
  ${host && report && !end ? '<button id="next">Next round</button>' : ""}
  ${host && end ? '<button id="again">Play again</button>' : ""}

@@ -2,6 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { act, roundView, timeout, modes, skipAbsent } from "../rounds.mjs";
 
+import { packs } from "../awards.mjs";
+
+test("every Most Likely card has its own award", () => {
+  const cards = Object.values(packs).flatMap(Object.entries);
+  assert.equal(cards.length, 160);
+  for (const column of [0, 1]) {
+    const values = cards.map((card) => card[column].trim());
+    assert(!values.includes(""));
+    assert.equal(new Set(values).size, cards.length);
+  }
+});
+
 function setup(mode, n = 3) {
   const s = {
     phase: "lobby",
@@ -64,11 +76,12 @@ test("Most Likely hides interim scores and splits tied top picks without exposin
     [4, 4],
   ])
     assert(play(i, pick));
-  assert.deepEqual(view().rows, [
-    ["Fox1", "2 votes"],
-    ["Fox2", "2 votes"],
-    ["Fox4", "1 vote"],
-  ]);
+  for (const screen of [view(), view(0)]) {
+    assert.equal(screen.rows, undefined);
+    assert.equal(screen.outcome, "Fox1 & Fox2");
+    assert.equal(screen.award, "People’s Choice");
+    assert.doesNotMatch(JSON.stringify(screen), /[0-9] votes?/);
+  }
   assert(view().players.every((p) => p.score === 0));
   assert.deepEqual(
     s.players.map((p) => p.score),
@@ -122,9 +135,13 @@ test("Most Likely needs consensus, and highlights the top pick", () => {
   for (let i = 0; i < 3; i++) play(i, i);
   assert(s.players.every((p) => !p.score));
   assert.equal(view().outcome, "");
+  assert.equal(view().award, "");
   send(-1, "next");
   for (let i = 0; i < 3; i++) play(i, 1);
   assert.equal(view().outcome, "Fox1");
+  assert.equal(view().award, packs.Family[s.used.at(-1)]);
+  assert(view().award);
+  assert.equal(view(1).rows, undefined);
 });
 test("common variants match, and away players don't block a unanimous bonus", () => {
   const { s, send, play } = setup("meld", 4);

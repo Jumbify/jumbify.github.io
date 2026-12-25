@@ -94,6 +94,13 @@ const assert = require("node:assert/strict");
             await p.locator(".picks button:enabled").first().click();
         }
         await tv.waitForSelector('[data-phase="report"]');
+        if (mode === "likely") {
+          for (const screen of [tv, ...phones]) {
+            await screen.waitForSelector(".award");
+            assert.match(await screen.innerText(".award"), /Fox0.*People’s Choice/s);
+            assert.doesNotMatch(await screen.innerText("#room"), /[0-9] votes?/);
+          }
+        }
         if (mode === "meld")
           assert.match(await tv.innerText("#room"), /Everyone matched/);
         if (round < rounds) await tv.click("#next");
