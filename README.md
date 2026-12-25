@@ -35,7 +35,8 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 ## Party Games
 
 Open /partygames on the shared screen and select Host game for Doodle Dash.
-The shared catalog and room form use assets/party/hub.css. Keep artwork
+The shared catalog and room form use assets/party/hub.css and the locally
+hosted Lobster wordmark font (SIL OFL 1.1). Keep artwork
 inside its game listing. Doodle Dash uses the comic styling in
 assets/party/style.css and the locally hosted Bangers font (SIL OFL 1.1).
 Room links skip the catalog and prefill the room code.
