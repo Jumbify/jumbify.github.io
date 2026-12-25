@@ -34,16 +34,38 @@ const { chromium } = require("playwright"),
       await p.click("#join button");
       await p.waitForSelector(".person");
     }
+    const pack = (name) =>
+      tv.locator("#packs button").filter({ hasText: name });
+    await pack("Wild things").click();
+    await tv.waitForSelector("#packs button[aria-pressed=true]:nth-child(2)");
+    await pack("Classic").click();
+    await pack("Wild things").click();
+    await tv.waitForSelector("#start:disabled");
+    await tv.click("#add");
+    await tv.fill("textarea", "blue cat, red dog, green cow, blue cat");
+    await tv.click("#edit button");
+    await tv.getByText("3 prompts", { exact: true }).waitFor();
     await tv.click("#start");
+    const played = new Set();
     for (const [artist, guesser] of [
       [a, b],
       [b, a],
     ]) {
+      await artist.waitForSelector("#options button");
+      for (const p of [tv, guesser]) {
+        await p.waitForSelector("#options", { state: "attached" });
+        assert.equal(await p.locator("#options button").count(), 0);
+      }
+      const chosen = await artist.locator("#options button").last().innerText();
+      assert(!played.has(chosen));
+      played.add(chosen);
+      await artist.locator("#options button").last().click();
       await artist.waitForSelector("#tools");
       const word = (await artist.innerText("#room h2"))
         .split("\n")[0]
         .replace("Draw ", "")
         .trim();
+      assert.equal(word, chosen);
       console.log("word", word);
       await guesser.waitForSelector("#guess");
       for (const p of [guesser, tv])
@@ -100,7 +122,22 @@ const { chromium } = require("playwright"),
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");
     await tv.click("#start");
-    await tv.waitForSelector("#clock");
+    await a.waitForSelector("#options button");
+    const first = await a.locator("#options button").first().innerText();
+    await a.waitForSelector("#tools", { timeout: 20000 });
+    assert((await a.innerText("#room h2")).includes(first));
+    await b.waitForSelector("#hint:not(:empty)", { timeout: 40000 });
+    assert.equal(
+      (await b.innerText("#hint"))
+        .split(/\s+/)
+        .slice(1)
+        .map((w) => w[0])
+        .join(""),
+      first
+        .split(" ")
+        .map((w) => w[0])
+        .join(""),
+    );
     await tv
       .locator("#room h2")
       .filter({ hasText: /Time’s up/ })

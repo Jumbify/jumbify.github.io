@@ -112,6 +112,8 @@ function tick() {
   if ($("clock"))
     $("clock").textContent =
       Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
+  if ($("clock"))
+    $("clock").classList.toggle("urgent", deadline - Date.now() <= 10000);
 }
 setInterval(tick, 200);
 function feed() {
@@ -135,6 +137,60 @@ function scores(players) {
         "</b></div>",
     )
     .join("");
+}
+
+const edit = $("edit").querySelector("textarea");
+$("cancel").onclick = () => $("custom").close();
+edit.oninput = () => edit.setCustomValidity("");
+$("edit").onsubmit = (e) => {
+  e.preventDefault();
+  const words = edit.value
+    .split(/[,\n]/)
+    .map((w) => w.trim().replace(/ +/g, " "))
+    .filter(Boolean);
+  if (words.length > 50 || words.some((w) => !/^[a-zA-Z0-9 ]{1,30}$/.test(w))) {
+    edit.setCustomValidity(
+      "Use up to 50 entries with 1–30 letters, digits or spaces each.",
+    );
+    edit.reportValidity();
+    return;
+  }
+  send({ type: "settings", pack: "Custom", words });
+  $("custom").close();
+};
+function settings(active) {
+  const { selected, packs, count, custom } = game.settings;
+  const required = Math.max(active, 2) * game.rounds;
+  if (custom.length) packs.Custom = custom.length;
+  const panel = $("settings");
+  panel.innerHTML =
+    '<div class="row"><h3>Word packs</h3><b>' +
+    count +
+    ' prompts</b></div><div id="packs"></div><button class="quiet" id="add"></button><div class="row" id="rounds"><b>Rounds</b></div>';
+  const option = (parent, label, on, action) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", on);
+    b.onclick = () => send({ type: "settings", ...action });
+    $(parent).append(b);
+  };
+  for (const [pack, n] of Object.entries(packs))
+    option("packs", pack + " · " + n, selected.includes(pack), { pack });
+  for (const rounds of [1, 2, 3])
+    option("rounds", rounds, rounds === game.rounds, { rounds });
+  $("add").textContent = custom.length
+    ? "Edit custom pack"
+    : "+ Add your own words";
+  $("add").onclick = () => {
+    edit.value = custom.join("\n");
+    edit.setCustomValidity("");
+    $("custom").showModal();
+  };
+  if (count < required) {
+    $("start").disabled = true;
+    $("start").nextElementSibling.textContent =
+      "Select at least " + required + " prompts for this game.";
+  }
 }
 function render() {
   const { players, phase, host, turn, me, word, winner, lines } = game;
@@ -161,7 +217,7 @@ function render() {
       " of 10 players</h2>" +
       scores(players) +
       (host
-        ? '<br><button id="start" ' +
+        ? '<div id="settings"></div><button id="start" ' +
           (active < 2 ? "disabled" : "") +
           ">Start game →</button><p>" +
           (active < 2
@@ -173,6 +229,7 @@ function render() {
           "! Waiting for the host to start.</p>") +
       "</div></div>";
     if (host) {
+      settings(active);
       QrCreator.render(
         {
           text: location.href,
@@ -186,6 +243,36 @@ function render() {
       );
       $("start").onclick = () => send({ type: "start" });
     }
+  } else if (phase === "pick") {
+    key = null;
+    room.innerHTML =
+      '<div class="panel compact"><small>Round ' +
+      game.round +
+      " / " +
+      game.rounds +
+      " · Turn " +
+      (turn + 1) +
+      " / " +
+      players.length +
+      '</small><h2 class="row">' +
+      (artist
+        ? "Pick your prompt"
+        : escape(players[turn].name) + " is choosing") +
+      '<b id="clock"></b></h2><div id="options"></div><p>' +
+      (artist
+        ? "The first choice locks in when time runs out."
+        : "Get ready to guess!") +
+      "</p>" +
+      scores(players) +
+      reset +
+      "</div>";
+    game.choices?.forEach((word, index) => {
+      const b = document.createElement("button");
+      b.textContent = word;
+      b.onclick = () => send({ type: "pick", index });
+      $("options").append(b);
+    });
+    tick();
   } else if (phase === "final") {
     const ranked = [...players].sort((a, b) => b.score - a.score);
     const winners = ranked.filter((p) => p.score === ranked[0].score);
@@ -204,7 +291,7 @@ function render() {
     const drawing = phase === "draw";
     const title = drawing
       ? artist
-        ? "Draw " + word
+        ? "Draw " + escape(word)
         : escape(players[turn].name) + " is drawing"
       : escape(word) +
         " · " +
@@ -212,13 +299,17 @@ function render() {
     const next = phase + turn;
     if (key !== next) {
       room.innerHTML =
-        "<small>Turn " +
+        "<small>Round " +
+        game.round +
+        " / " +
+        game.rounds +
+        " · Turn " +
         (turn + 1) +
         " / " +
         players.length +
-        ' · Doodle Dash</small><h2 class="row">' +
+        '</small><h2 class="row">' +
         title +
-        '<b id="clock"></b></h2><div class="' +
+        '<b id="clock"></b></h2><div id="hint"></div><div class="' +
         (host ? "stage" : "") +
         '"><div><canvas id="board" width="800" height="600"></canvas>' +
         (drawing && artist
@@ -244,6 +335,12 @@ function render() {
         };
     }
     key = next;
+    $("hint").textContent =
+      drawing && !artist && game.hint
+        ? "Hint  " + game.hint
+        : !drawing && winner
+          ? winner + " +100  ·  " + players[turn].name + " +50"
+          : "";
     tick();
     feed();
     $("scores").innerHTML = host || !drawing ? scores(players) : "";
@@ -286,6 +383,8 @@ function append(line) {
   }
 }
 function tools() {
+  $("board").classList.add("draw");
+  let last;
   const canvas = $("board"),
     bar = $("tools");
   let color = 0,
@@ -347,18 +446,22 @@ function tools() {
       coord((e.clientX - rect.left - 3) / (rect.width - 6), 800),
       coord((e.clientY - rect.top - 3) / (rect.height - 6), 600),
     );
+    const point = points.slice(-2);
+    paint({ color, size, points: last ? [...last, ...point] : point });
+    last = point;
+    if (points.length === 2) setTimeout(flush, 35);
     if (points.length >= 100) flush();
   }
   canvas.onpointerdown = (e) => {
     if (pointer != null) return;
     pointer = e.pointerId;
     canvas.setPointerCapture(pointer);
+    last = null;
     begin = true;
     move(e);
   };
   canvas.onpointermove = (e) => {
     move(e);
-    if (points.length <= 4) setTimeout(flush, 35);
   };
   canvas.onpointerup =
     canvas.onpointercancel =

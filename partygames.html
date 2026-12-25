@@ -69,8 +69,10 @@
         jumbify.com/partygames.
       </p>
       <p>
-        Each player gets 60 seconds to draw a secret word. No letters or
-        numbers! Everyone else types guesses on their phone.
+        Mix word packs and pick 1–3 rounds. Each round, everyone gets a turn.
+        Choose a prompt within 12 seconds or the first one is picked for you.
+        Draw it in 60 seconds. No letters or numbers! Everyone else types
+        guesses on their phone. A first-letter hint appears halfway through.
       </p>
       <p>
         The first correct guess earns 100 points and gives the artist 50.
@@ -81,6 +83,27 @@
         Rooms expire after two hours. <a href="/privacy">Privacy</a>
       </p>
       <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="custom">
+      <form id="edit">
+        <h2>Make a pack</h2>
+        <p>
+          Add up to 50 words or phrases, one per line or separated by commas.
+          Use letters A–Z, numbers and spaces. Keep each under 31 characters.
+        </p>
+        <textarea
+          rows="6"
+          maxlength="1549"
+          aria-label="Custom words"
+          placeholder="beach ball, birthday cake, road trip"
+        ></textarea>
+        <p>
+          Visible on this screen while editing. Saved for this room only. Save
+          an empty list to remove it.
+        </p>
+        <button>Save pack</button>
+        <button type="button" class="quiet" id="cancel">Cancel</button>
+      </form>
     </dialog>
   </body>
 </html>

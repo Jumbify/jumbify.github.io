@@ -35,8 +35,12 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 ## Party Games
 
 Open /partygames on the shared screen and host Doodle Dash. Each of the
-2–10 players joins from a separate phone. Each player draws for up to
-60 seconds. First correct guess earns 100 points and the artist gets 50.
+2–10 players joins from a separate phone. Combine themed packs or add up
+to 50 custom prompts per room. Select one to three rounds, with one turn
+per player per round. The pool must have a distinct prompt for every turn.
+Artists have 12 seconds to pick from up to three prompts before the first
+is selected automatically. Each player draws for up to 60 seconds, and
+guessers get a first-letter hint halfway through. First correct guess earns 100 points and the artist gets 50.
 
 Use `npx wrangler@4.162.0 dev` for local play. The site serves static assets
 first. The Worker handles /party/create and /party/{code} using one SQLite
@@ -44,7 +48,8 @@ Durable Object per room with WebSockets and alarms. Rooms expire after two
 hours. Keep the migration history when updating the Worker. The QR renderer
 is qr-creator 1.0.0 (MIT), served locally from assets/party.
 
+Run `node --test tests/packs.test.mjs` to check the word pool.
 With Playwright and its Chromium browser installed, run
 `node tests/party.cjs http://localhost:8787` against the local Worker.
 This plays a two-phone match, checks reloads, drawing and scoring, then
-waits for a missed turn in a rematch.
+checks automatic selection, hints and a missed turn in a rematch.

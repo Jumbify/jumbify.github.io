@@ -1,10 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-const words =
-  "avocado balloon banana bed bicycle birthday-cake boat book butterfly cactus camera campfire castle cat caterpillar chair cheese cherry chicken clock cloud clown cookie crab crown cupcake dinosaur dog dolphin donut dragon drum duck elephant eye fish flower football frog ghost giraffe glasses guitar hamburger helicopter house ice-cream jellyfish key kite ladder lighthouse lightning lion lobster magic-wand mermaid microphone monkey moon mountain mushroom octopus owl paintbrush palm-tree panda parachute penguin piano pineapple pirate pizza popcorn pumpkin rabbit rainbow robot rocket roller-coaster sailboat sandwich shark skateboard snail snowman spider star submarine sun sunglasses sword taco tent toothbrush train treasure-chest turtle umbrella unicorn volcano watermelon whale windmill wizard zebra zipper".split(
-    " ",
-  );
-const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+import { packs, clean, pool, choices } from "./packs.mjs";
 const ttl = 2 * 60 * 60 * 1000;
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export default {
@@ -33,6 +29,14 @@ export class Room extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.s = await ctx.storage.get("game");
+      if (this.s && !this.s.selected)
+        Object.assign(this.s, {
+          selected: ["Classic"],
+          custom: [],
+          rounds: 1,
+          round: 1,
+          used: this.s.used.map(clean),
+        });
     });
   }
   async fetch(req) {
@@ -47,6 +51,10 @@ export class Room extends DurableObject {
         lines: [],
         guesses: [],
         used: [],
+        selected: ["Classic"],
+        custom: [],
+        rounds: 1,
+        round: 1,
         expires: Date.now() + ttl,
       };
       await this.save();
@@ -62,7 +70,9 @@ export class Room extends DurableObject {
     const s = this.s;
     await Promise.all([
       this.ctx.storage.put("game", s),
-      this.ctx.storage.setAlarm(Math.min(s.until || s.expires, s.expires)),
+      this.ctx.storage.setAlarm(
+        Math.min(s.hintAt || s.until || s.expires, s.expires),
+      ),
     ]);
   }
   connected(token) {
@@ -94,6 +104,31 @@ export class Room extends DurableObject {
             remaining: s.until - Date.now(),
             winner: s.winner,
             word: s.phase === "draw" && me !== s.turn ? undefined : s.word,
+            round: s.round,
+            rounds: s.rounds,
+            choices:
+              s.phase === "pick" && me === s.turn ? s.options : undefined,
+            hint:
+              s.phase === "draw" && !s.hintAt
+                ? s.word.replace(
+                    /\b([a-z0-9])[a-z0-9]*/gi,
+                    (w) => w[0] + "·".repeat(w.length - 1),
+                  )
+                : undefined,
+            settings:
+              s.phase === "lobby" && token === s.host
+                ? {
+                    selected: s.selected,
+                    count: pool(s.selected, s.custom).length,
+                    custom: s.custom,
+                    packs: Object.fromEntries(
+                      Object.entries(packs).map(([name, list]) => [
+                        name,
+                        list.length,
+                      ]),
+                    ),
+                  }
+                : undefined,
           },
         ),
       );
@@ -101,12 +136,24 @@ export class Room extends DurableObject {
   }
   start() {
     const s = this.s;
-    const options = words.filter((w) => !s.used.includes(w));
-    const word = options[Math.floor(Math.random() * options.length)];
-    s.used.push(word);
+    Object.assign(s, {
+      phase: "pick",
+      options: choices(pool(s.selected, s.custom), s.used),
+      lines: [],
+      guesses: [],
+      winner: null,
+      word: null,
+      until: Date.now() + 12000,
+    });
+  }
+  draw(index) {
+    const s = this.s;
+    const word = s.options[index];
+    s.used.push(clean(word));
     Object.assign(s, {
       phase: "draw",
-      word: word.replaceAll("-", " "),
+      word,
+      hintAt: Date.now() + 30000,
       lines: [],
       guesses: [],
       winner: null,
@@ -116,6 +163,7 @@ export class Room extends DurableObject {
   reveal(winner = null) {
     Object.assign(this.s, {
       phase: "reveal",
+      hintAt: null,
       winner,
       until: Date.now() + 6000,
     });
@@ -129,10 +177,16 @@ export class Room extends DurableObject {
       await this.ctx.storage.deleteAll();
       return;
     }
+    if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.phase === "draw") this.reveal();
+      if (s.phase === "pick") this.draw(0);
+      else if (s.phase === "draw") this.reveal();
       else if (s.turn + 1 < s.players.length) {
         s.turn++;
+        this.start();
+      } else if (s.round < s.rounds) {
+        s.round++;
+        s.turn = 0;
         this.start();
       } else {
         s.phase = "final";
@@ -180,11 +234,36 @@ export class Room extends DurableObject {
       }
       w.serializeAttachment(m.token);
     } else if (token === s.host) {
-      if (m.type === "reset" && s.phase !== "lobby") {
+      if (m.type === "settings" && s.phase === "lobby") {
+        if (m.pack === "Custom" && Array.isArray(m.words)) {
+          if (
+            m.words.length > 50 ||
+            !m.words.every(
+              (w) =>
+                typeof w === "string" &&
+                /^[a-zA-Z0-9][a-zA-Z0-9 ]{0,29}$/.test(w),
+            )
+          )
+            return;
+          s.custom = [...new Set(m.words.map((w) => w.toLowerCase().trim()))];
+          s.selected = s.selected.filter((k) => k !== "Custom");
+          if (s.custom.length) s.selected.push("Custom");
+        } else if (
+          (Object.hasOwn(packs, m.pack) && typeof m.pack === "string") ||
+          (m.pack === "Custom" && s.custom.length)
+        ) {
+          s.selected = s.selected.includes(m.pack)
+            ? s.selected.filter((k) => k !== m.pack)
+            : [...s.selected, m.pack];
+        } else if ([1, 2, 3].includes(m.rounds)) s.rounds = m.rounds;
+        else return;
+      } else if (m.type === "reset" && s.phase !== "lobby") {
         Object.assign(s, {
           phase: "lobby",
           turn: 0,
           word: null,
+          hintAt: null,
+          round: 1,
           lines: [],
           guesses: [],
           until: null,
@@ -192,16 +271,33 @@ export class Room extends DurableObject {
           players: s.players.filter((p) => this.connected(p.token)),
         });
         for (const p of s.players) p.score = 0;
-        if (s.used.length > words.length - 10) s.used = [];
       } else if (m.type === "start" && s.phase === "lobby") {
         const active = s.players.filter((p) => this.connected(p.token));
-        if (active.length < 2) return;
+        const all = pool(s.selected, s.custom);
+        if (active.length < 2 || all.length < active.length * s.rounds) return;
+        if (
+          all.filter((w) => !s.used.includes(clean(w))).length <
+          active.length * s.rounds
+        )
+          s.used = [];
         s.players = active;
         this.start();
       } else return;
     } else {
-      if (s.phase !== "draw" || Date.now() >= s.until || m.turn !== s.turn)
+      if (m.turn !== s.turn || Date.now() >= s.until) return;
+      if (
+        s.phase === "pick" &&
+        m.type === "pick" &&
+        s.players[s.turn].token === token &&
+        Number.isInteger(m.index) &&
+        s.options[m.index]
+      ) {
+        this.draw(m.index);
+        await this.save();
+        this.broadcast();
         return;
+      }
+      if (s.phase !== "draw") return;
       const player = s.players.find((p) => p.token === token);
       if (!player) return;
       const artist = s.players[s.turn];
