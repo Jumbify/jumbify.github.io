@@ -141,9 +141,11 @@ Play again returns to the lobby with scores cleared.
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”
-once per line. Each game draws up to eight unique prompts.
+once per line. Each game draws up to eight unique prompts. Top picks share
+the prompt’s award (People’s Choice for custom prompts). Reports omit
+vote totals and individual ballots. Scores appear after the last round.
 
-Round handling lives in rounds.mjs. Social prompts are in social.mjs,
+Round handling lives in rounds.mjs. Most Likely prompts and awards are in awards.mjs, Mind Meld prompts in social.mjs,
 comedy prompts in punch.mjs, and trivia with sources and answer aliases
 in bluff.mjs and trivia-extra.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
 and privacy. Run `node tests/rounds.cjs http://localhost:8787` with

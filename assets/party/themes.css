@@ -167,8 +167,26 @@ body[data-mode="likely"] #room .round h2 {
   letter-spacing: 0;
   color: #912051;
 }
-body[data-mode="likely"] .round .answers:first-of-type div {
+.round .award {
+  text-align: center;
+  padding: 0.8em;
+  border: 3px solid #912051;
+  border-radius: 18px;
   background: #ffe7f3;
+  color: #912051;
+  text-wrap: balance;
+}
+.round .award .outcome {
+  margin: 0 0 0.35em;
+  font-size: clamp(26px, 4vw, 64px);
+}
+.round .award strong {
+  display: inline-block;
+  background: #ffe458;
+  color: #502039;
+  border-radius: 8px;
+  padding: 0.3em 0.7em;
+  font-size: clamp(18px, 2vw, 32px);
 }
 body[data-mode="punch"] {
   background: repeating-linear-gradient(
