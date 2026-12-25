@@ -1,3 +1,4 @@
+import { wordKey } from "./words.js";
 import { games, showRules, renderRound, choosePack } from "./rounds.js";
 const $ = (id) => document.getElementById(id);
 const home = $("home"),
@@ -59,16 +60,32 @@ $("join").onsubmit = (e) => {
     $("name").value.trim(),
   );
 };
+let retry;
 function enter(id, token, name) {
+  attempt = 0;
+  clearTimeout(retry);
+  const saved = JSON.parse(sessionStorage.getItem("party-" + id));
+  const retryUntil = saved?.retryUntil ?? Date.now() + 2 * 60 * 60 * 1000;
+  const known = () =>
+    Date.now() < retryUntil && !!sessionStorage.getItem("party-" + id);
   code = id;
   const join = () => {
     status.textContent = attempt ? "Reconnecting…" : "Connecting…";
+    if (socket && socket.readyState < 2) return;
     const ws = (socket = new WebSocket(
       location.origin.replace(/^http/, "ws") + "/party/" + code,
     ));
     ws.onopen = () => send({ type: "join", token, name });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
+      if (data.limit) {
+        if (!$("heard")) return;
+        $("heard").textContent = "Canvas full · Undo or clear";
+        setTimeout(() => {
+          if ($("heard")) $("heard").textContent = "Someone got it";
+        }, 2000);
+        return;
+      }
       if (data.ink) {
         append(data.ink);
         return;
@@ -81,9 +98,14 @@ function enter(id, token, name) {
       if (!game) {
         sessionStorage.setItem(
           "party-" + code,
-          JSON.stringify({ token, name }),
+          JSON.stringify({ token, name, retryUntil }),
         );
-        history.replaceState(null, "", "?room=" + code);
+        const page = document.querySelector(
+          'article[data-game="' +
+            (data.mode || (data.signal ? "signal" : "create")) +
+            '"] h2 a',
+        );
+        history.replaceState(null, "", page.pathname + "?room=" + code);
       }
       attempt = 0;
       status.textContent = "";
@@ -94,12 +116,22 @@ function enter(id, token, name) {
       render();
     };
     ws.onclose = (e) => {
-      if (e.code !== 4000 && attempt++ < 5) {
-        setTimeout(join, 1000 * attempt);
+      if (ws !== socket) return;
+      if (e.code !== 4000 && (known() || attempt < 1)) {
+        attempt++;
+        status.textContent = "Connection lost. Rejoining…";
+        retry = setTimeout(join, Math.min(5000, 1000 * attempt));
         return;
       }
+      attempt = 0;
       sessionStorage.removeItem("party-" + code);
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(
+        null,
+        "",
+        document.body.dataset.page
+          ? "/partygames/" + document.body.dataset.page
+          : "/partygames",
+      );
       game = null;
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;
@@ -112,6 +144,12 @@ function enter(id, token, name) {
       status.textContent =
         e.reason || "Room unavailable. Check the code and connection.";
     };
+  };
+  window.ononline = document.onvisibilitychange = () => {
+    if (attempt && !document.hidden) {
+      clearTimeout(retry);
+      join();
+    }
   };
   join();
 }
@@ -207,6 +245,12 @@ function settings(active) {
     edit.setCustomValidity("");
     $("custom").showModal();
   };
+  if (active >= 2)
+    $("start").nextElementSibling.textContent =
+      active * game.rounds +
+      " turns · up to " +
+      Math.ceil((active * game.rounds * 78) / 60) +
+      " min";
   if (count < required) {
     $("start").disabled = true;
     $("start").nextElementSibling.textContent =
@@ -281,7 +325,7 @@ function render() {
             : game.mode
               ? "Keep your phone private."
               : game.signal
-                ? "Three rounds. Keep your phone private."
+                ? "Keep your role secret. Tap the format to change it."
                 : "Everyone draws once per round.") +
           "</p>"
         : "<p>You’re in, " +
@@ -289,7 +333,15 @@ function render() {
           ". Waiting for the host.</p>") +
       "</div></div>";
     if (host) {
-      if (game.mode === "likely") choosePack(game, send);
+      if (game.signal) {
+        $("settings").innerHTML =
+          '<button id="rotation" class="quiet">' +
+          (game.rotation
+            ? "Full rotation · " + active + " rounds"
+            : "Quick match · 3 rounds") +
+          " ↻</button>";
+        $("rotation").onclick = () => send({ type: "rotation" });
+      } else if (game.mode === "likely") choosePack(game, send);
       else if (!game.signal && !game.mode) settings(active);
       QrCreator.render(
         {
@@ -390,7 +442,7 @@ function render() {
       : escape(word) +
         " · " +
         (winner ? escape(winner) + " got it!" : "Time’s up!");
-    const next = phase + turn;
+    const next = phase + turn + "-" + game.round;
     if (key !== next) {
       room.innerHTML =
         "<small>Round " +
@@ -584,13 +636,17 @@ function tools() {
 function renderSignal(g, reset) {
   const { players, me, host, round, phase, options, answer, mine, result } = g;
   const title =
-    "<small>Signal Lost &nbsp; / &nbsp; Round " + round + " of 3</small>";
+    "<small>Signal Lost &nbsp; / &nbsp; Round " +
+    round +
+    " of " +
+    g.rounds +
+    "</small>";
   if (result) {
     const ranked = players
       .map((p, i) => ({ ...p, i }))
       .sort((a, b) => b.score - a.score);
     const leaders = ranked.filter((p) => p.score === ranked[0].score);
-    const end = round === 3;
+    const end = round === g.rounds;
     room.innerHTML = `<div class="panel report">${title}
    <h2>${escape(players[result.spy].name)} ${result.caught ? "was caught" : "escaped"}!</h2>
    <p>Secret word <b>${result.answer}</b> · Interceptor’s pick <b>${result.guess || "No guess"}</b></p>
@@ -601,7 +657,10 @@ function renderSignal(g, reset) {
   } else {
     const writing = phase === "clues";
     // Preserve focus and the onscreen keyboard as other players lock in.
-    if (writing && mine === undefined && $("transmit")) {
+    if (
+      mine === undefined &&
+      (writing ? $("transmit") : room.querySelector(".ballot"))
+    ) {
       $("progress").textContent = g.ready;
       return;
     }
@@ -612,6 +671,10 @@ function renderSignal(g, reset) {
       action = options
         ? `<p>Interceptor · One of these is real</p><h2>${options.join(" · ")}</h2>`
         : `<p>Crew · Your word</p><h2>${answer}</h2>`;
+      action =
+        '<details class="secret"><summary>Tap to check your secret</summary>' +
+        action +
+        "</details>";
       if (mine !== undefined)
         action +=
           "<p>Locked in · " +
@@ -636,7 +699,7 @@ function renderSignal(g, reset) {
         const text = input.value.trim();
         if (
           !/^\p{L}{1,20}$/u.test(text) ||
-          g.board.some((w) => w.toLowerCase() === text.toLowerCase())
+          g.board.some((w) => wordKey(w) === wordKey(text))
         ) {
           input.setCustomValidity(
             "Use one word, letters only, outside the board.",
@@ -654,7 +717,10 @@ function renderSignal(g, reset) {
   }
   if ($("reset"))
     $("reset").onclick = () => {
-      if ((result && round === 3) || confirm("End this game and reset scores?"))
+      if (
+        (result && round === g.rounds) ||
+        confirm("End this game and reset scores?")
+      )
         send({ type: "reset" });
     };
 }

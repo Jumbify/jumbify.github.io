@@ -63,3 +63,14 @@ test("built-in ratings reflect visual difficulty, independent of word length", (
     for (const word of words) assert.equal(difficulty(word), tier);
   }
 });
+import { wordKey } from "../assets/party/words.js";
+test("article, common plural and regional spelling equivalents", () => {
+  for (const [x, y] of [
+    ["rabbits", "rabbit"],
+    ["doughnuts", "donut"],
+    ["a dog", "dogs"],
+    ["vampire at the dentist", "vampire at dentist"],
+  ])
+    assert.equal(wordKey(x), wordKey(y));
+  assert.notEqual(wordKey("glass"), wordKey("glad"));
+});

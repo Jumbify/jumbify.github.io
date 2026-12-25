@@ -55,6 +55,16 @@ const assert = require("node:assert/strict");
         if (mode !== "likely") {
           for (const [i, p] of phones.entries()) {
             await p.waitForSelector(".round input");
+            if (mode === "punch" && i === 0 && round === 1) {
+              await p.locator(".round input").first().fill("Draft only");
+              await p.locator(".round input").last().focus();
+              await p.waitForTimeout(500);
+              await p.reload();
+              assert.equal(
+                await p.locator(".round input").first().inputValue(),
+                "Draft only",
+              );
+            }
             for (const input of await p.locator(".round input").all())
               await input.fill(mode === "meld" ? "Fork!" : "Joke <" + i + ">");
             await p.click(".round form button");

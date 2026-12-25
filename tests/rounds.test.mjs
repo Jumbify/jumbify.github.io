@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, roundView, timeout, modes } from "../rounds.mjs";
+import { act, roundView, timeout, modes, skipAbsent } from "../rounds.mjs";
 
 function setup(mode, n = 3) {
   const s = {
@@ -113,5 +113,73 @@ test("Most Likely does not repeat a question in a match, including on rematch", 
       if (i < 7) assert(send(-1, "next"));
     }
     send(-1, "reset");
+  }
+});
+
+test("Most Likely needs consensus, and highlights the top pick", () => {
+  const { s, send, play, view } = setup("likely");
+  send(-1, "start");
+  for (let i = 0; i < 3; i++) play(i, i);
+  assert(s.players.every((p) => !p.score));
+  assert.equal(view().outcome, "");
+  send(-1, "next");
+  for (let i = 0; i < 3; i++) play(i, 1);
+  assert.equal(view().outcome, "Fox1");
+});
+test("common variants match, and away players don't block a unanimous bonus", () => {
+  const { s, send, play } = setup("meld", 4);
+  send(-1, "start");
+  s.players[3].away = true;
+  for (const [i, text] of ["the café", "cafes", "Cafe"].entries())
+    play(i, [text]);
+  skipAbsent(s);
+  assert.deepEqual(
+    s.players.map((p) => p.score),
+    [3, 3, 3, 0],
+  );
+});
+test("missing audience and writer do not stall the other games", () => {
+  for (const mode of ["bluff", "punch", "likely"]) {
+    const { s, send, play, view } = setup(mode, 4);
+    send(-1, "start");
+    s.players[3].away = true;
+    for (let i = 0; i < 3; i++)
+      play(
+        i,
+        mode === "likely"
+          ? 1
+          : mode === "punch"
+            ? ["one", "two"]
+            : ["bluff" + i],
+      );
+    skipAbsent(s);
+    assert.notEqual(s.phase, "write");
+    if (s.phase === "vote") {
+      for (let i = 0; i < 3; i++) {
+        const v = view(i);
+        if (!v.locked)
+          play(
+            i,
+            v.choices.findIndex((_, j) => !v.disabled?.includes(j)),
+          );
+      }
+      skipAbsent(s);
+      assert.notEqual(s.phase, "vote");
+    }
+  }
+});
+
+test("Mind Meld deals 72 unique prompts over twelve matches", () => {
+  const { s, send } = setup("meld");
+  const seen = new Set();
+  for (let i = 0; i < 12; i++) {
+    assert(send(-1, "start"));
+    for (let j = 0; j < 6; j++) {
+      assert(!seen.has(s.prompt));
+      seen.add(s.prompt);
+      timeout(s);
+      if (j < 5) assert(send(-1, "next"));
+    }
+    assert(send(-1, "reset"));
   }
 });

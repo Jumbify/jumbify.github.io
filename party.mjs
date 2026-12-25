@@ -1,4 +1,5 @@
-import { act, roundView, timeout, modes } from "./rounds.mjs";
+import { wordKey } from "./assets/party/words.js";
+import { skipAbsent, act, roundView, timeout, modes } from "./rounds.mjs";
 import { advance, signalAction, signalView } from "./signal.mjs";
 import { DurableObject } from "cloudflare:workers";
 
@@ -75,10 +76,15 @@ export class Room extends DurableObject {
   }
   async save() {
     const s = this.s;
+    if (skipAbsent(s)) {
+      s.word ??= s.options?.[0];
+      this.reveal();
+    }
+    const reconnect = s.players.map((p) => p.checkAt ?? s.expires);
     await Promise.all([
       this.ctx.storage.put("game", s),
       this.ctx.storage.setAlarm(
-        Math.min(s.hintAt || s.until || s.expires, s.expires),
+        Math.min(s.hintAt || s.until || s.expires, s.expires, ...reconnect),
       ),
     ]);
   }
@@ -195,7 +201,7 @@ export class Room extends DurableObject {
   resume() {
     const s = this.s;
     s.phase = "draw";
-    s.until = s.drawUntil;
+    s.until = s.drawUntil + (s.pausedAt ? Date.now() - s.pausedAt : 0);
     s.hintAt = s.until - 30000 > Date.now() ? s.until - 30000 : null;
     if (s.until <= Date.now()) this.reveal();
   }
@@ -215,6 +221,12 @@ export class Room extends DurableObject {
       for (const w of this.ctx.getWebSockets()) w.close(4000, "Expired");
       await this.ctx.storage.deleteAll();
       return;
+    }
+    for (const p of s.players) {
+      if (p.checkAt && Date.now() >= p.checkAt) {
+        delete p.checkAt;
+        p.away = !this.connected(p.token);
+      }
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
@@ -238,9 +250,16 @@ export class Room extends DurableObject {
     await this.save();
     this.broadcast();
   }
-  webSocketClose(w, code) {
+  async webSocketClose(w) {
+    const token = w.deserializeAttachment();
     w.close(1000);
-    if (this.s) this.broadcast();
+    if (!this.s) return;
+    const p = this.s.players.find((p) => p.token === token);
+    if (p && !this.connected(token)) {
+      p.checkAt = Date.now() + 12000;
+      await this.save();
+    }
+    this.broadcast();
   }
   async webSocketMessage(w, raw) {
     const s = this.s;
@@ -276,6 +295,11 @@ export class Room extends DurableObject {
         s.players.push({ token: m.token, name, score: 0 });
       }
       w.serializeAttachment(m.token);
+      const returning = s.players.find((p) => p.token === m.token);
+      if (returning) {
+        delete returning.checkAt;
+        delete returning.away;
+      }
     } else if (s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;
@@ -372,6 +396,7 @@ export class Room extends DurableObject {
           Object.assign(s, {
             phase: "judge",
             drawUntil: s.until,
+            pausedAt: Date.now(),
             until: Date.now() + 12000,
             hintAt: null,
           });
@@ -393,10 +418,13 @@ export class Room extends DurableObject {
           )
             return;
           if (
-            s.lines.length >= 500 ||
+            (begin && s.lines.length >= 500) ||
             s.lines.reduce((n, l) => n + l.points.length, 0) > 12000
-          )
+          ) {
+            w.send(JSON.stringify({ limit: true }));
+            this.broadcast();
             return;
+          }
           const fresh = !!begin || !s.lines.length;
           if (fresh) s.lines.push({ color, size, points });
           else s.lines.at(-1).points.push(...points);
@@ -406,7 +434,10 @@ export class Room extends DurableObject {
         const text = m.text.trim().slice(0, 48);
         if (!text || Date.now() - player.last < 450) return;
         player.last = Date.now();
-        if (clean(text) === clean(s.word)) {
+        if (
+          clean(text) === clean(s.word) ||
+          wordKey(text) === wordKey(s.word)
+        ) {
           this.award(player);
         } else {
           s.guesses.unshift({ name: player.name, text });

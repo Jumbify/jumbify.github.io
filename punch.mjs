@@ -59,6 +59,46 @@ const prompts = [
   "A theme park attraction for extremely tired parents",
   "An odd reason for a lifeguard to blow the whistle",
   "A text that makes you immediately turn the car around",
+  "The worst thing to hear right after “Trust me, I’ve done this before”",
+  "A rejected flavor of toothpaste",
+  "What the tooth fairy actually does with all those teeth",
+  "The least threatening thing a villain could steal",
+  "A terrible name for a cruise ship",
+  "What a goldfish would post online",
+  "The real reason the chicken went back across the road",
+  "A rule that exists only because of your uncle",
+  "The worst superpower to discover during a job interview",
+  "What’s written in the fine print on a treasure map",
+  "A disappointing thing to pull from a stone instead of a sword",
+  "A bad time to break into jazz hands",
+  "The most useless button in a spaceship",
+  "What pigeons are actually meeting about",
+  "A terrible theme for a child’s birthday party",
+  "The first rule of Grandma’s secret fight club",
+  "Something you don’t want to hear from inside a piñata",
+  "A scented candle nobody would buy",
+  "The worst prize on a game show",
+  "What a scarecrow does on its day off",
+  "An unhelpful tip from a survival guide",
+  "The real reason the museum closes at night",
+  "A bad thing to say when meeting a king",
+  "The world’s laziest heist plan",
+  "What Bigfoot tells friends about humans",
+  "A yoga pose named after a household disaster",
+  "The one-star review of heaven",
+  "A terrible thing to train a parrot to say",
+  "The weirdest item in a wizard’s lost and found",
+  "A motivational poster for a sloth’s office",
+  "The worst way to find out you’re in a musical",
+  "What the elevator is thinking when you press the button again",
+  "A crime that only a goose could commit",
+  "The name of a perfume for people in a hurry",
+  "What a genie says when your wish is too boring",
+  "A surprising skill to list under “special talents”",
+  "The worst thing to bring to a potluck",
+  "A breakup line used by a werewolf",
+  "What the other reindeer said behind Rudolph’s back",
+  "The final words of an overconfident gingerbread man",
 ];
 
 function shuffle(items) {
@@ -106,13 +146,13 @@ function reveal(s) {
     const points = !pair.answers[i]
       ? 0
       : !pair.answers[1 - i]
-        ? 1
+        ? Math.ceil((s.players.length - 2) / 2)
         : votes.filter((v) => v === i).length;
     s.players[id].score += points;
     return points;
   });
   s.phase = "revealPair";
-  s.until = Date.now() + 6000;
+  s.until = Date.now() + 8000;
 }
 
 export function advance(s) {
@@ -133,6 +173,20 @@ export function advance(s) {
   s.until = null;
 }
 
+export function draft(s, me, value) {
+  if (
+    s.phase !== "write" ||
+    s.punch.written[me] ||
+    !Array.isArray(value) ||
+    value.length !== 2 ||
+    !value.every((v) => typeof v === "string" && v.length <= 100)
+  )
+    return false;
+  assignments(s, me).forEach((p, i) => {
+    p.answers[p.authors.indexOf(me)] = value[i].trim();
+  });
+  return true;
+}
 export function submit(s, me, value) {
   if (!Number.isInteger(me) || !s.players[me] || Date.now() >= s.until)
     return false;
@@ -169,6 +223,9 @@ export function view(s, me) {
     return {
       prompt: "Write two punchlines",
       note: "Two writers per prompt. Keep your answers secret!",
+      draft: locked
+        ? undefined
+        : assignments(s, me).map((p) => p.answers[p.authors.indexOf(me)] ?? ""),
       fields: locked ? undefined : assignments(s, me).map((p) => p.prompt),
       locked,
       ready: Object.keys(s.punch.written).length,
@@ -201,13 +258,14 @@ export function view(s, me) {
   return {
     ...base,
     prompt,
+    highlight: points[0] === points[1] ? [] : [points[0] > points[1] ? 0 : 1],
     rows: authors.map((id, i) => [
       s.players[id].name + " +" + points[i],
       answers[i] || "No answer",
     ]),
     note:
       !answers[0] || !answers[1]
-        ? "Unopposed answer earns one point."
+        ? "Unopposed answer earns half the audience votes, rounded up."
         : points[0] === points[1]
           ? "Tie!"
           : "One point per vote.",

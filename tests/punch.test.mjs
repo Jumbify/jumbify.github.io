@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { start, advance, view, submit } from "../punch.mjs";
+import { start, advance, view, submit, draft } from "../punch.mjs";
 
 function room(n = 4) {
   const s = {
@@ -114,4 +114,15 @@ test("Punchline skips empty pairs, gives walkovers and handles missed votes", ()
     s.players.reduce((a, p) => a + p.score, 0),
     2,
   );
+});
+
+test("a partial draft survives a reload and scores a fair walkover", () => {
+  const s = room(10);
+  assert(draft(s, 0, ["A saved joke", ""]));
+  assert.deepEqual(view(s, 0).draft, ["A saved joke", ""]);
+  assert(!JSON.stringify(view(s, 1)).includes("A saved joke"));
+  advance(s);
+  assert.equal(s.phase, "revealPair");
+  assert.equal(s.players[0].score, 4);
+  assert.equal(view(s, -1).rows[view(s, -1).highlight[0]][1], "A saved joke");
 });

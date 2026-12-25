@@ -1,23 +1,24 @@
+import { wordKey } from "./words.js";
 export const games = {
   likely: {
     name: "Most Likely",
     rules: [
-      "The host picks a pack or writes up to 12 prompts. Each turn, choose the person who best fits the question. You can pick yourself.",
-      "Everyone who picks the most popular person earns a point. Tied favorites all count. The TV shows vote totals, never individual ballots. Scores appear at the end.",
+      "The host picks a pack or writes up to 12 prompts. Couples works best with multiple couples. Each turn, choose the person who best fits the question. You can pick yourself.",
+      "Everyone who picks the most popular person earns a point. Tied favorites count if each gets at least two votes. The TV shows vote totals, never individual ballots. Scores appear at the end.",
     ],
   },
   punch: {
     name: "Punchline",
     rules: [
-      "Write two funny answers on your phone. One other player has each of your prompts. You get 90 seconds to finish both.",
-      "Answers go head to head anonymously. Everyone except the two writers votes for the funniest. Earn one point per vote or one point if your opponent misses the deadline. Highest score after two rounds wins.",
+      "Write two funny answers on your phone. One other player has each of your prompts. You get 90 seconds. Saved drafts count at the buzzer. With four or more players, each matchup has at least two voters.",
+      "Answers go head to head anonymously. Everyone except the two writers votes for the funniest. Earn one point per vote or half the available votes rounded up if your opponent misses the deadline. Highest score after two rounds wins.",
     ],
   },
   meld: {
     name: "Mind Meld",
     rules: [
       "Everyone answers the same prompt in 30 seconds. Try to write exactly what your friends will write.",
-      "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. Capitalization, spaces and punctuation don’t matter, but spelling does. Highest score after six rounds wins.",
+      "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. We ignore case, accents, spaces, articles and punctuation, and match common plurals. Highest score after six rounds wins.",
     ],
   },
   bluff: {
@@ -93,19 +94,23 @@ export function renderRound(room, g, send, escape) {
   const end = report && round === rounds;
   const progress = total && !report ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
-  if (room.querySelector("form[data-turn='" + turn + "']") && !locked) {
+  if (
+    !locked &&
+    room.querySelector('[data-turn="' + turn + '"]') &&
+    (phase === "write" || phase === "vote")
+  ) {
     room.querySelector(".progress").textContent = progress;
     return;
   }
   const ranked = [...players].sort((a, b) => b.score - a.score);
   const winners = ranked.filter((p) => p.score === ranked[0].score);
   const scores = report && (mode !== "likely" || end);
-  const rows = (items) =>
+  const rows = (items, highlight = []) =>
     '<div class="answers">' +
     items
       .map(
-        ([key, value]) =>
-          "<div><b>" +
+        ([key, value], i) =>
+          (highlight.includes(i) ? '<div class="winning"><b>' : "<div><b>") +
           escape(key) +
           "</b><span>" +
           escape(value) +
@@ -150,35 +155,52 @@ export function renderRound(room, g, send, escape) {
         .join("") +
       "<button>Lock in</button></form>";
   }
-  if (g.rows) content += rows(g.rows);
+  if (g.rows) content += rows(g.rows, g.highlight);
   const heading = end
     ? winners.length === 1
       ? escape(winners[0].name) + " wins!"
       : "Tie for first!"
     : "Standings";
-  room.innerHTML = `<div class="panel round">
+  room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? "" : '<span id="clock"></span>'}</div>
- <h2>${escape(g.prompt)}</h2>
+ ${end ? "<h2>" + heading + "</h2>" : ""}
+ ${end ? "<h3>" + escape(g.prompt) + "</h3>" : "<h2>" + escape(g.prompt) + "</h2>"}
+ ${g.outcome ? '<b class="outcome">' + escape(g.outcome) + "</b>" : ""}
  <p>${escape(g.note || "")}</p>
  ${host && report && !end ? '<button id="next">Next round</button>' : ""}
  ${host && end ? '<button id="again">Play again</button>' : ""}
  ${content}
  ${!host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
- ${scores ? `<h3>${heading}</h3>${rows(ranked.map((p) => [p.name, p.score]))}` : ""}
+ ${scores ? `<h3>${end ? "Final scores" : heading}</h3>${rows(ranked.map((p) => [p.name, p.score]))}` : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   const form = room.querySelector("form");
+  if (form && mode === "punch") {
+    const inputs = [...form.querySelectorAll("input")];
+    inputs.forEach((input, i) => (input.value = g.draft?.[i] ?? ""));
+    let pending;
+    const save = () => {
+      clearTimeout(pending);
+      if (form.isConnected)
+        send({
+          type: "draft",
+          value: inputs.map((input) => input.value),
+          turn,
+        });
+    };
+    form.oninput = () => {
+      clearTimeout(pending);
+      pending = setTimeout(save, 350);
+    };
+    form.onchange = save;
+  }
   if (form)
     form.onsubmit = (e) => {
       e.preventDefault();
       const inputs = [...form.querySelectorAll("input")];
       for (const input of inputs) {
-        if (
-          !input.value.trim() ||
-          (mode === "meld" &&
-            !input.value.normalize("NFKC").replace(/[\p{P}\s]/gu, ""))
-        ) {
+        if (!input.value.trim() || (mode === "meld" && !wordKey(input.value))) {
           input.setCustomValidity("Enter an answer.");
           input.oninput = () => input.setCustomValidity("");
           input.reportValidity();
