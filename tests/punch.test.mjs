@@ -28,10 +28,10 @@ test("Punchline deals two private prompts and hides answers and votes", () => {
     assert(!submit(s, 0, v));
   }
   assert(!submit(s, -1, ["wrong", "wrong"]));
-  assert(submit(s, 0, ["surprise", "surprise"]));
+  assert(submit(s, 0, ["zyzzyva", "zyzzyva"]));
   assert(!submit(s, 0, ["overwrite", "overwrite"]));
-  assert(!JSON.stringify(view(s, 1)).includes("surprise"));
-  assert(!JSON.stringify(view(s, -1)).includes("surprise"));
+  assert(!JSON.stringify(view(s, 1)).includes("zyzzyva"));
+  assert(!JSON.stringify(view(s, -1)).includes("zyzzyva"));
   for (let i = 1; i < 4; i++) assert(submit(s, i, ["one", "two"]));
   const voters = s.players.map((_, i) => i).filter((i) => !view(s, i).locked);
   assert.equal(voters.length, 2);
