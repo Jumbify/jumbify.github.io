@@ -31,3 +31,20 @@ python3 -m http.server 8000
 ```
 
 The short links `/leyline` and `/meadowknight` redirect to the matching games on `games.jumbify.com` with a trailing slash for relative assets. The old `/miniboss` link goes to Meadow Knight.
+
+## Party Games
+
+Open /partygames on the shared screen and host Doodle Dash. Each of the
+2–10 players joins from a separate phone. Each player draws for up to
+60 seconds. First correct guess earns 100 points and the artist gets 50.
+
+Use `npx wrangler@4.162.0 dev` for local play. The site serves static assets
+first. The Worker handles /party/create and /party/{code} using one SQLite
+Durable Object per room with WebSockets and alarms. Rooms expire after two
+hours. Keep the migration history when updating the Worker. The QR renderer
+is qr-creator 1.0.0 (MIT), served locally from assets/party.
+
+With Playwright and its Chromium browser installed, run
+`node tests/party.cjs http://localhost:8787` against the local Worker.
+This plays a two-phone match, checks reloads, drawing and scoring, then
+waits for a missed turn in a rematch.

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Party Games · Jumbify</title>
+    <meta
+      name="description"
+      content="Play Doodle Dash with friends. Draw and guess on your phones with a shared TV or laptop."
+    />
+    <link rel="icon" href="/images/logo.svg" />
+    <link rel="stylesheet" href="/assets/party/style.css" />
+    <script defer src="/assets/party/qr-creator.min.js"></script>
+    <script type="module" src="/assets/party/game.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/">Jumbify</a><a href="/partygames">Party Games</a
+      ><button id="help">How to play</button>
+    </header>
+    <main>
+      <section id="home">
+        <article>
+          <div>
+            <small>2–10 players &nbsp; • &nbsp; 1 min per turn</small>
+            <h1>Doodle<br /><em>Dash!</em></h1>
+            <p>
+              Draw on your phone. Watch it appear on the big screen. Race to
+              guess it first.
+            </p>
+            <button id="create">Host on this screen →</button>
+          </div>
+          <img
+            src="/assets/party/doodle.svg"
+            alt="A flying ghost sketching with a giant pencil"
+          />
+        </article>
+        <form id="join">
+          <h2>Join a room</h2>
+          <input
+            id="code"
+            aria-label="Room code"
+            placeholder="Room code"
+            maxlength="5"
+            required
+            pattern="[A-Za-z2-9]{5}"
+            autocapitalize="characters"
+            autocomplete="off"
+          />
+          <input
+            id="name"
+            aria-label="Nickname"
+            placeholder="Nickname"
+            maxlength="16"
+            required
+            autocomplete="off"
+          />
+          <button>Join game →</button>
+        </form>
+      </section>
+      <section id="room" hidden></section>
+      <p role="status" id="status"></p>
+    </main>
+    <dialog>
+      <h2>Doodle Dash</h2>
+      <p>
+        Host on a TV browser or laptop. Everyone, including the host, joins on a
+        phone by scanning the QR code or typing the room code at
+        jumbify.com/partygames.
+      </p>
+      <p>
+        Each player gets 60 seconds to draw a secret word. No letters or
+        numbers! Everyone else types guesses on their phone.
+      </p>
+      <p>
+        The first correct guess earns 100 points and gives the artist 50.
+        Highest score after everyone draws wins.
+      </p>
+      <p>
+        Use a nickname. Anyone with the code can join before the game starts.
+        Rooms expire after two hours. <a href="/privacy">Privacy</a>
+      </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+  </body>
+</html>
