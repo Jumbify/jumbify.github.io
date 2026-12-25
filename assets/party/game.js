@@ -1,3 +1,4 @@
+import { music } from "./music.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
 import { wordKey } from "./words.js";
 import {
@@ -132,6 +133,7 @@ function enter(id, token, name) {
       game = data;
       deadline = Date.now() + game.remaining;
       render();
+      music(game);
       fit();
       stayAwake();
     };
@@ -155,6 +157,7 @@ function enter(id, token, name) {
       dispose();
       document.body.classList.remove("arcade");
       game = null;
+      music(null);
       stayAwake();
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;

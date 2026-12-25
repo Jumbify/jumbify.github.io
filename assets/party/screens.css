@@ -301,3 +301,13 @@ body:not(.shared) .compact:not(:has(.play)) {
     font-size: 0.9em;
   }
 }
+
+header #music {
+  margin-left: 0;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .shared header {
+    flex-wrap: wrap;
+  }
+}
