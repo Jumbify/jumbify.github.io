@@ -369,3 +369,10 @@ article + article {
     font-size: 4vw;
   }
 }
+
+body.controller :is(button, a, input, textarea):focus {
+  outline: 4px solid #ffda36;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #211a42;
+  scroll-margin: 14px;
+}
