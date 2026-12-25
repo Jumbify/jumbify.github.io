@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { packs, clean, pool, choices } from "./packs.mjs";
+import { packs, clean, pool, choices, levels } from "./packs.mjs";
 const ttl = 2 * 60 * 60 * 1000;
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export default {
@@ -103,7 +103,12 @@ export class Room extends DurableObject {
             guesses: s.guesses,
             remaining: s.until - Date.now(),
             winner: s.winner,
-            word: s.phase === "draw" && me !== s.turn ? undefined : s.word,
+            word:
+              ["draw", "judge"].includes(s.phase) && me !== s.turn
+                ? undefined
+                : s.word,
+            level: s.level,
+            levels: s.phase === "pick" ? levels : undefined,
             round: s.round,
             rounds: s.rounds,
             choices:
@@ -138,6 +143,7 @@ export class Room extends DurableObject {
     const s = this.s;
     Object.assign(s, {
       phase: "pick",
+      level: null,
       options: choices(pool(s.selected, s.custom), s.used),
       lines: [],
       guesses: [],
@@ -152,6 +158,7 @@ export class Room extends DurableObject {
     s.used.push(clean(word));
     Object.assign(s, {
       phase: "draw",
+      level: levels[index],
       word,
       hintAt: Date.now() + 30000,
       lines: [],
@@ -159,6 +166,20 @@ export class Room extends DurableObject {
       winner: null,
       until: Date.now() + 60000,
     });
+  }
+  award(player) {
+    const s = this.s;
+    const points = s.level?.points ?? 100;
+    player.score += points;
+    s.players[s.turn].score += points / 2;
+    this.reveal(player.name);
+  }
+  resume() {
+    const s = this.s;
+    s.phase = "draw";
+    s.until = s.drawUntil;
+    s.hintAt = s.until - 30000 > Date.now() ? s.until - 30000 : null;
+    if (s.until <= Date.now()) this.reveal();
   }
   reveal(winner = null) {
     Object.assign(this.s, {
@@ -181,6 +202,7 @@ export class Room extends DurableObject {
     if (s.until && Date.now() >= s.until) {
       if (s.phase === "pick") this.draw(0);
       else if (s.phase === "draw") this.reveal();
+      else if (s.phase === "judge") this.resume();
       else if (s.turn + 1 < s.players.length) {
         s.turn++;
         this.start();
@@ -274,10 +296,11 @@ export class Room extends DurableObject {
       } else if (m.type === "start" && s.phase === "lobby") {
         const active = s.players.filter((p) => this.connected(p.token));
         const all = pool(s.selected, s.custom);
-        if (active.length < 2 || all.length < active.length * s.rounds) return;
+        if (active.length < 2 || all.length < active.length * s.rounds + 2)
+          return;
         if (
           all.filter((w) => !s.used.includes(clean(w))).length <
-          active.length * s.rounds
+          active.length * s.rounds + 2
         )
           s.used = [];
         s.players = active;
@@ -297,12 +320,33 @@ export class Room extends DurableObject {
         this.broadcast();
         return;
       }
+      if (s.phase === "judge" && s.players[s.turn].token === token) {
+        if (m.type === "cancel") this.resume();
+        else if (
+          m.type === "award" &&
+          Number.isInteger(m.player) &&
+          s.players[m.player] &&
+          m.player !== s.turn
+        )
+          this.award(s.players[m.player]);
+        else return;
+        await this.save();
+        this.broadcast();
+        return;
+      }
       if (s.phase !== "draw") return;
       const player = s.players.find((p) => p.token === token);
       if (!player) return;
       const artist = s.players[s.turn];
       if (player === artist) {
-        if (m.type === "clear") s.lines = [];
+        if (m.type === "heard") {
+          Object.assign(s, {
+            phase: "judge",
+            drawUntil: s.until,
+            until: Date.now() + 12000,
+            hintAt: null,
+          });
+        } else if (m.type === "clear") s.lines = [];
         else if (m.type === "undo") s.lines.pop();
         else if (m.type === "ink") {
           const { points, color, size, begin } = m;
@@ -334,9 +378,7 @@ export class Room extends DurableObject {
         if (!text || Date.now() - player.last < 450) return;
         player.last = Date.now();
         if (clean(text) === clean(s.word)) {
-          player.score += 100;
-          artist.score += 50;
-          this.reveal(player.name);
+          this.award(player);
         } else {
           s.guesses.unshift({ name: player.name, text });
           s.guesses.length = Math.min(5, s.guesses.length);

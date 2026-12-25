@@ -8,7 +8,7 @@ test("each pack supports three full rounds with ten players", () => {
     const used = [];
     for (let i = 0; i < 30; i++) {
       const options = choices(all, used);
-      assert.equal(options.length, Math.min(3, all.length - i));
+      assert.equal(options.length, 3);
       assert.equal(new Set(options).size, options.length);
       for (const option of options) {
         assert(all.includes(option));
@@ -27,4 +27,11 @@ test("mixed and custom packs collapse equivalent answers and exclude unselected 
   assert(joined.includes("moon pie"));
   assert.deepEqual(pool(["Custom"], ["one", "two"]), ["one", "two"]);
   assert.deepEqual(pool([], ["one"]), []);
+});
+test("the three remaining options run from easy to hard", () => {
+  assert.deepEqual(choices(["roller coaster", "bicycle", "sun"], []), [
+    "sun",
+    "bicycle",
+    "roller coaster",
+  ]);
 });

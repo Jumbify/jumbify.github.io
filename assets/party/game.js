@@ -162,7 +162,7 @@ $("edit").onsubmit = (e) => {
 };
 function settings(active) {
   const { selected, packs, count, custom } = game.settings;
-  const required = Math.max(active, 2) * game.rounds;
+  const required = Math.max(active, 2) * game.rounds + 2;
   if (custom.length) packs.Custom = custom.length;
   const panel = $("settings");
   panel.innerHTML =
@@ -191,7 +191,7 @@ function settings(active) {
   if (count < required) {
     $("start").disabled = true;
     $("start").nextElementSibling.textContent =
-      "Select at least " + required + " prompts for this game.";
+      "Add " + (required - count) + " more to give everyone three choices.";
   }
 }
 function fitViewport() {
@@ -235,14 +235,14 @@ function render() {
       (host
         ? '<div id="settings"></div><button id="start" ' +
           (active < 2 ? "disabled" : "") +
-          ">Start game →</button><p>" +
+          ">Start game</button><p>" +
           (active < 2
-            ? "Join with at least two phones."
-            : "Ready when everyone is in!") +
+            ? "Waiting for two players."
+            : "Everyone draws once per round.") +
           "</p>"
         : "<p>You’re in, " +
           escape(players[me].name) +
-          "! Waiting for the host to start.</p>") +
+          ". Waiting for the host.</p>") +
       "</div></div>";
     if (host) {
       settings(active);
@@ -272,22 +272,54 @@ function render() {
       players.length +
       '</small><h2 class="row">' +
       (artist
-        ? "Pick your prompt"
+        ? "What will you draw?"
         : escape(players[turn].name) + " is choosing") +
       '<b id="clock"></b></h2><div id="options"></div><p>' +
       (artist
-        ? "The first choice locks in when time runs out."
-        : "Get ready to guess!") +
+        ? "If time runs out, you draw the Easy word."
+        : "Type your guess or call it out.") +
       "</p>" +
       scores(players) +
       reset +
       "</div>";
     game.choices?.forEach((word, index) => {
       const b = document.createElement("button");
-      b.textContent = word;
+      const { label, points } = game.levels[index];
+      const info = document.createElement("span");
+      info.textContent = label;
+      const score = document.createElement("div");
+      score.textContent = "Guesser +" + points + " · Artist +" + points / 2;
+      const prompt = document.createElement("b");
+      prompt.textContent = word;
+      b.append(info, prompt, score);
       b.onclick = () => send({ type: "pick", index });
       $("options").append(b);
     });
+    tick();
+  } else if (phase === "judge") {
+    key = null;
+    room.innerHTML =
+      '<div class="panel compact"><small>Spoken answer</small><h2 class="row">' +
+      (artist
+        ? "Who guessed first?"
+        : escape(players[turn].name) + " is confirming the answer") +
+      '<b id="clock"></b></h2><div id="winners"></div>' +
+      reset +
+      "</div>";
+    if (artist) {
+      players.forEach((p, i) => {
+        if (i === me) return;
+        const button = document.createElement("button");
+        button.textContent = p.name;
+        button.onclick = () => send({ type: "award", player: i });
+        $("winners").append(button);
+      });
+      const cancel = document.createElement("button");
+      cancel.className = "quiet";
+      cancel.textContent = "Keep drawing";
+      cancel.onclick = () => send({ type: "cancel" });
+      $("winners").after(cancel);
+    }
     tick();
   } else if (phase === "final") {
     const ranked = [...players].sort((a, b) => b.score - a.score);
@@ -300,11 +332,12 @@ function render() {
       "</h2>" +
       scores(ranked) +
       (host
-        ? '<br><button id="reset">Play again →</button>'
+        ? '<br><button id="reset">Play again</button>'
         : "Waiting for the host…") +
       "</div>";
   } else {
     const drawing = phase === "draw";
+    const { label, points } = game.level ?? { label: "Easy", points: 100 };
     const title = drawing
       ? artist
         ? "Draw " + escape(word)
@@ -323,13 +356,15 @@ function render() {
         (turn + 1) +
         " / " +
         players.length +
+        " · " +
+        label +
         '</small><h2 class="row">' +
         title +
         '<b id="clock"></b></h2><div id="hint"></div><div class="' +
         (host ? "stage" : "") +
         '"><div class="play"><canvas id="board" width="800" height="600"></canvas>' +
         (drawing && artist
-          ? '<div id="tools"></div>'
+          ? '<div id="tools"><button id="heard">Someone got it</button></div>'
           : drawing && !host
             ? '<form class="row" id="guess"><input aria-label="Guess" enterkeyhint="send" placeholder="Your guess" autocomplete="off" maxlength="48" required><button>Guess</button></form>'
             : "") +
@@ -355,7 +390,13 @@ function render() {
       drawing && !artist && game.hint
         ? "Hint  " + game.hint
         : !drawing && winner
-          ? winner + " +100  ·  " + players[turn].name + " +50"
+          ? winner +
+            " +" +
+            points +
+            "  ·  " +
+            players[turn].name +
+            " +" +
+            points / 2
           : "";
     tick();
     feed();
@@ -410,6 +451,8 @@ function tools() {
     points = [],
     begin;
   const labels = ["Ink", "Red", "Orange", "Green", "Blue", "Purple", "Eraser"];
+  const heard = $("heard");
+  heard.onclick = () => send({ type: "heard" });
   function palette() {
     bar.replaceChildren();
     function button(text, label, action, selected, bg) {
@@ -447,6 +490,7 @@ function tools() {
     );
     for (const type of ["undo", "clear"])
       button(type, type, () => send({ type }));
+    bar.append(heard);
   }
   palette();
   function flush() {

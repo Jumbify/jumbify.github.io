@@ -37,10 +37,16 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 Open /partygames on the shared screen and host Doodle Dash. Each of the
 2–10 players joins from a separate phone. Combine themed packs or add up
 to 50 custom prompts per room. Select one to three rounds, with one turn
-per player per round. The pool must have a distinct prompt for every turn.
-Artists have 12 seconds to pick from up to three prompts before the first
-is selected automatically. Each player draws for up to 60 seconds, and
-guessers get a first-letter hint halfway through. First correct guess earns 100 points and the artist gets 50.
+per player per round. Include two more prompts than turns so the last
+artist still has three choices. Prompts are ranked within the remaining
+pool by drawing complexity, with length as a fallback for custom words.
+
+Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
+automatically at timeout. Guessers have 60 seconds and get a first-letter
+hint halfway through. The first correct guess earns 100, 200 or 300 points.
+The artist earns 50, 100 or 150 respectively. For a spoken answer, tap
+“Someone got it” and select the player within 12 seconds. During selection
+typed guesses are locked. Cancelling returns to the original deadline.
 
 Use `npx wrangler@4.162.0 dev` for local play. The site serves static assets
 first. The Worker handles /party/create and /party/{code} using one SQLite

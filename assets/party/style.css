@@ -419,10 +419,10 @@ h2,
   color: #211a42;
   text-shadow: none;
 }
-#tools button:nth-last-child(1) {
+#tools button:nth-last-child(2) {
   background: #ffd7d9;
 }
-#tools button:nth-last-child(2) {
+#tools button:nth-last-child(3) {
   background: #dcd1ff;
 }
 #tools button:nth-child(7) {
@@ -660,7 +660,7 @@ dialog {
     max-width: 100%;
   }
   .compact .play {
-    max-width: min(100%, calc((var(--visible) - 245px) * 1.333));
+    max-width: min(100%, calc((var(--visible) - 296px) * 1.333));
     margin: auto;
   }
   .compact .play:has(:where(#guess)) {
@@ -812,5 +812,84 @@ body.short #guess button {
   #join input,
   #join button {
     padding: 1.4vh 2.2vh;
+  }
+}
+#options button span {
+  display: block;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+#options button b {
+  display: block;
+  font-size: 1.25em;
+}
+#options button:first-child {
+  background: #77e1bf;
+}
+#options button:nth-child(2) {
+  background: #ffda54;
+}
+#options button:nth-child(3) {
+  background: #ff9bb5;
+}
+#tools #heard {
+  grid-column: 1/-1;
+  background: #77e1bf;
+  font-size: 17px;
+  text-transform: none;
+}
+#winners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#winners button {
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+#winners button:only-child {
+  grid-column: 1/-1;
+}
+@media (max-height: 535px) and (min-width: 540px) {
+  body[data-phase="judge"] header {
+    display: none;
+  }
+  body[data-phase="judge"] .compact {
+    max-width: none;
+  }
+  #winners {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.short #tools button {
+    min-height: 36px;
+  }
+}
+dialog table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  text-align: right;
+}
+dialog :is(th, td) {
+  padding: 5px;
+}
+dialog :is(th, td):first-child {
+  text-align: left;
+}
+dialog tr:nth-child(odd) {
+  background: #eee8ff;
+}
+#options button {
+  padding: 8px 10px;
+}
+#options button div {
+  font-size: 14px;
+  font-weight: 650;
+}
+@media (max-height: 535px) and (min-width: 540px) {
+  #options button div {
+    font-size: 13px;
   }
 }
