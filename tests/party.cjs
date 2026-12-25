@@ -3,6 +3,40 @@ const { chromium } = require("playwright"),
 (async () => {
   const browser = await chromium.launch();
   try {
+    async function fits(page, selector, sizes) {
+      const initial = page.viewportSize();
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          ([w, h]) => innerWidth === w && innerHeight === h,
+          [width, height],
+        );
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        const box = await page.locator(selector).boundingBox();
+        if (selector === "#guess")
+          assert(
+            (await page.locator("#guess input").boundingBox()).width >= 140,
+          );
+        assert(
+          box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= width + 1 &&
+            box.y + box.height <= height + 1,
+          selector + " outside " + width + "x" + height,
+        );
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await page.setViewportSize(initial);
+    }
     const url = process.argv[2] + "/partygames";
     const pages = await Promise.all(
       [1280, 390, 360].map((width) =>
@@ -19,6 +53,12 @@ const { chromium } = require("playwright"),
       p.on("websocket", (ws) => ws.on("socketerror", console.error));
     }
     await tv.goto(url);
+    await fits(tv, "article", [
+      [320, 568],
+      [568, 320],
+      [768, 1024],
+      [1920, 1080],
+    ]);
     await tv.click("#create");
     await tv.waitForSelector("#qr canvas");
     const code = await tv.innerText("strong");
@@ -34,20 +74,81 @@ const { chromium } = require("playwright"),
       await p.click("#join button");
       await p.waitForSelector(".person");
     }
+    await fits(tv, "#start", [
+      [1280, 720],
+      [1920, 1080],
+      [3840, 2160],
+    ]);
+    const pack = (name) =>
+      tv.locator("#packs button").filter({ hasText: name });
+    await pack("Wild things").click();
+    await tv.waitForSelector("#packs button[aria-pressed=true]:nth-child(2)");
+    await pack("Classic").click();
+    await pack("Wild things").click();
+    await tv.waitForSelector("#start:disabled");
+    await tv.click("#add");
+    await tv.fill(
+      "textarea",
+      "blue cat, red dog, green cow, purple elephant, blue cat",
+    );
+    await tv.click("#edit button");
+    await tv.getByText("4 prompts", { exact: true }).waitFor();
     await tv.click("#start");
+    const played = new Set();
     for (const [artist, guesser] of [
       [a, b],
       [b, a],
     ]) {
+      await artist.waitForSelector("#options button");
+      for (const p of [tv, guesser]) {
+        await p.waitForSelector("#options", { state: "attached" });
+        assert.equal(await p.locator("#options button").count(), 0);
+      }
+      await fits(artist, "#options", [
+        [320, 568],
+        [568, 320],
+      ]);
+      assert.deepEqual(
+        await artist.locator("#options button div").allTextContents(),
+        [
+          "Guesser +100 · Artist +50",
+          "Guesser +200 · Artist +100",
+          "Guesser +300 · Artist +150",
+        ],
+      );
+      const index = artist === a ? 2 : 1;
+      const chosen = await artist
+        .locator("#options button b")
+        .nth(index)
+        .innerText();
+      assert(!played.has(chosen));
+      played.add(chosen);
+      await artist.locator("#options button").nth(index).click();
       await artist.waitForSelector("#tools");
       const word = (await artist.innerText("#room h2"))
         .split("\n")[0]
         .replace("Draw ", "")
         .trim();
+      assert.equal(word, chosen);
       console.log("word", word);
       await guesser.waitForSelector("#guess");
       for (const p of [guesser, tv])
         assert(!(await p.innerText("#room h2")).includes(word));
+      await fits(artist, "#heard", [
+        [320, 568],
+        [568, 320],
+        [844, 390],
+        [768, 1024],
+      ]);
+      await fits(guesser, "#guess", [
+        [320, 300],
+        [390, 420],
+        [844, 390],
+      ]);
+      await fits(tv, "#board", [
+        [1280, 720],
+        [1920, 1080],
+      ]);
       const { x, y } = await artist.locator("#board").boundingBox();
       await artist.mouse.move(x + 20, y + 20);
       await artist.mouse.down();
@@ -83,8 +184,20 @@ const { chromium } = require("playwright"),
       await guesser.click("#guess button");
       await tv.waitForSelector("#feed b");
       await guesser.waitForTimeout(550);
-      await guesser.fill("#guess input", word);
-      await guesser.click("#guess button");
+      if (artist === a) {
+        await guesser.fill("#guess input", word);
+        await guesser.click("#guess button");
+      } else {
+        await artist.click("#heard");
+        await artist.click("text=Keep drawing");
+        await artist.click("#heard");
+        await artist.waitForSelector("#winners button");
+        assert.deepEqual(
+          await artist.locator("#winners button").allTextContents(),
+          ["Fox"],
+        );
+        await artist.click("#winners button");
+      }
       await tv
         .locator("#room h2")
         .filter({ hasText: /got it/ })
@@ -94,13 +207,28 @@ const { chromium } = require("playwright"),
     }
     await tv.waitForSelector("#reset:not(.quiet)");
     assert.deepEqual(await tv.locator(".person b").allTextContents(), [
-      "150",
-      "150",
+      "400",
+      "350",
     ]);
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");
     await tv.click("#start");
-    await tv.waitForSelector("#clock");
+    await a.waitForSelector("#options button");
+    const first = await a.locator("#options button b").first().innerText();
+    await a.waitForSelector("#tools", { timeout: 20000 });
+    assert((await a.innerText("#room h2")).includes(first));
+    await b.waitForSelector("#hint:not(:empty)", { timeout: 40000 });
+    assert.equal(
+      (await b.innerText("#hint"))
+        .split(/\s+/)
+        .slice(1)
+        .map((w) => w[0])
+        .join(""),
+      first
+        .split(" ")
+        .map((w) => w[0])
+        .join(""),
+    );
     await tv
       .locator("#room h2")
       .filter({ hasText: /Time’s up/ })

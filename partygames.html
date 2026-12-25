@@ -25,10 +25,10 @@
             <small>2–10 players &nbsp; • &nbsp; 1 min per turn</small>
             <h1>Doodle<br /><em>Dash!</em></h1>
             <p>
-              Draw on your phone. Watch it appear on the big screen. Race to
-              guess it first.
+              One player draws on their phone. Everyone else guesses from the
+              big screen.
             </p>
-            <button id="create">Host on this screen →</button>
+            <button id="create">Host on this screen</button>
           </div>
           <img
             src="/assets/party/doodle.svg"
@@ -55,32 +55,74 @@
             required
             autocomplete="off"
           />
-          <button>Join game →</button>
+          <button>Join game</button>
         </form>
       </section>
       <section id="room" hidden></section>
       <p role="status" id="status"></p>
     </main>
     <dialog>
-      <h2>Doodle Dash</h2>
+      <h2>How to play</h2>
       <p>
-        Host on a TV browser or laptop. Everyone, including the host, joins on a
-        phone by scanning the QR code or typing the room code at
-        jumbify.com/partygames.
+        Host on a TV or laptop. Each player scans the QR code with their phone.
       </p>
       <p>
-        Each player gets 60 seconds to draw a secret word. No letters or
-        numbers! Everyone else types guesses on their phone.
+        <b>Drawing?</b> Pick a word and draw it in 60 seconds. No letters or
+        numbers.
       </p>
       <p>
-        The first correct guess earns 100 points and gives the artist 50.
-        Highest score after everyone draws wins.
+        <b>Guessing?</b> Type your answer or call it out. For a spoken answer,
+        the artist taps “Someone got it” and selects the first correct player.
       </p>
-      <p>
-        Use a nickname. Anyone with the code can join before the game starts.
-        Rooms expire after two hours. <a href="/privacy">Privacy</a>
-      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Guesser</th>
+            <th>Artist</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Easy</td>
+            <td>+100</td>
+            <td>+50</td>
+          </tr>
+          <tr>
+            <td>Medium</td>
+            <td>+200</td>
+            <td>+100</td>
+          </tr>
+          <tr>
+            <td>Hard</td>
+            <td>+300</td>
+            <td>+150</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Everyone draws once per round. Highest score wins.</p>
+      <p>Rooms last two hours. <a href="/privacy">Privacy</a></p>
       <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="custom">
+      <form id="edit">
+        <h2>Make a pack</h2>
+        <p>
+          Add up to 50 words or phrases. Separate them with commas or line
+          breaks.
+        </p>
+        <textarea
+          rows="6"
+          maxlength="1549"
+          aria-label="Custom words"
+          placeholder="beach ball, birthday cake, road trip"
+        ></textarea>
+        <p>
+          Only this room uses your pack. Clear the list and save to remove it.
+        </p>
+        <button>Save pack</button>
+        <button type="button" class="quiet" id="cancel">Cancel</button>
+      </form>
     </dialog>
   </body>
 </html>

@@ -35,8 +35,20 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 ## Party Games
 
 Open /partygames on the shared screen and host Doodle Dash. Each of the
-2–10 players joins from a separate phone. Each player draws for up to
-60 seconds. First correct guess earns 100 points and the artist gets 50.
+2–10 players joins from a separate phone. Combine themed packs or add up
+to 50 custom prompts per room. Select one to three rounds, with one turn
+per player per round. Include two more prompts than turns so the last
+artist still has three choices. Built-in words have fixed tiers. Easy uses recognizable shapes, Medium
+requires distinctive details, and Hard needs precise or combined clues.
+Custom-only rooms rank the available words relative to each other, using
+known ratings and estimating unfamiliar words by length and word count.
+
+Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
+automatically at timeout. Guessers have 60 seconds and get a first-letter
+hint halfway through. The first correct guess earns 100, 200 or 300 points.
+The artist earns 50, 100 or 150 respectively. For a spoken answer, tap
+“Someone got it” and select the player within 12 seconds. During selection
+typed guesses are locked. Cancelling returns to the original deadline.
 
 Use `npx wrangler@4.162.0 dev` for local play. The site serves static assets
 first. The Worker handles /party/create and /party/{code} using one SQLite
@@ -44,7 +56,8 @@ Durable Object per room with WebSockets and alarms. Rooms expire after two
 hours. Keep the migration history when updating the Worker. The QR renderer
 is qr-creator 1.0.0 (MIT), served locally from assets/party.
 
+Run `node --test tests/packs.test.mjs` to check the word pool.
 With Playwright and its Chromium browser installed, run
 `node tests/party.cjs http://localhost:8787` against the local Worker.
 This plays a two-phone match, checks reloads, drawing and scoring, then
-waits for a missed turn in a rematch.
+checks automatic selection, hints and a missed turn in a rematch.

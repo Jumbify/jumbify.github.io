@@ -116,7 +116,7 @@ p {
 }
 h1 {
   font-size: clamp(65px, 9vw, 118px);
-  letter-spacing: -0.075em;
+  letter-spacing: -0.045em;
   line-height: 0.85;
   font-weight: 1000;
   transform: rotate(-4deg);
@@ -188,7 +188,7 @@ strong {
   font-weight: 1000;
 }
 #qr canvas {
-  width: min(28vh, 100%);
+  width: min(39vh, 100%);
   height: auto;
   padding: 14px;
 }
@@ -210,26 +210,25 @@ strong {
   width: 100%;
   display: block;
   aspect-ratio: 4/3;
-  max-height: 64vh;
+  margin: auto;
   object-fit: contain;
 }
 #board.draw {
   touch-action: none;
   cursor: crosshair;
-  max-height: none;
 }
 #tools {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
   margin-top: 12px;
   justify-content: center;
 }
 #tools button {
-  min-height: 39px;
-  min-width: 39px;
-  padding: 5px;
-  font-size: 16px;
+  min-height: 46px;
+  padding: 2px;
+  font-size: clamp(12px, 3.5vw, 16px);
+  text-transform: capitalize;
   box-shadow: none;
 }
 #tools .selected {
@@ -254,7 +253,7 @@ strong {
   color: #6741b8;
 }
 .compact {
-  max-width: 540px;
+  max-width: min(700px, 85vh);
   margin: auto;
 }
 #clock {
@@ -286,7 +285,7 @@ strong {
     position: absolute;
     right: 0;
     top: 48px;
-    width: 40%;
+    width: min(40%, 250px);
   }
   article p {
     max-width: 100%;
@@ -305,9 +304,592 @@ strong {
     font-size: 12px;
   }
   h1 {
-    font-size: clamp(54px, 15vw, 88px);
+    font-size: clamp(46px, 14.5vw, 88px);
   }
   h2 {
     font-size: 22px;
+  }
+}
+#settings {
+  margin: 20px 0;
+  border-top: 2px solid #eee8ff;
+  padding-top: 12px;
+}
+#settings h3 {
+  margin: 0;
+}
+#packs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 12px 0;
+}
+#packs button,
+#rounds button {
+  font-size: 15px;
+  padding: 6px;
+  border: 2px solid #211a42;
+  box-shadow: none;
+  background: white;
+  min-height: 40px;
+  border-radius: 10px;
+}
+#packs button[aria-pressed="true"],
+#rounds button[aria-pressed="true"] {
+  background: #77e1bf;
+}
+#packs button[aria-pressed="true"]:before {
+  content: "✓ ";
+}
+#rounds button {
+  width: 44px;
+}
+#rounds b {
+  margin: 0 auto 0 0;
+}
+#options {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+}
+#options button:nth-child(2) {
+  background: #77e1bf;
+}
+#options button:nth-child(3) {
+  background: #bba7ff;
+}
+#hint:not(:empty) {
+  font-size: 1.2em;
+  background: #eee8ff;
+  margin-bottom: 10px;
+  text-align: center;
+  border-radius: 12px;
+  padding: 6px;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+#clock.urgent {
+  background: #b21243;
+  color: white;
+}
+textarea {
+  font: inherit;
+  width: 100%;
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 10px;
+}
+.lobby > .panel:first-child {
+  align-self: start;
+  position: sticky;
+  top: 18px;
+}
+.lobby .person {
+  display: inline-block;
+  margin: 3px;
+  font-size: 16px;
+}
+.lobby .person b {
+  display: none;
+}
+h2,
+#options button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .lobby > .panel:first-child {
+    position: static;
+  }
+}
+:focus-visible {
+  outline: 4px solid #5432bc;
+  outline-offset: 3px;
+}
+#clock {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+#tools button:nth-child(-n + 6) {
+  color: white;
+  font-size: 23px;
+  text-shadow: 0 1px 4px #211a42;
+}
+#tools button:nth-child(3),
+#tools button:nth-child(4) {
+  color: #211a42;
+  text-shadow: none;
+}
+#tools button:nth-last-child(2) {
+  background: #ffd7d9;
+}
+#tools button:nth-last-child(3) {
+  background: #dcd1ff;
+}
+#tools button:nth-child(7) {
+  background: white;
+}
+#guess button,
+#guess input {
+  padding: 10px 14px;
+}
+#feed:empty {
+  display: none;
+}
+#feed:not(:empty) {
+  margin: 12px 0;
+}
+#feed div {
+  background: white;
+  border-radius: 10px;
+  margin: 4px 0;
+  padding: 6px 10px;
+}
+#feed div:first-child {
+  background: #ffefae;
+}
+#status:empty {
+  display: none;
+}
+#status:not(:empty) {
+  position: fixed;
+  bottom: 8px;
+  left: 5%;
+  width: 90%;
+  padding: 12px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px #211a4230;
+  z-index: 1;
+}
+body[data-phase] header {
+  margin: 8px auto 14px;
+}
+body[data-phase] h2 {
+  line-height: 1.16;
+}
+body:is([data-phase="draw"], [data-phase="reveal"]) header {
+  display: none;
+}
+body:is([data-phase="draw"], [data-phase="reveal"]) main {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+body[data-phase] main {
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+#room h2.row {
+  margin: 4px auto 12px;
+}
+.play {
+  min-width: 0;
+}
+.lobby .panel {
+  padding: clamp(16px, 2vw, 32px);
+}
+.lobby h2 {
+  margin-bottom: 8px;
+}
+.lobby p {
+  font-size: 16px;
+  margin: 12px 0 0;
+}
+#settings {
+  margin: 12px 0;
+  padding-top: 10px;
+}
+#start {
+  width: 100%;
+}
+#packs {
+  margin: 8px 0;
+}
+#rounds {
+  gap: 8px;
+}
+#rounds button {
+  width: 52px;
+}
+#settings #add {
+  min-height: 40px;
+}
+#settings .row {
+  flex-wrap: wrap;
+}
+#packs button {
+  overflow-wrap: anywhere;
+}
+dialog {
+  max-height: calc(var(--visible, 100dvh) - 26px);
+  overflow: auto;
+}
+@media (max-width: 365px) {
+  header {
+    gap: 6px;
+    font-size: 14px;
+  }
+  header a:first-child {
+    font-size: 20px;
+  }
+  header button {
+    padding: 0;
+  }
+  #tools {
+    gap: 6px;
+  }
+  #tools button {
+    border-width: 2px;
+  }
+  #tools .selected {
+    outline-offset: 0;
+  }
+  #packs button {
+    font-size: 13px;
+  }
+}
+@media (min-width: 851px) {
+  .shared main,
+  .shared header {
+    width: min(92%, max(1120px, 142vh));
+  }
+  .shared .stage {
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    align-items: start;
+  }
+  .stage #board {
+    max-width: calc(133vh - 245px);
+  }
+  .stage .panel {
+    padding: clamp(14px, 1.7vw, 32px);
+    max-height: calc(100vh - 165px);
+    overflow: auto;
+  }
+  .stage #feed {
+    max-height: 30vh;
+    overflow: auto;
+  }
+  .stage #feed:empty {
+    display: block;
+    margin: 8px 0 16px;
+    color: #685f80;
+  }
+  .stage #feed:empty:after {
+    content: "Waiting for guesses…";
+  }
+  .stage .person {
+    padding: 5px 10px;
+  }
+  .stage h3 {
+    margin: 0;
+  }
+  .shared #room > h2 {
+    font-size: clamp(30px, 3.6vh, 64px);
+  }
+  .shared #reset {
+    font-size: inherit;
+  }
+  .shared .panel.compact {
+    max-width: min(70vw, 900px);
+  }
+}
+@media (min-width: 851px) and (max-height: 800px) {
+  .lobby .panel {
+    padding: 16px 20px;
+  }
+  #settings {
+    margin: 8px 0;
+    padding-top: 8px;
+  }
+  .lobby h2 {
+    font-size: 24px;
+  }
+  .lobby .person {
+    padding: 5px 8px;
+  }
+  #start {
+    padding: 8px;
+  }
+  .lobby p {
+    font-size: 14px;
+  }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .shared {
+    font-size: clamp(22px, 2.2vh, 48px);
+  }
+  .shared
+    :is(
+      #feed,
+      small,
+      #packs button,
+      .lobby .person,
+      .lobby p,
+      .quiet,
+      #rounds button
+    ) {
+    font-size: 0.9em;
+  }
+  .shared #rounds button {
+    width: 2.5em;
+  }
+  .shared #packs button {
+    min-height: 5vh;
+  }
+  .shared #settings {
+    margin: 2vh 0;
+  }
+  .shared #packs {
+    gap: 1vh;
+  }
+  .shared #qr canvas {
+    width: min(43vh, 100%);
+  }
+  .shared strong {
+    font-size: 8vh;
+  }
+  .shared #add {
+    margin: 1vh 0;
+  }
+}
+@media (max-width: 850px) {
+  .stage .panel {
+    margin-bottom: 12px;
+  }
+  .stage #board {
+    max-width: 95vh;
+  }
+  .compact:has(.play) {
+    max-width: 100%;
+  }
+  .compact .play {
+    max-width: min(100%, calc((var(--visible) - 296px) * 1.333));
+    margin: auto;
+  }
+  .compact .play:has(:where(#guess)) {
+    max-width: min(100%, calc((var(--visible) - 225px) * 1.333));
+  }
+}
+body.short #room:has(.play) small {
+  display: none;
+}
+body.short #room h2.row {
+  font-size: 18px;
+  margin: 0 auto 6px;
+}
+body.short #clock {
+  padding: 3px 8px;
+}
+body.short #hint:not(:empty) {
+  font-size: 15px;
+  padding: 3px;
+  margin-bottom: 4px;
+}
+body.short:not(.shared) .compact:has(.play) {
+  max-width: none;
+}
+body.short:not(.shared) .compact .play {
+  max-width: none;
+}
+body.short:not(.shared) .play #board {
+  width: min(100%, max(96px, calc((var(--visible) - 165px) * 1.333)));
+}
+body.short #guess {
+  margin: 6px 0;
+}
+body.short #guess input,
+body.short #guess button {
+  padding: 5px 10px;
+}
+@media (min-width: 540px) {
+  body.short:not(.shared) .play:has(:is(#tools, #guess)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(236px, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  body.short:not(.shared) .play #board {
+    width: min(100%, max(100px, calc((var(--visible) - 100px) * 1.333)));
+  }
+  body.short #tools {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin: 0;
+  }
+  body.short #tools button {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  body.short #guess {
+    flex-wrap: wrap;
+  }
+  body.short #guess > * {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 540px) and (max-height: 535px) {
+  header {
+    margin: 0 auto 6px;
+  }
+  article {
+    padding: 12px 18px;
+  }
+  article div {
+    width: 64%;
+  }
+  article h1 {
+    font-size: clamp(36px, 12vh, 62px);
+    margin: 8px 0 12px;
+    transform: rotate(-2deg);
+  }
+  article h1 br {
+    display: none;
+  }
+  article h1 em {
+    margin-left: 0.16em;
+    -webkit-text-stroke: 2px #211a42;
+    text-shadow: 1px 3px #211a42;
+  }
+  article img {
+    width: 33%;
+    position: static;
+  }
+  article p {
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  article button {
+    padding: 8px 10px;
+  }
+  body[data-phase="pick"] header {
+    display: none;
+  }
+  body[data-phase="pick"] main {
+    padding-top: 10px;
+  }
+  body[data-phase="pick"] .compact {
+    max-width: none;
+  }
+  #options {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    margin: 12px 0 18px;
+  }
+  #options button {
+    padding: 8px;
+  }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  body:not([data-phase]) :is(header, main) {
+    width: min(85vw, 136vh);
+  }
+  body:not([data-phase]) :is(header, article, #join) {
+    font-size: 2.3vh;
+  }
+  body:not([data-phase]) header a:first-child {
+    font-size: 3.4vh;
+  }
+  body:not([data-phase]) :is(header button, small) {
+    font-size: 1.8vh;
+  }
+  article div {
+    max-width: 50%;
+  }
+  article p {
+    max-width: 22em;
+    margin-bottom: 1em;
+  }
+  article h1 {
+    font-size: 13vh;
+  }
+  article,
+  #join {
+    padding: 3.5vh;
+  }
+  #join input {
+    width: 23vh;
+  }
+  #join {
+    gap: 1.5vh;
+  }
+  article button,
+  #join input,
+  #join button {
+    padding: 1.4vh 2.2vh;
+  }
+}
+#options button span {
+  display: block;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+#options button b {
+  display: block;
+  font-size: 1.25em;
+}
+#options button:first-child {
+  background: #77e1bf;
+}
+#options button:nth-child(2) {
+  background: #ffda54;
+}
+#options button:nth-child(3) {
+  background: #ff9bb5;
+}
+#tools #heard {
+  grid-column: 1/-1;
+  background: #77e1bf;
+  font-size: 17px;
+  text-transform: none;
+}
+#winners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#winners button {
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+#winners button:only-child {
+  grid-column: 1/-1;
+}
+@media (max-height: 535px) and (min-width: 540px) {
+  body[data-phase="judge"] header {
+    display: none;
+  }
+  body[data-phase="judge"] .compact {
+    max-width: none;
+  }
+  #winners {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.short #tools button {
+    min-height: 36px;
+  }
+}
+dialog table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  text-align: right;
+}
+dialog :is(th, td) {
+  padding: 5px;
+}
+dialog :is(th, td):first-child {
+  text-align: left;
+}
+dialog tr:nth-child(odd) {
+  background: #eee8ff;
+}
+#options button {
+  padding: 8px 10px;
+}
+#options button div {
+  font-size: 14px;
+  font-weight: 650;
+}
+@media (max-height: 535px) and (min-width: 540px) {
+  #options button div {
+    font-size: 13px;
   }
 }
