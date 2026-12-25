@@ -150,3 +150,5 @@ comedy prompts in punch.mjs, and trivia with sources and answer aliases
 in bluff.mjs and trivia-extra.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
 and privacy. Run `node tests/rounds.cjs http://localhost:8787` with
 Playwright and Chromium for all four matches, phone reloads and rematches.
+
+The build generates a same-host sitemap and robots.txt, game metadata from the public cards and a read-only catalog fallback. Run `node build.mjs && node --test tests/discovery.test.mjs` when changing public URLs.
