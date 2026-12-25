@@ -65,10 +65,10 @@ function deal(s, holder, previous = null) {
   s.solved = false;
   s.task = challenge(pick(kinds.filter((k) => k !== s.task?.kind)), level);
 }
-function ignite(s) {
+function ignite(s, connected) {
   s.phase = "lit";
   s.until = Date.now() + 15000 + Math.floor(Math.random() * 25001);
-  deal(s, pick(alive(s)));
+  deal(s, pick(alive(s).filter((i) => connected(s.players[i]))));
 }
 function finish(s) {
   s.phase = "survivor";
@@ -77,10 +77,13 @@ function finish(s) {
   s.hintAt = null;
   s.turn++;
 }
-export function fuseTimeout(s) {
+export function fuseTimeout(s, connected) {
+  // Resolve expired grace periods before a simultaneous blast or new deal.
+  checkFuse(s, connected);
+  if (!s.until || s.until > Date.now()) return;
   if (s.phase === "blast") {
     s.round++;
-    ignite(s);
+    ignite(s, connected);
   } else if (s.phase === "lit") {
     s.players[s.holder].score--;
     s.phase = "blast";
@@ -88,28 +91,39 @@ export function fuseTimeout(s) {
     s.until = Date.now() + 3000;
   }
 }
-// Use the same reconnect grace period as other rooms. Preserve seats if
-// everyone drops at once, for example during a Wi-Fi interruption.
-export function checkFuse(s) {
+export function checkFuse(s, connected) {
   if (!["lit", "blast"].includes(s.phase)) return;
   s.hintAt = null;
-  if (s.phase === "lit") {
-    const left = s.until - Date.now();
-    if (left > 5000) s.hintAt = s.until - (left > 10000 ? 10000 : 5000);
-  }
-  const present = alive(s).filter((i) => !s.players[i].away);
-  if (!present.length) {
+  const remaining = alive(s).filter((i) => !s.players[i].away);
+  if (!remaining.length) {
     fuseAction(s, -1, { type: "reset", turn: s.turn }, () => true);
     return;
   }
+  const online = remaining.filter((i) => connected(s.players[i]));
+  // Grace periods can expire in different alarms during a room-wide outage.
+  // Freeze both countdowns until a survivor reconnects or all grace expires.
+  if (!online.length) {
+    s.pausedMs ??= Math.max(0, s.until - Date.now());
+    s.until = null;
+    return;
+  }
+  if (s.pausedMs != null) {
+    s.until = Date.now() + s.pausedMs;
+    s.pausedMs = null;
+  }
   for (const p of s.players) if (p.away) p.score = 0;
-  if (present.length === 1) return finish(s);
-  if (s.phase === "lit" && !present.includes(s.holder)) deal(s, pick(present));
+  if (remaining.length === 1) return finish(s);
+  if (s.phase !== "lit") return;
+  if (!remaining.includes(s.holder)) {
+    deal(s, pick(online));
+    s.until = Math.max(s.until, Date.now() + 8000);
+  }
+  const left = s.until - Date.now();
+  if (left > 5000) s.hintAt = s.until - (left > 10000 ? 10000 : 5000);
 }
-function targets(s, connected) {
-  const others = alive(s).filter(
-    (i) => i !== s.holder && connected(s.players[i]),
-  );
+function targets(s) {
+  // Briefly disconnecting cannot dodge an intentional pass, even in a duel.
+  const others = alive(s).filter((i) => i !== s.holder && !s.players[i].away);
   return others.filter((i) => others.length === 1 || i !== s.previous);
 }
 export function fuseAction(s, me, m, connected) {
@@ -120,6 +134,7 @@ export function fuseAction(s, me, m, connected) {
       for (const p of s.players) p.score = 0;
       Object.assign(s, {
         phase: "lobby",
+        pausedMs: null,
         hintAt: null,
         until: null,
         turn: s.turn + 1,
@@ -135,7 +150,7 @@ export function fuseAction(s, me, m, connected) {
     s.players = seats;
     for (const p of seats) p.score = 3;
     s.round = 1;
-    ignite(s);
+    ignite(s, connected);
     return true;
   }
   if (s.phase !== "lit" || me !== s.holder || Date.now() >= s.until)
@@ -150,7 +165,7 @@ export function fuseAction(s, me, m, connected) {
     s.solved = true;
     return true;
   }
-  if (s.solved && m.type === "pass" && targets(s, connected).includes(m.to)) {
+  if (s.solved && m.type === "pass" && targets(s).includes(m.to)) {
     deal(s, m.to, me);
     return true;
   }
@@ -169,12 +184,13 @@ export function fuseView(s, players, me) {
     me,
     host: me === -1,
     max: 12,
+    paused: s.pausedMs != null,
   };
-  if (phase === "lit") {
+  if (phase === "lit" && !view.paused) {
     view.tempo =
       s.until - Date.now() <= 5000 ? 3 : s.until - Date.now() <= 10000 ? 2 : 1;
     if (me === holder) {
-      if (s.solved) view.targets = targets({ ...s, players }, (p) => p.online);
+      if (s.solved) view.targets = targets(s);
       else view.task = s.task;
     }
   }

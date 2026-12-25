@@ -1,4 +1,5 @@
 const colors = ["Red", "Blue", "Green", "Gold", "Pink", "Purple"];
+const shapes = ["●", "▲", "■", "★", "◆", "♥"];
 const inks = ["#ff5353", "#55acff", "#5be884", "#ffda36", "#ff86c9", "#bd90ff"];
 let audio,
   timer,
@@ -35,7 +36,7 @@ function tone(blast = false) {
 function play(panel, task, solve) {
   const { kind, answer, labels, size, word, ink } = task;
   const prompts = {
-    ink: "Tap the ink color",
+    ink: "Match the ink or symbol",
     numbers: "Tap from 1 to " + size,
     target: "Hit the moving target",
     odd: "Find the odd one out",
@@ -54,7 +55,13 @@ function play(panel, task, solve) {
     prompts[kind] +
     "</h2>" +
     (kind === "ink"
-      ? '<strong style="color:' + inks[ink] + '">' + colors[word] + "</strong>"
+      ? '<strong style="color:' +
+        inks[ink] +
+        '">' +
+        colors[word] +
+        " <span>" +
+        shapes[ink] +
+        "</span></strong>"
       : "");
   const feedback = document.createElement("p");
   panel.append(grid, feedback);
@@ -75,13 +82,22 @@ function play(panel, task, solve) {
     const b = document.createElement("button");
     keys.push(b);
     grid.append(b);
-    b.textContent = labels?.[i] ?? (kind === "ink" ? colors[i] : i + 1);
+    b.textContent =
+      labels?.[i] ?? (kind === "ink" ? shapes[i] + " " + colors[i] : i + 1);
     b.onclick = () => {
       if (i !== answer[progress]) {
         progress = 0;
         update();
         feedback.textContent = "Try again!";
         if (kind === "memory") replay();
+        else {
+          keys.forEach((k) => (k.disabled = true));
+          setTimeout(() => {
+            if (!grid.isConnected) return;
+            keys.forEach((k) => (k.disabled = false));
+            update();
+          }, 750);
+        }
         return;
       }
       progress++;
@@ -125,30 +141,45 @@ export function renderFuse(room, g, send, escape) {
     room.querySelector(".sf-grid")?.closest("[data-turn='" + turn + "']")
   )
     return;
+  // Keep the actual buttons under fingers across tempo and presence updates.
+  if (targets) {
+    let list = room.querySelector('[data-turn="' + turn + '"] .sf-pass');
+    if (!list) {
+      room.innerHTML =
+        '<div class="panel sf" data-turn="' +
+        turn +
+        '"><h2>Pass to…</h2><div class="sf-pass"></div></div>';
+      list = room.querySelector(".sf-pass");
+    }
+    for (const b of list.children) {
+      const eligible = targets.includes(Number(b.dataset.to));
+      b.disabled = !eligible;
+      b.style.visibility = eligible ? "visible" : "hidden";
+    }
+    for (const to of targets) {
+      if (list.querySelector('[data-to="' + to + '"]')) continue;
+      const b = document.createElement("button");
+      b.dataset.to = to;
+      b.textContent = players[to].name;
+      b.onclick = () => send({ type: "pass", turn, to });
+      const vacant = list.querySelector(":disabled");
+      if (vacant) vacant.replaceWith(b);
+      else list.append(b);
+    }
+    return;
+  }
   const previous = room.querySelector(".sf-active")?.getBoundingClientRect();
   room.innerHTML = '<div class="panel sf" data-turn="' + turn + '"></div>';
   const panel = room.firstChild;
   if (task)
     return play(panel, task, (answer) => send({ type: "solve", turn, answer }));
-  if (targets) {
-    panel.innerHTML =
-      '<small>HURRY!</small><h2>Pass to…</h2><div class="sf-pass"></div>';
-    if (!targets.length)
-      panel.querySelector("h2").textContent =
-        "Waiting for a player to reconnect…";
-    for (const to of targets) {
-      const b = document.createElement("button");
-      b.textContent = players[to].name;
-      b.onclick = () => send({ type: "pass", turn, to });
-      panel.lastChild.append(b);
-    }
-    return;
-  }
-  const headline = end
-    ? name(g.winner) + " wins!"
-    : lit
-      ? name(holder) + " has the bomb"
-      : name(holder) + (current.score ? " lost a life!" : " is out!");
+  const headline = g.paused
+    ? "Paused · Waiting for players to reconnect"
+    : end
+      ? name(g.winner) + " wins!"
+      : lit
+        ? name(holder) + " has the bomb"
+        : name(holder) + (current.score ? " lost a life!" : " is out!");
   panel.innerHTML =
     "<small>SHORT FUSE · ROUND " +
     g.round +
@@ -215,7 +246,8 @@ export function renderFuse(room, g, send, escape) {
       send({ type: "reset" });
   };
   clearInterval(timer);
-  if (lit) timer = setInterval(() => tone(), [0, 850, 440, 205][g.tempo]);
+  if (lit && !g.paused)
+    timer = setInterval(() => tone(), [0, 850, 440, 205][g.tempo]);
   if (lastTurn !== turn) {
     if (!lit) tone(true);
     const bomb = panel.querySelector("img");
