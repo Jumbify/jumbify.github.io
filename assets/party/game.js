@@ -22,7 +22,8 @@ let socket,
   deadline,
   key,
   attempt = 0;
-$("help").onclick = () => document.querySelector("dialog").showModal();
+$("rules").onclick = $("help").onclick = () =>
+  document.querySelector("dialog").showModal();
 $("create").onclick = async () => {
   $("create").disabled = true;
   try {
@@ -89,6 +90,7 @@ function enter(id, token, name) {
       document.body.classList.remove("shared");
       key = null;
       home.hidden = false;
+      $("library").hidden = false;
       room.hidden = true;
       status.textContent =
         e.reason || "Room unavailable. Check the code and connection.";
@@ -102,7 +104,7 @@ if (/^[A-Z2-9]{5}$/.test(initial)) {
   const saved = JSON.parse(sessionStorage.getItem("party-" + initial));
   if (saved) enter(initial, saved.token, saved.name);
   else {
-    document.querySelector("article").hidden = true;
+    $("library").hidden = true;
     $("name").focus();
   }
 }
