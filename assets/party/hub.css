@@ -173,7 +173,7 @@ article + article {
 .controls {
   flex-wrap: wrap;
 }
-#home #rules {
+#home :is(#rules, #signalRules) {
   border: 0;
   box-shadow: none;
   color: var(--ink);

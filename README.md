@@ -67,3 +67,18 @@ With Playwright and its Chromium browser installed, run
 `node tests/party.cjs http://localhost:8787` against the local Worker.
 This plays a two-phone match, checks reloads, drawing and scoring, then
 checks automatic selection, hints and a missed turn in a rematch.
+
+### Signal Lost
+
+Select the second game on /partygames. Four to ten phones join the shared
+screen. Three rounds use distinct interceptors and boards. The crew sees
+one answer, while the interceptor sees three candidates. Everyone sends
+one clue in 45 seconds. After the simultaneous reveal, the crew votes and
+the interceptor guesses in parallel for up to 60 seconds.
+
+Each correct vote or decode earns one point. Players who submitted clues
+earn another point if their side wins the vote. Only a unique top vote
+against the interceptor counts as a catch. Ties allow escape.
+
+Run `node --test tests/signal.test.mjs` for rules and privacy checks and
+`node tests/signal.cjs http://localhost:8787` for a three-round browser match.

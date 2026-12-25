@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/assets/party/hub.css" />
     <script defer src="/assets/party/qr-creator.min.js"></script>
     <script type="module" src="/assets/party/game.js"></script>
+    <link rel="stylesheet" href="/assets/party/signal.css" />
   </head>
   <body>
     <header>
@@ -71,6 +72,23 @@
               </div>
             </div>
           </article>
+          <article>
+            <div class="cover radio" aria-hidden="true">
+              <b>SIGNAL<br />LOST</b><i></i>
+            </div>
+            <div class="details">
+              <h2>Signal Lost</h2>
+              <div class="meta">4–10 players <span>·</span> 3 rounds</div>
+              <p>
+                Everyone gets one secret word except the interceptor, who gets
+                three possibilities. Send a clue and spot the bluff.
+              </p>
+              <div class="controls">
+                <button id="signal">Host game</button
+                ><button id="signalRules">How to play</button>
+              </div>
+            </div>
+          </article>
         </section>
       </section>
       <section id="room" hidden></section>
@@ -117,6 +135,33 @@
       </table>
       <p>Everyone draws once per round. Highest score wins.</p>
       <p>Rooms last two hours. <a href="/privacy">Privacy</a></p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="brief">
+      <h2>How to play Signal Lost</h2>
+      <p>
+        Join on separate phones. Keep your screen private. The crew gets one
+        word from the board. The interceptor gets three possibilities, including
+        the real word.
+      </p>
+      <p>
+        Send one word that hints at the answer without naming a board word. For
+        “Moon” you might try “tide”. The interceptor tries to blend in.
+      </p>
+      <p>
+        When clues appear, debate out loud. Crew members vote for the
+        interceptor while the interceptor secretly picks the answer. Choices
+        lock on tap.
+      </p>
+      <p>
+        Crew earn 1 point for a correct vote. If the interceptor gets the most
+        votes outright, crew who sent clues earn 1 more. A tie lets the
+        interceptor escape.
+      </p>
+      <p>
+        The interceptor earns 1 for decoding the word and 1 for escaping after
+        sending a clue. Highest total after three rounds wins.
+      </p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
     <dialog id="custom">

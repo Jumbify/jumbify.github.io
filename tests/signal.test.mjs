@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { signalAction, signalView, advance } from "../signal.mjs";
+function start() {
+  const s = {
+    players: Array.from({ length: 4 }, () => ({ score: 0 })),
+    turn: 0,
+    phase: "lobby",
+    round: 1,
+  };
+  const act = (me, type, data = {}) =>
+    signalAction(s, me, { type, turn: s.turn, ...data }, () => true);
+  assert(!act(0, "start"));
+  assert(act(-1, "start"));
+  const crew = s.players.map((_, i) => i).filter((i) => i !== s.spy);
+  return { s, act, crew };
+}
+test("private deal and sealed clues", () => {
+  const {
+    s,
+    act,
+    crew: [a, b],
+  } = start();
+  const view = (i) => signalView(s, [], i);
+  assert.equal(new Set(s.board).size, 9);
+  assert.equal(new Set(s.options).size, 3);
+  assert(view(s.spy).options.includes(s.answer));
+  assert.equal(view(a).answer, s.answer);
+  assert(!act(a, "clue", { text: s.answer.toUpperCase() }));
+  assert(!act(a, "clue", { text: "two words" }));
+  assert(act(a, "clue", { text: "Secretclue" }));
+  assert(!act(a, "clue", { text: "Change" }));
+  for (const id of [-1, b, s.spy]) {
+    const v = view(id);
+    assert(!JSON.stringify(v).includes("Secretclue"));
+    assert(!("spy" in v));
+    if (id !== b) assert(!("answer" in v));
+    if (id !== s.spy) assert(!("options" in v));
+  }
+  advance(s);
+  assert.equal(view(-1).clues[a], "Secretclue");
+  assert(!act(a, "vote", { pick: a }));
+  assert(!act(s.spy, "vote", { pick: 0 }));
+  assert(act(a, "vote", { pick: b }));
+  assert(!act(a, "vote", { pick: s.spy }));
+  assert(!("ballots" in view(b)));
+});
+test("tie allows escape, correct guesses and votes score separately", () => {
+  const {
+    s,
+    act,
+    crew: [a, b, c],
+  } = start();
+  for (let i = 0; i < 4; i++) assert(act(i, "clue", { text: "Example" }));
+  for (const [id, pick] of [
+    [a, s.spy],
+    [b, c],
+    [c, b],
+    [s.spy, s.answer],
+  ])
+    assert(act(id, "vote", { pick }));
+  assert.equal(s.phase, "report");
+  assert.equal(s.players[s.spy].score, 2);
+  assert.equal(s.players[a].score, 1);
+  assert.equal(s.players[b].score, 0);
+  assert(act(-1, "next"));
+  assert(!("result" in signalView(s, [], -1)));
+});
+test("timeouts do not award idle players points", () => {
+  const { s } = start();
+  advance(s);
+  advance(s);
+  assert.deepEqual(s.result.gains, [0, 0, 0, 0]);
+});
