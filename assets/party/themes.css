@@ -1,0 +1,259 @@
+/* One link covers the illustration and the game name. */
+#library article {
+  position: relative;
+  color: var(--text, #201636);
+  background: var(--paper, white);
+  border-color: var(--edge, #201636);
+}
+#library article h2 a {
+  text-decoration: none;
+}
+#library article h2 a:after {
+  content: "";
+  position: absolute;
+  inset: 0 48% 0 0;
+  border-radius: 20px;
+}
+#library article h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+#library article h2 a:focus-visible:after {
+  outline: 4px solid var(--accent, #108fff);
+}
+#library article .controls {
+  position: relative;
+}
+#library article p {
+  color: inherit;
+}
+#library article button:first-child {
+  background: var(--accent, #ffda54);
+  color: #191632;
+}
+#home #library article button + button {
+  color: inherit;
+}
+#library article .game-tag {
+  color: inherit;
+  border: 1px solid currentColor;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-page]:not([data-phase]) header a:nth-child(2) {
+  display: block;
+  margin-left: auto;
+  text-decoration: underline;
+}
+body[data-page] article + article {
+  margin-top: 0;
+}
+body[data-page] .comparison-note {
+  font-size: 14px;
+}
+#library [data-game="create"] {
+  background:
+    radial-gradient(#259fe62a 1px, transparent 1.5px) 0 0/9px 9px,
+    #fffdf3;
+}
+#library [data-game="create"] h2 {
+  font: normal clamp(40px, 4vw, 68px) Bangers;
+  letter-spacing: 0.01em;
+}
+[data-game="signal"] {
+  --paper: linear-gradient(105deg, #081227, #122e3e);
+  --text: #e6fff5;
+  --accent: #72fac7;
+}
+[data-game="signal"] h2 {
+  font-family: monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+[data-game="likely"] {
+  --paper: linear-gradient(120deg, #ffd7ed, #fff6f9);
+  --accent: #ff9ece;
+}
+[data-game="likely"] h2 {
+  font:
+    400 clamp(38px, 3.9vw, 68px) Lobster,
+    serif;
+  letter-spacing: 0;
+  color: #a70c54;
+}
+[data-game="punch"] {
+  --paper: linear-gradient(105deg, #74112e, #360f26);
+  --text: #fff5cf;
+  --accent: #ffca68;
+}
+[data-game="punch"] h2 {
+  font: 400 clamp(40px, 4.2vw, 72px) Bangers;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 3px #d7264e;
+}
+.extra b {
+  position: absolute;
+  text-align: center;
+}
+.punch b {
+  left: 5%;
+  top: 20%;
+  width: 55%;
+  font: 19cqw/0.95 Bangers;
+  color: #fff9cb;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0.6cqw #fb385b,
+    0 0 3cqw #ff7627;
+}
+[data-game="meld"] {
+  --paper: linear-gradient(140deg, #171241, #412775);
+  --text: #f2eeff;
+  --accent: #7ffbdc;
+}
+[data-game="meld"] h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #b7ffef;
+}
+.meld b {
+  font:
+    italic 16cqw/1 Georgia,
+    serif;
+  left: 6%;
+  top: 21%;
+  color: #b4fff0;
+  text-shadow: 0 0 2cqw #279da7;
+  letter-spacing: -0.065em;
+}
+[data-game="bluff"] {
+  --paper: #eff7e7;
+  --accent: #d8f95c;
+  --edge: #114c4b;
+}
+[data-game="bluff"] h2 {
+  font-family: Georgia, serif;
+  color: #08454b;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+.bluff b {
+  top: 56%;
+  left: 6%;
+  width: 88%;
+  font:
+    1000 11cqw/1.18 Georgia,
+    serif;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+  color: #fff1a4;
+  background: #122139;
+  border-block: 0.8cqw double #ffdf58;
+  transform: rotate(-4deg);
+  box-shadow: 0 0.8cqw #072a33;
+}
+body[data-mode="likely"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffacd4 0 20px,
+    #ffbedd 20px 40px
+  );
+}
+body[data-mode="likely"] #room .round h2 {
+  font-family: Lobster, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #912051;
+}
+body[data-mode="likely"] .round .answers:first-of-type div {
+  background: #ffe7f3;
+}
+body[data-mode="punch"] {
+  background: repeating-linear-gradient(
+    95deg,
+    #660c29,
+    #a71537 50px,
+    #570824 90px
+  );
+}
+body[data-mode="punch"] #room .round {
+  border: 6px dotted #b83a27;
+  outline: 5px solid #ffbe55;
+}
+body[data-mode="punch"] #room .round h2 {
+  font-family: Bangers, system-ui;
+  letter-spacing: 0.04em;
+  font-weight: 400;
+}
+body[data-mode="meld"] {
+  background:
+    radial-gradient(#efe4ff77 1px, transparent 1.5px) 0 0/40px 40px,
+    radial-gradient(ellipse at top, #54359b, #130f38);
+}
+body[data-mode="meld"] #room .panel {
+  background: #f6f0ff;
+  box-shadow: 0 0 30px #ad83ff88;
+  border-color: #a590ff;
+}
+body[data-mode="meld"] #room .round h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.02em;
+}
+body[data-mode="meld"] .round .answers div {
+  background: #d5fbf1;
+}
+body[data-mode="bluff"] {
+  background: repeating-linear-gradient(90deg, #06474e 0 8vw, #07555b 8vw 16vw);
+}
+body[data-mode="bluff"] #room .panel {
+  border: 6px double #123e47;
+  border-radius: 8px;
+  background: #f4fae9;
+}
+body[data-mode="bluff"] .round :is(.picks, .answers) div {
+  background: #d6eee0;
+}
+body:is([data-mode="bluff"], [data-mode="meld"], [data-mode="punch"]) header {
+  color: white;
+}
+body[data-mode] #room .round .answers .winning {
+  background: #a2f4c7;
+  outline: 3px solid #11634c;
+}
+.round .outcome {
+  display: block;
+  font-size: 1.35em;
+  margin: 12px 0;
+  line-height: 1.2;
+}
+@media (max-width: 680px) {
+  #library article h2 a:after {
+    inset: 0 0 55%;
+  }
+}
+.secret {
+  padding: 14px;
+  margin: 10px 0;
+  background: #203752;
+  border-radius: 14px;
+}
+.secret summary {
+  cursor: pointer;
+  color: #83fbd2;
+}
+.secret p {
+  margin: 14px 0 0;
+}
+body[data-phase] #status:not(:empty) {
+  position: fixed;
+  bottom: 0;
+  left: 5%;
+  width: 90%;
+  background: #211a42;
+  color: white;
+  border-radius: 10px;
+  padding: 10px;
+  z-index: 5;
+}

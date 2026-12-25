@@ -117,10 +117,6 @@ body[data-mode] #room #clock {
   padding: 1em;
   align-items: flex-start;
 }
-.shared .round .picks:has(> :nth-child(2):last-child) > :first-child,
-.shared[data-phase="revealPair"] .answers div:first-child {
-  background: var(--pop);
-}
 .shared .round {
   font-size: clamp(17px, 1.65vw, 32px);
 }

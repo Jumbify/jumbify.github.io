@@ -34,17 +34,18 @@ const assert = require("node:assert/strict");
     for (let round = 1; round <= 3; round++) {
       await tv.waitForSelector('[data-phase="clues"]');
       await Promise.all(phones.map((p) => p.waitForSelector("#transmit")));
+      await Promise.all(phones.map((p) => p.click(".secret summary")));
       const spy = (
         await Promise.all(phones.map((p) => p.innerText("#room")))
       ).findIndex((t) => t.includes("Interceptor"));
       assert(spy >= 0);
       spies.add(spy);
-      const word = await phones[(spy + 1) % 4].innerText(
-        "#room h2:last-of-type",
-      );
+      const word = await phones[(spy + 1) % 4].innerText(".secret h2");
       await phones[spy].reload();
       await phones[spy].waitForSelector("#transmit");
-      assert((await phones[spy].innerText("#room")).includes(word));
+      assert(await phones[spy].locator(".secret h2").isHidden());
+      await phones[spy].click(".secret summary");
+      assert((await phones[spy].innerText(".secret h2")).includes(word));
       for (const p of phones) {
         await p.fill("#transmit input", "Testclue");
         await p.click("#transmit button");

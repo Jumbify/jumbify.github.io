@@ -1,5 +1,7 @@
+import { extraCards } from "./trivia-extra.mjs";
 // Each card contains a question, the answer, two house bluffs and optional answer aliases.
 const cards = [
+  ...extraCards,
   // https://www.smithsonianmag.com/smart-news/scientists-have-solved-mystery-how-wombats-poop-cubes-180976898/
   [
     "Which Australian marsupial leaves cube-shaped droppings?",
@@ -23,6 +25,9 @@ const cards = [
     "Bill",
     "Tail",
     "Hind legs",
+    "Hind leg",
+    "Back leg",
+    "Legs",
     "Ankle",
     "Rear ankles",
     "Back legs",
@@ -254,6 +259,7 @@ export function advance(s) {
     ]);
     s.bluff.options = options;
     const truthIndex = options.findIndex((o) => o.truth);
+    s.bluff.automatic = correct.length;
     for (const i of correct) votes[i] = truthIndex;
     s.phase = "vote";
     s.until = Date.now() + 25000;
@@ -264,6 +270,7 @@ export function advance(s) {
   for (const [player, index] of Object.entries(votes)) {
     const option = s.bluff.options[index];
     option.count = (option.count || 0) + 1;
+    (option.voters ??= []).push(s.players[player].name);
     if (option.truth) s.players[player].score += 2;
     else for (const i of option.authors) s.players[i].score++;
   }
@@ -315,7 +322,15 @@ export function view(s, me) {
     info.note = "Make up a believable answer. Earn 1 point per player fooled.";
     if (!info.locked) info.fields = ["Your bluff"];
   } else if (s.phase === "vote") {
-    info.choices = options.map((o) => o.text);
+    info.ready -= s.bluff.automatic ?? 0;
+    info.choices = options.map(
+      (o) =>
+        o.text
+          .replace(/^(the|an?)\s+/i, "")
+          .replace(/[.!?,;:]+$/, "")
+          .trim()
+          .toUpperCase() || o.text.toUpperCase(),
+    );
     info.disabled = options.flatMap((o, i) =>
       o.authors.includes(me) ? [i] : [],
     );
@@ -326,16 +341,22 @@ export function view(s, me) {
           ? "Vote locked. Watch the TV!"
           : "Find the truth for 2 points. You can’t pick your own bluff.";
   } else if (s.phase === "report") {
+    info.highlight = [options.findIndex((o) => o.truth)];
     info.note = "Truth · " + card[1];
-    info.rows = options.map(({ text, authors, truth, count = 0 }) => [
-      text,
-      (truth
-        ? "Truth"
-        : authors.map((i) => s.players[i].name).join(", ") || "House bluff") +
-        " · " +
-        count +
-        (count === 1 ? " vote" : " votes"),
-    ]);
+    info.rows = options.map(
+      ({ text, authors, truth, count = 0, voters = [] }) => [
+        text,
+        (truth
+          ? "Truth"
+          : authors.map((i) => s.players[i].name).join(", ") || "House bluff") +
+          " · " +
+          count +
+          (count === 1 ? " vote" : " votes") +
+          (!truth && authors.length && voters.length
+            ? " · Fooled " + voters.join(", ")
+            : ""),
+      ],
+    );
   }
   return info;
 }

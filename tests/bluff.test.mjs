@@ -18,9 +18,9 @@ test("write and vote are private, shuffled choices are shared, authors cannot vo
   assert(!submit(s, -1, ["Hello"]));
   for (const bad of [null, "No", ["A", "B"], [3], [" "], ["a".repeat(101)]])
     assert(!submit(s, 0, bad));
-  assert(submit(s, 0, ["Big Bluff"]));
+  assert(submit(s, 0, ["a big bluff."]));
   assert(!submit(s, 0, ["Edit"]));
-  assert(!JSON.stringify(view(s, -1)).includes("Big Bluff"));
+  assert(!JSON.stringify(view(s, -1)).includes("a big bluff."));
   assert(!JSON.stringify(view(s, 1)).includes(s.bluff.card[1]));
   assert(submit(s, 1, ["The big BLUFF!"]));
   assert(submit(s, 2, ["Real Fake"]));
@@ -29,8 +29,9 @@ test("write and vote are private, shuffled choices are shared, authors cannot vo
   assert.deepEqual(tv.choices, view(s, 2).choices);
   assert.deepEqual(tv.disabled, []);
   assert(!JSON.stringify(tv).includes("Name"));
-  const bluff = tv.choices.indexOf("Big Bluff");
-  const truth = tv.choices.indexOf(s.bluff.card[1]);
+  assert(tv.choices.every((o) => o === o.toUpperCase()));
+  const bluff = tv.choices.indexOf("BIG BLUFF");
+  const truth = tv.choices.indexOf(s.bluff.card[1].toUpperCase());
   assert.notEqual(truth, -1);
   for (const i of [0, 1]) {
     assert.deepEqual(view(s, i).disabled, [bluff]);
@@ -59,6 +60,7 @@ test("the truth locks in automatically and house bluffs fill missing seats", () 
   assert.equal(s.phase, "vote");
   assert.equal(view(s, -1).choices.length, 3);
   assert.equal(view(s, 0).locked, true);
+  assert.equal(view(s, -1).ready, 0);
   assert.equal(view(s, 2).locked, false);
   assert(!submit(s, 0, 0));
   s.until = Date.now() - 1;
@@ -70,10 +72,10 @@ test("the truth locks in automatically and house bluffs fill missing seats", () 
   );
 });
 
-test("24 unique questions, aliases and house answers work across the deck", () => {
+test("60 unique questions, aliases and house answers work across the deck", () => {
   const s = room(12);
   const seen = new Set();
-  for (let q = 0; q < 24; q++) {
+  for (let q = 0; q < 60; q++) {
     const [question, truth, a, b, ...aliases] = s.bluff.card;
     assert(!seen.has(question));
     seen.add(question);

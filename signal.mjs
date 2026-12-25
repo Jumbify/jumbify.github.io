@@ -1,3 +1,4 @@
+import { wordKey } from "./assets/party/words.js";
 const channels = {
   "After dark": "Moon Stars Owl Candle Fireworks Vampire Bat Dream Midnight",
   "Road trip": "Map Radio Motel Snacks Traffic Bridge Tunnel Gasoline Suitcase",
@@ -33,6 +34,50 @@ const channels = {
   Camping: "Tent Lake Canoe Mosquito Bear Fire Marshmallow Flashlight Compass",
   Sounds: "Thunder Whisper Siren Applause Laughter Echo Sneeze Alarm Whistle",
   "At a wedding": "Ring Cake Dance Bouquet Toast Bride Groom Veil Photos",
+  Desert:
+    "Cactus Camel Scorpion Oasis Dune Vulture Mirage Sandstorm Tumbleweed",
+  Farmyard: "Barn Tractor Cow Rooster Haystack Scarecrow Pig Orchard Sheepdog",
+  "Haunted house":
+    "Ghost Cobweb Skeleton Attic Creak Portrait Candelabra Basement Bat",
+  "Pirate ship": "Treasure Cannon Parrot Anchor Hook Plank Rum Mutiny Compass",
+  "Castle life":
+    "Moat Throne Dungeon Knight Jester Banquet Drawbridge Catapult Queen",
+  "At the airport":
+    "Runway Pilot Luggage Gate Security Delay Turbulence Passport Window",
+  "At the hospital":
+    "Doctor Needle Crutches Ambulance Bandage Surgery Nurse Stretcher Pill",
+  Circus:
+    "Acrobat Juggler Trapeze Lion Stilts Cannonball Ringmaster Unicycle Tightrope",
+  "Birthday party":
+    "Cake Candles Piñata Balloons Presents Confetti Invitation Clown Games",
+  "Laundry day":
+    "Sock Detergent Iron Stain Hanger Dryer Wrinkle Basket Bubbles",
+  "In the toolbox":
+    "Hammer Screwdriver Wrench Nail Saw Drill Pliers Tape Level",
+  "Office life":
+    "Stapler Meeting Printer Deadline Coffee Cubicle Boss Email Payday",
+  "Detective story":
+    "Clue Fingerprint Alibi Suspect Butler Witness Disguise Motive Magnifier",
+  "Dinosaur park":
+    "Raptor Fossil Egg Volcano Fence Footprint Roar Extinction Jeep",
+  "At the gym":
+    "Treadmill Dumbbell Sweat Mirror Towel Yoga Locker Squat Trainer",
+  "Weather report":
+    "Rainbow Tornado Lightning Fog Hail Sunshine Drizzle Hurricane Snowflake",
+  "Fairy tales":
+    "Wolf Slipper Beanstalk Princess Witch Apple Dragon Frog Gingerbread",
+  "At the salon":
+    "Scissors Shampoo Curls Bleach Razor Perm Comb Ponytail Gossip",
+  "On the menu": "Burger Sushi Tacos Lasagna Curry Salad Steak Soup Dumplings",
+  "Art studio":
+    "Easel Clay Canvas Palette Sculpture Sketch Glitter Portrait Crayon",
+  Treehouse:
+    "Ladder Rope Password Branch Squirrel Secret Telescope Hideout Acorn",
+  Bathroom:
+    "Toothbrush Shower Soap Mirror Plunger Bathtub Scale Shampoo Mouthwash",
+  "Wild West":
+    "Saloon Sheriff Lasso Stagecoach Bandit Horseshoe Duel Boots Gold",
+  "Video games": "Boss Joystick Level Pixel Castle Coin Racing Cheat Respawn",
 };
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
@@ -97,6 +142,10 @@ export function advance(s) {
 export function signalAction(s, me, m, connected) {
   if (m.turn !== s.turn) return false;
   if (me === -1) {
+    if (m.type === "rotation" && s.phase === "lobby") {
+      s.rotation = !s.rotation;
+      return true;
+    }
     if (m.type === "reset" && s.phase !== "lobby") {
       Object.assign(s, {
         phase: "lobby",
@@ -110,9 +159,14 @@ export function signalAction(s, me, m, connected) {
       const active = s.players.filter(connected);
       if (active.length < 4) return false;
       s.players = active;
+      s.signalRounds = s.rotation ? active.length : 3;
       s.roles = shuffle(active.map((_, i) => i));
       deal(s);
-    } else if (m.type === "next" && s.phase === "report" && s.round < 3) {
+    } else if (
+      m.type === "next" &&
+      s.phase === "report" &&
+      s.round < (s.signalRounds ?? 3)
+    ) {
       s.round++;
       deal(s);
     } else return false;
@@ -123,7 +177,7 @@ export function signalAction(s, me, m, connected) {
     if (
       typeof m.text !== "string" ||
       !/^\p{L}{1,20}$/u.test(m.text) ||
-      s.board.some((w) => w.toLowerCase() === m.text.toLowerCase())
+      s.board.some((w) => wordKey(w) === wordKey(m.text))
     )
       return false;
     s.clues[me] = m.text;
@@ -144,6 +198,8 @@ export function signalView(s, players, me) {
   const { phase, round, turn } = s;
   const view = {
     signal: true,
+    rotation: s.rotation,
+    rounds: s.signalRounds ?? 3,
     players,
     me,
     host: me === -1,

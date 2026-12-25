@@ -72,3 +72,42 @@ test("timeouts do not award idle players points", () => {
   advance(s);
   assert.deepEqual(s.result.gains, [0, 0, 0, 0]);
 });
+test("a full rotation deals each role once and rejects plural clues", () => {
+  const s = {
+    players: Array.from({ length: 5 }, () => ({ score: 0 })),
+    phase: "lobby",
+    round: 1,
+    turn: 0,
+    signal: true,
+  };
+  const act = (type) => signalAction(s, -1, { type, turn: s.turn }, () => true);
+  assert(act("rotation"));
+  assert(act("start"));
+  const spies = new Set();
+  for (let i = 0; i < 5; i++) {
+    spies.add(s.spy);
+    s.board = ["Tower"];
+    assert(!signalAction(s, 0, { turn: s.turn, type: "clue", text: "towers" }));
+    advance(s);
+    advance(s);
+    assert.equal(act("next"), i < 4);
+  }
+  assert.equal(spies.size, 5);
+});
+
+test("all 48 boards deal nine distinct words", () => {
+  const { s, act } = start();
+  const seen = new Set();
+  for (let i = 0; i < 48; i++) {
+    assert.equal(new Set(s.board).size, 9);
+    assert(s.board.every((w) => /^\p{L}{1,20}$/u.test(w)));
+    assert(!seen.has(s.channel));
+    seen.add(s.channel);
+    advance(s);
+    advance(s);
+    if (s.round === 3) {
+      assert(act(-1, "reset"));
+      assert(act(-1, "start"));
+    } else assert(act(-1, "next"));
+  }
+});

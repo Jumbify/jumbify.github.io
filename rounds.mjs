@@ -1,3 +1,4 @@
+import { advance as advanceSignal } from "./signal.mjs";
 import * as punch from "./punch.mjs";
 import * as bluff from "./bluff.mjs";
 import * as social from "./social.mjs";
@@ -90,6 +91,8 @@ export function act(s, me, m, connected) {
     s.turn++;
     return true;
   }
+  if (m.type === "draft" && s.mode === "punch" && Date.now() < s.until)
+    return punch.draft(s, me, m.value);
   if (
     m.type !== "submit" ||
     !["write", "vote"].includes(s.phase) ||
@@ -100,4 +103,26 @@ export function act(s, me, m, connected) {
   if (!engine.submit(s, me, m.value)) return false;
   if (before !== s.phase) s.turn++;
   return true;
+}
+
+// Preserve seat indices for returning players. Only close a phase early
+// when every outstanding action belongs to a disconnected phone.
+export function skipAbsent(s) {
+  if (!s.players.some((p) => p.away) || !s.players.some((p) => !p.away)) return;
+  if (s.signal) {
+    if (!["clues", "vote"].includes(s.phase)) return;
+    const entries = s.phase === "clues" ? s.clues : s.ballots;
+    if (s.players.every((p, i) => p.away || i in entries)) advanceSignal(s);
+  } else if (s.mode) {
+    for (let n = 0; n < 2 && ["write", "vote"].includes(s.phase); n++) {
+      if (
+        !s.players.every(
+          (p, i) => p.away || modes[s.mode].engine.view(s, i).locked,
+        )
+      )
+        break;
+      timeout(s);
+    }
+  } else if (["pick", "draw"].includes(s.phase) && s.players[s.turn]?.away)
+    return true;
 }

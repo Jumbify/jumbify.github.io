@@ -34,7 +34,16 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
-Open /partygames on the shared screen and select Host game for Doodle Dash.
+Open /partygames on the shared screen. Select a game title to share its
+page, or choose Host game to start immediately. The build generates
+/partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
+/partygames/punchline, /partygames/mind-meld and /partygames/bluff-bowl.
+Both game pages and the catalog accept ?room= links.
+Phones retry dropped connections with their original seat token. After
+12 seconds away, a phone no longer holds up other players' submissions.
+Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
+
+### Doodle Dash
 The shared catalog and room form use assets/party/hub.css and the locally
 hosted Lobster wordmark font (SIL OFL 1.1). Keep artwork
 inside its game listing. Doodle Dash uses the comic styling in
@@ -54,7 +63,7 @@ automatically at timeout. Guessers have 60 seconds and get a first-letter
 hint halfway through. The first correct guess earns 100, 200 or 300 points.
 The artist earns 50, 100 or 150 respectively. For a spoken answer, tap
 “Someone got it” and select the player within 12 seconds. During selection
-typed guesses are locked. Cancelling returns to the original deadline.
+typed guesses are locked. Cancelling resumes the paused drawing timer. Typed guesses accept common plurals, articles and spelling variants.
 
 Use `npx wrangler@4.162.0 dev` for local play. The site serves static assets
 first. The Worker handles /party/create and /party/{code} using one SQLite
@@ -71,7 +80,7 @@ checks automatic selection, hints and a missed turn in a rematch.
 ### Signal Lost
 
 Select the second game on /partygames. Four to ten phones join the shared
-screen. Three rounds use distinct interceptors and boards. The crew sees
+screen. Choose three rounds or a full rotation with one interceptor turn per player. Tap to check your secret on your phone. The crew sees
 one answer, while the interceptor sees three candidates. Everyone sends
 one clue in 45 seconds. After the simultaneous reveal, the crew votes and
 the interceptor guesses in parallel for up to 60 seconds.
@@ -92,9 +101,9 @@ Play again returns to the lobby with scores cleared.
 
 | Game | Players | Rounds | Scoring |
 | --- | --- | --- | --- |
-| Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count. Scores stay hidden until the end. |
-| Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. An unopposed answer earns one point. |
-| Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Ignore spaces, punctuation and case. |
+| Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count with at least two votes per winner. Scores stay hidden until the end. |
+| Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. Saved drafts play at timeout. An unopposed answer earns half the available votes, rounded up. |
+| Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Matches ignore spacing, punctuation, accents, articles, case and common plurals. |
 | Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. |
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
@@ -103,6 +112,6 @@ once per line. Each game draws up to eight unique prompts.
 
 Round handling lives in rounds.mjs. Social prompts are in social.mjs,
 comedy prompts in punch.mjs, and trivia with sources and answer aliases
-in bluff.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
+in bluff.mjs and trivia-extra.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
 and privacy. Run `node tests/rounds.cjs http://localhost:8787` with
 Playwright and Chromium for all four matches, phone reloads and rematches.
