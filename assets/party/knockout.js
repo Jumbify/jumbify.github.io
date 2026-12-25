@@ -261,7 +261,7 @@ export function knockout(room, g, send, escape) {
     };
     const sound = room.querySelector("#sound");
     const label = () =>
-      (sound.textContent = muted || !audio ? "Enable sound" : "Mute");
+      (sound.textContent = muted || !audio ? "Enable effects" : "Mute effects");
     sound.onclick = () => {
       muted = audio ? !muted : false;
       if (!muted) enableSound();

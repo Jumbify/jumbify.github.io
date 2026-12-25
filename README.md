@@ -45,6 +45,17 @@ Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
 A player who closed their tab reclaims the seat, even mid-game, by joining
 with the same nickname. Seats that are still connected can't be taken.
+Each host lobby starts its own 32-bar instrumental loop. Music continues
+across rounds, pauses in hidden tabs and resumes on return. If the browser
+blocks autoplay, click or press a key. The Music toggle remembers the
+host's choice across games. Knockout effects have a separate switch.
+Player phones do not download or play the music.
+
+The scores in `assets/party/music/` are original Sound-generated instrumentals
+trimmed and crossfaded to the beat, mixed to about −24 LUFS. Run
+`node tests/music.cjs http://localhost:8787` with Playwright and Chromium
+to check all seven tracks, host-only playback and the saved preference.
+
 Screens stay awake while in a room where the browser supports it.
 Text typed but not sent is submitted just before a writing timer ends.
 
