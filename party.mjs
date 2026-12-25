@@ -305,18 +305,25 @@ export class Room extends DurableObject {
         !/^[a-f0-9-]{36}$/.test(m.token)
       )
         return w.close(4000, "Invalid player");
+      const wanted =
+        typeof m.name === "string" ? m.name.trim().slice(0, 16) : "";
+      const seat = s.players.find(
+        (p) => p.name.toLowerCase() === wanted.toLowerCase(),
+      );
       if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
-        if (s.phase !== "lobby") return w.close(4000, "Game in progress");
+        // A closed tab loses its token. The same name reclaims an empty seat.
+        if (seat && !this.connected(seat.token)) seat.token = m.token;
+        else if (s.phase !== "lobby")
+          return w.close(
+            4000,
+            "Game in progress. To rejoin, use the same nickname.",
+          );
+      }
+      if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
         if (s.players.length >= (s.arcade ? 8 : (modes[s.mode]?.max ?? 10)))
           return w.close(4000, "Room full");
-        const name =
-          typeof m.name === "string" ? m.name.trim().slice(0, 16) : "";
-        if (
-          !name ||
-          s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())
-        )
-          return w.close(4000, "Choose another name");
-        s.players.push({ token: m.token, name, score: 0 });
+        if (!wanted || seat) return w.close(4000, "Choose another name");
+        s.players.push({ token: m.token, name: wanted, score: 0 });
       }
       w.serializeAttachment(m.token);
       const returning = s.players.find((p) => p.token === m.token);

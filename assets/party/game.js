@@ -1,6 +1,14 @@
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
 import { wordKey } from "./words.js";
-import { games, showRules, renderRound, choosePack } from "./rounds.js";
+import {
+  games,
+  showRules,
+  renderRound,
+  choosePack,
+  standings,
+  place,
+  roster,
+} from "./rounds.js";
 const $ = (id) => document.getElementById(id);
 const home = $("home"),
   room = $("room"),
@@ -124,6 +132,8 @@ function enter(id, token, name) {
       game = data;
       deadline = Date.now() + game.remaining;
       render();
+      fit();
+      stayAwake();
     };
     ws.onclose = (e) => {
       if (ws !== socket) return;
@@ -145,6 +155,7 @@ function enter(id, token, name) {
       dispose();
       document.body.classList.remove("arcade");
       game = null;
+      stayAwake();
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;
       document.body.classList.remove("signal");
@@ -158,6 +169,7 @@ function enter(id, token, name) {
     };
   };
   window.ononline = document.onvisibilitychange = () => {
+    stayAwake();
     if (attempt && !document.hidden) {
       clearTimeout(retry);
       join();
@@ -179,7 +191,48 @@ function send(m) {
   if (socket?.readyState === 1)
     socket.send(JSON.stringify({ turn: game?.turn, ...m }));
 }
+// Phones sit idle between turns. Keep every screen in a room from sleeping.
+let wake;
+async function stayAwake() {
+  if (!game) {
+    wake?.release().catch(() => {});
+    wake = null;
+  } else if ((!wake || wake.released) && !document.hidden) {
+    try {
+      wake = await navigator.wakeLock?.request("screen");
+    } catch {}
+  }
+}
+// The TV can't scroll. Use the largest type that fits the whole panel.
+function fit() {
+  const panel = document.querySelector(".shared #room > .panel");
+  if (!panel) return;
+  panel.style.fontSize = "";
+  if (innerWidth < 851) return;
+  let low = 12,
+    high = innerHeight / 24;
+  for (let i = 0; i < 8; i++) {
+    const size = (low + high) / 2;
+    panel.style.fontSize = size + "px";
+    if (document.documentElement.scrollHeight <= innerHeight) low = size;
+    else high = size;
+  }
+  panel.style.fontSize = low + "px";
+}
+window.addEventListener("resize", fit);
+document.fonts?.addEventListener("loadingdone", fit);
+// Send what is typed just before the buzzer. Punchline saves drafts instead.
+let buzzed;
+function buzzer() {
+  if (!game || buzzed === game.turn || deadline - Date.now() > 900) return;
+  const form =
+    game.mode === "punch" ? null : room.querySelector("form[data-turn],#transmit");
+  if (!form) return;
+  buzzed = game.turn;
+  if (form.querySelector("input").value.trim()) form.requestSubmit();
+}
 function tick() {
+  buzzer();
   if ($("clock"))
     $("clock").textContent =
       Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
@@ -196,11 +249,16 @@ function feed() {
       )
       .join("");
 }
-function scores(players) {
+function scores(players, ranked) {
   return players
     .map(
       (p) =>
         '<div class="person row">' +
+        (ranked
+          ? "<i>" +
+            (1 + players.filter((o) => o.score > p.score).length) +
+            "</i>"
+          : "") +
         escape(p.name) +
         (p.online ? "" : " (offline)") +
         "<b>" +
@@ -331,12 +389,21 @@ function render() {
             : "Doodle Dash") +
       " · " +
       code +
-      "</small><h2>" +
+      "</small>" +
+      (host
+        ? ""
+        : "<h2>You’re in, " +
+          escape(players[me].name) +
+          "!</h2><p>Waiting for the host to start.</p>") +
+      (host ? "<h2>" : "<h3>") +
       active +
       " of " +
       (game.max ?? 10) +
-      " players</h2>" +
+      " players" +
+      (host ? "</h2>" : "</h3>") +
+      '<div class="crew">' +
       scores(players) +
+      "</div>" +
       (host
         ? '<div id="settings"></div><button id="start" ' +
           (active < minimum ? "disabled" : "") +
@@ -351,9 +418,7 @@ function render() {
                   ? "Keep your role secret. Tap the format to change it."
                   : "Everyone draws once per round.") +
           "</p>"
-        : "<p>You’re in, " +
-          escape(players[me].name) +
-          ". Waiting for the host.</p>") +
+        : "") +
       "</div></div>";
     if (host) {
       if (game.signal) {
@@ -400,7 +465,7 @@ function render() {
       '<b id="clock"></b></h2><div id="options"></div><p>' +
       (artist
         ? "If time runs out, you draw the Easy word."
-        : "Type your guess or call it out.") +
+        : "Get ready to guess.") +
       "</p>" +
       scores(players) +
       reset +
@@ -453,10 +518,11 @@ function render() {
         ? "It’s a tie!"
         : escape(winners[0].name) + " wins!") +
       "</h2>" +
-      scores(ranked) +
+      (host ? "" : place(players, me, true)) +
+      scores(ranked, true) +
       (host
-        ? '<br><button id="reset">Play again</button>'
-        : "Waiting for the host…") +
+        ? '<button id="reset">Play again</button>'
+        : "<p>Waiting for the host…</p>") +
       "</div>";
   } else {
     const drawing = phase === "draw";
@@ -668,17 +734,19 @@ function renderSignal(g, reset) {
     g.rounds +
     "</small>";
   if (result) {
-    const ranked = players
-      .map((p, i) => ({ ...p, i }))
-      .sort((a, b) => b.score - a.score);
-    const leaders = ranked.filter((p) => p.score === ranked[0].score);
+    const best = Math.max(...players.map((p) => p.score));
+    const leaders = players.filter((p) => p.score === best);
     const end = round === g.rounds;
-    room.innerHTML = `<div class="panel report">${title}
-   <h2>${escape(players[result.spy].name)} ${result.caught ? "was caught" : "escaped"}!</h2>
-   <p>Secret word <b>${result.answer}</b> · Interceptor’s pick <b>${result.guess || "No guess"}</b></p>
-   ${end ? `<h3>${leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!"}</h3>` : ""}
-   <div class="readout">${ranked.map(({ name, i, score }) => `<div><b>${escape(name)}</b> · ${escape(g.clues[i] || "—")}<br/>${result.counts[i]} votes · +${result.gains[i]} · <b>${score} total</b></div>`).join("")}</div>
-   ${host ? (end ? "" : '<button id="next">Next round</button>') + reset : "Waiting for the host…"}</div>`;
+    const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+    const story = `<p>Secret word <b>${result.answer}</b> · Interceptor’s pick <b>${result.guess || "No guess"}</b></p>`;
+    const verdict = `${escape(players[result.spy].name)} was the interceptor and ${result.caught ? "was caught" : "escaped"}!`;
+    const table = `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, me)}</div>`;
+    room.innerHTML = `<div class="panel report"><div class="row">${title}${host ? (end ? '<button id="again">Play again</button>' : '<button id="next">Next round</button>') : ""}</div>
+   <h2>${end ? (leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!") : verdict}</h2>
+   ${host ? "" : place(players, me, end)}
+   <div class="split">${end ? table : ""}<div class="result">${end ? `<h3>${verdict}</h3>` : ""}${story}
+   <div class="readout">${players.map(({ name }, i) => `<div class="${i === result.spy ? "spy" : ""}"><b>${escape(name)}</b><span>${escape(g.clues[i] || "No clue")}</span><small>${plural(result.counts[i], "vote")} · +${result.gains[i]}</small></div>`).join("")}</div></div>${end ? "" : table}</div>
+   ${host ? (end ? "" : reset) : "<p>Waiting for the host…</p>"}</div>`;
     if ($("next")) $("next").onclick = () => send({ type: "next" });
   } else {
     const writing = phase === "clues";
@@ -691,7 +759,8 @@ function renderSignal(g, reset) {
       return;
     }
     const board = `<div class="frequencies">${g.board.map((w) => `<div>${w}</div>`).join("")}</div>`;
-    const clues = `<div class="readout">${players.map((p, i) => `<div><b>${escape(p.name)}</b><br/>${escape(g.clues?.[i] || "No clue")}</div>`).join("")}</div>`;
+    const clues = `<div class="readout">${players.map((p, i) => `<div><b>${g.done?.[i] ? "✓ " : ""}${escape(p.name)}</b><span>${escape(g.clues?.[i] || "No clue")}</span></div>`).join("")}</div>`;
+    const crew = !writing && !options;
     let action = "";
     if (!host) {
       action = options
@@ -710,12 +779,12 @@ function renderSignal(g, reset) {
         action +=
           '<form id="transmit"><label>Give one clue outside the board<input aria-label="Clue" required maxlength="20" autocomplete="off"/></label><button>Send clue</button></form>';
       else
-        action += `<p>${options ? "Decode the word" : "Vote for the interceptor"} · Tap to lock</p><div class="ballot">${(options || players.map((p) => p.name)).map((name, i) => (!options && i === me ? "" : `<button data-pick="${i}">${escape(name)}</button>`)).join("")}</div>`;
+        action += `<p>${options ? "Decode the word" : "Vote for the interceptor"} · Tap to lock</p><div class="ballot">${(options || players.map((p) => p.name)).map((name, i) => (!options && i === me ? "" : `<button data-pick="${i}"><b>${escape(name)}</b>${options ? "" : `<span>${escape(g.clues[i] || "No clue")}</span>`}</button>`)).join("")}</div>`;
     }
     room.innerHTML = `<div class="panel"><div class="row">${title}<b id="timer"><span id="clock"></span></b></div>
      <h2>${g.channel}</h2>
      <p>${writing ? "Send a clue" : "Discuss and vote"} · <span id="progress">${g.ready}</span>/${players.length} locked</p>
-     ${host ? board + (writing ? "<p>Crew, hint at your word. Interceptor, blend in. Clues appear together.</p>" : clues) : action + (writing ? board : clues)}
+     ${host ? board + (writing ? roster(players, g.done, escape) + "<p>Crew, hint at your word. Interceptor, blend in. Clues appear together.</p>" : clues) : action + (writing ? board : crew && mine === undefined ? "" : clues)}
      ${reset}</div>`;
     if ($("transmit")) {
       const input = $("transmit").querySelector("input");
@@ -741,12 +810,9 @@ function renderSignal(g, reset) {
           pick: options ? options[b.dataset.pick] : Number(b.dataset.pick),
         });
   }
+  if ($("again")) $("again").onclick = () => send({ type: "reset" });
   if ($("reset"))
     $("reset").onclick = () => {
-      if (
-        (result && round === g.rounds) ||
-        confirm("End this game and reset scores?")
-      )
-        send({ type: "reset" });
+      if (confirm("End this game and reset scores?")) send({ type: "reset" });
     };
 }

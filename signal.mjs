@@ -214,7 +214,8 @@ export function signalView(s, players, me) {
   if (phase === "report") return { ...view, result: s.result };
   const entries = phase === "clues" ? s.clues : s.ballots;
   view.ready = Object.keys(entries).length;
-  if (me !== -1) {
+  if (me === -1) view.done = players.map((_, i) => i in entries);
+  else {
     view.mine = entries[me];
     if (me === s.spy) view.options = s.options;
     else view.answer = s.answer;

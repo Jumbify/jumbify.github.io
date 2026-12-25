@@ -62,7 +62,7 @@ const assert = require("node:assert/strict");
       if (round < 3) await tv.click("#next");
     }
     assert.equal(spies.size, 3);
-    await tv.click("#reset");
+    await tv.click("#again");
     await tv.waitForSelector("#qr canvas");
     assert.deepEqual(errors, []);
     console.log("Signal Lost passed");

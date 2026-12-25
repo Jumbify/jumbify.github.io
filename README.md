@@ -43,6 +43,18 @@ page, or choose Host game to start immediately. The build generates
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
+A player who closed their tab reclaims the seat, even mid-game, by joining
+with the same nickname. Seats that are still connected can't be taken.
+Screens stay awake while in a room where the browser supports it.
+Text typed but not sent is submitted just before a writing timer ends.
+
+`assets/party/screens.css` holds the shared layout. TV panels size everything
+in em, and `fit()` in `game.js` picks the largest type that fits the screen,
+so keep new TV styles in em. The TV ticks off names as phones lock in, except
+during Punchline and Bluff Bowl votes, where it would give away an author.
+Run `node tests/layout.cjs http://localhost:8787` for full rooms at 720p,
+1080p and 4K, phone layouts, rejoining and the buzzer. Run `node build.mjs`
+after editing a page or asset, since wrangler only watches the Worker.
 Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
 
 ### Knockout

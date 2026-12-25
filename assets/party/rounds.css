@@ -89,10 +89,6 @@ body[data-mode] #room #clock {
   text-align: left;
   min-width: 0;
 }
-.round .answers div {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
 .round .picks b {
   border-radius: 50%;
   background: #221c40;
@@ -102,23 +98,10 @@ body[data-mode] #room #clock {
   text-align: center;
 }
 .round .picks button:not(:disabled):hover {
-  transform: translateY(-2px);
+  filter: brightness(1.06);
 }
 .round .picks button:disabled {
   box-shadow: none;
-}
-.shared .round .picks:has(> :nth-child(2):last-child),
-.shared[data-phase="revealPair"] .answers {
-  grid-template-columns: 1fr 1fr;
-  font-size: clamp(22px, 3vw, 52px);
-}
-.shared .round .picks:has(> :nth-child(2):last-child) > *,
-.shared[data-phase="revealPair"] .answers div {
-  padding: 1em;
-  align-items: flex-start;
-}
-.shared .round {
-  font-size: clamp(17px, 1.65vw, 32px);
 }
 .packlist {
   display: flex;

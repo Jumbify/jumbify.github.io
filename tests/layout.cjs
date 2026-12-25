@@ -1,0 +1,119 @@
+// Full rooms with awkward names: every TV screen must fit without scrolling.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const url = process.argv[2] + "/partygames";
+const tvs = [
+  [1280, 720],
+  [1920, 1080],
+  [3840, 2160],
+];
+const long = "An answer that rambles on and on until it reaches the hundred character limit of this little box ok";
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  async function open(viewport) {
+    const page = await browser.newPage({ viewport });
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    return page;
+  }
+  async function join(room, name, viewport = { width: 320, height: 568 }) {
+    const page = await open(viewport);
+    await page.goto(room);
+    await page.fill("#name", name);
+    await page.click("#join button");
+    return page;
+  }
+  async function room(game, count) {
+    const tv = await open({ width: 1280, height: 720 });
+    await tv.goto(url);
+    await tv.click("#" + game);
+    await tv.waitForSelector("#qr canvas");
+    const phones = [];
+    for (let i = 0; i < count; i++) {
+      const size = i % 2 ? { width: 740, height: 340 } : undefined;
+      phones.push(await join(tv.url(), i ? "Christopher W" + i : "W".repeat(16), size));
+      await phones[i].waitForSelector("#room .person");
+    }
+    return [tv, phones];
+  }
+  async function fits(tv, phones, label) {
+    for (const [width, height] of tvs) {
+      await tv.setViewportSize({ width, height });
+      await tv.waitForTimeout(150);
+      const page = await tv.evaluate(() => [
+        document.documentElement.scrollWidth - innerWidth,
+        document.documentElement.scrollHeight - innerHeight,
+      ]);
+      assert(page[0] <= 0 && page[1] <= 0, `${label} overflows ${width}: ${page}`);
+    }
+    for (const phone of phones.slice(0, 2)) {
+      const [spare, panel] = await phone.evaluate(() => [
+        innerWidth - document.documentElement.scrollWidth,
+        document.querySelector("#room .panel").getBoundingClientRect().width / innerWidth,
+      ]);
+      assert(spare >= 0, label + " scrolls sideways on a phone");
+      assert(panel > 0.85, label + " wastes the width of a phone");
+    }
+    console.log(label, "fits");
+  }
+  try {
+    let [tv, phones] = await room("bluff", 12);
+    await tv.click("#start");
+    await Promise.all(phones.map((p) => p.waitForSelector(".round input")));
+    await fits(tv, phones, "Bluff Bowl writing");
+    assert.equal(await tv.locator(".roster span").count(), 12);
+    for (const [i, p] of phones.entries()) {
+      await p.fill(".round input", i + long.slice(0, 98));
+      await p.click(".round form button");
+    }
+    await tv.waitForSelector('[data-phase="vote"]');
+    // A locked seat could reveal who wrote the truth.
+    assert.equal(await tv.locator(".roster").count(), 0);
+    await fits(tv, phones, "Bluff Bowl voting");
+    await Promise.all(phones.map((p) => p.locator(".picks button:enabled").first().click()));
+    await tv.waitForSelector('[data-phase="report"]');
+    assert.match(await tv.locator(".answers div").first().innerText(), /Truth/);
+    await fits(tv, phones, "Bluff Bowl results");
+    await Promise.all([tv, ...phones].map((p) => p.close()));
+
+    [tv, phones] = await room("likely", 16);
+    await tv.click("#start");
+    await phones[0].waitForSelector(".picks button");
+    await fits(tv, phones, "Most Likely voting");
+    await Promise.all([tv, ...phones].map((p) => p.close()));
+
+    [tv, phones] = await room("knockout", 2);
+    const colors = await tv.locator(".lobby h2").evaluateAll((all) =>
+      all.map((h) => [getComputedStyle(h).color, getComputedStyle(h.closest(".panel")).backgroundColor]),
+    );
+    for (const [text, panel] of colors) assert.notEqual(text, panel);
+    await Promise.all([tv, ...phones].map((p) => p.close()));
+
+    // A closed tab can take its seat back by name. A live seat is protected.
+    [tv, phones] = await room("bluff", 3);
+    await phones[2].close();
+    await tv.waitForSelector("text=(offline)");
+    phones[2] = await join(tv.url(), "christopher w2");
+    await phones[2].waitForSelector("#room .person");
+    assert.equal(await tv.locator(".person").count(), 3);
+    const rival = await join(tv.url(), "Christopher W1");
+    await rival.waitForSelector("text=Choose another name");
+    await tv.click("#start");
+    await phones[2].waitForSelector(".round input");
+    await phones[2].close();
+    await tv.waitForTimeout(500);
+    phones[2] = await join(tv.url(), "Christopher W2");
+    await phones[2].waitForSelector(".round input");
+    const stranger = await join(tv.url(), "Stranger");
+    await stranger.waitForSelector("text=Game in progress");
+    // Unsent text counts at the buzzer.
+    await phones[2].fill(".round input", "Unsent words");
+    await tv.waitForSelector('[data-phase="vote"]', { timeout: 50000 });
+    assert.match(await tv.innerText(".picks"), /UNSENT WORDS/);
+    console.log("Rejoining and buzzer passed");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();

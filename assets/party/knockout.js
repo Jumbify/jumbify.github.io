@@ -189,24 +189,29 @@ export function knockout(room, g, send, escape) {
     return;
   }
   dispose();
-  const scores = players
+  const list = players.map((p, i) => [p, i]);
+  // Rank between rounds. Keep seat order on the live scoreboard.
+  if (phase !== "playing") list.sort(([a], [b]) => b.score - a.score);
+  const top = Math.max(...players.map((p) => p.score));
+  const scores = list
     .map(
-      (p, i) =>
+      ([p, i]) =>
         '<div style="--p:' +
         colors[i] +
-        '"><b>' +
+        '"' +
+        (phase === "podium" && p.score === top ? ' class="lead"' : "") +
+        "><b>" +
         (i + 1) +
-        "</b> " +
+        "</b><em>" +
         escape(p.name) +
-        " <span>" +
+        "</em><span>" +
         p.score +
         "</span></div>",
     )
     .join("");
   const reset = '<button class="quiet" id="reset">Back to lobby</button>';
   if (phase !== "playing") {
-    const best = Math.max(...players.map((p) => p.score));
-    const winners = players.filter((p) => p.score === best);
+    const winners = players.filter((p) => p.score === top);
     const final = phase === "podium";
     const result = final
       ? winners.length === 1
@@ -215,7 +220,7 @@ export function knockout(room, g, send, escape) {
       : g.winner < 0
         ? "Double KO!"
         : escape(players[g.winner].name) + " takes the round!";
-    room.innerHTML = `<section class="ko-results"><small>Knockout · Round ${round}</small><h2>${result}</h2><div class="ko-scores">${scores}</div>${final ? (host ? '<button id="reset">Play again</button>' : "Waiting for host") : "Next round coming up…"}</section>`;
+    room.innerHTML = `<section class="ko-results"><small>Knockout · Round ${round}</small><h2>${result}</h2><div class="ko-scores">${scores}</div>${final ? (host ? '<button id="reset">Play again</button>' : "Waiting for the host…") : "Next round coming up…"}</section>`;
     if (host && final)
       room.querySelector("#reset").onclick = () => send({ type: "reset" });
     return;
