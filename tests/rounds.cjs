@@ -1,0 +1,99 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const errors = [];
+    async function page(width) {
+      const p = await browser.newPage({
+        viewport: { width, height: width === 1280 ? 720 : 740 },
+      });
+      p.setDefaultTimeout(10000);
+      p.on("pageerror", (e) => errors.push(e.message));
+      return p;
+    }
+    const tv = await page(1280);
+    const phones = await Promise.all([320, 360, 390].map(page));
+    const url = process.argv[2] + "/partygames";
+    for (const [mode, rounds] of Object.entries({
+      likely: 2,
+      meld: 6,
+      bluff: 5,
+      punch: 2,
+    })) {
+      await tv.goto(url);
+      await tv.click('[data-rules="' + mode + '"]');
+      await tv.click("#roundHelp button");
+      await tv.click("#" + mode);
+      await tv.waitForSelector("#qr canvas");
+      if (mode === "likely") {
+        await tv.getByText("Custom", { exact: true }).click();
+        await tv.fill("#prompts textarea", "become a DJ\npaint <something>");
+        await tv.click("#prompts button:first-of-type");
+        await tv.waitForSelector(
+          ".packlist button:last-child[aria-pressed=true]",
+        );
+      }
+      for (const [i, p] of phones.entries()) {
+        await p.goto(tv.url());
+        await p.fill("#name", "Fox" + i);
+        await p.click("#join button");
+        await p.waitForSelector("#room .person");
+      }
+      await tv.click("#start");
+      await tv.waitForSelector(".round");
+      for (const p of [tv, ...phones]) {
+        await p.waitForSelector(".round");
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+
+      for (let round = 1; round <= rounds; round++) {
+        if (mode !== "likely") {
+          for (const [i, p] of phones.entries()) {
+            await p.waitForSelector(".round input");
+            for (const input of await p.locator(".round input").all())
+              await input.fill(mode === "meld" ? "Fork!" : "Joke <" + i + ">");
+            await p.click(".round form button");
+            if (i === 0 && round === 1) {
+              await p.waitForSelector(".round form", { state: "detached" });
+              await p.reload();
+              await p.waitForSelector(".round");
+              assert.equal(await p.locator(".round input").count(), 0);
+            }
+          }
+        }
+        if (mode === "punch") {
+          for (let j = 0; j < 3; j++) {
+            await tv.waitForSelector('[data-phase="vote"]');
+            await Promise.any(
+              phones.map((p) => p.waitForSelector(".picks button")),
+            );
+            const voter = await Promise.all(
+              phones.map((p) => p.locator(".picks button").count()),
+            );
+            const index = voter.findIndex((n) => n > 0);
+            await phones[index].locator(".picks button").first().click();
+            await tv.waitForSelector('[data-phase="revealPair"]');
+          }
+        } else if (mode !== "meld") {
+          for (const p of phones)
+            await p.locator(".picks button:enabled").first().click();
+        }
+        await tv.waitForSelector('[data-phase="report"]');
+        if (mode === "meld")
+          assert.match(await tv.innerText("#room"), /Everyone matched/);
+        if (round < rounds) await tv.click("#next");
+      }
+      await tv.click("#again");
+      await tv.waitForSelector("#qr canvas");
+      console.log(mode, "passed");
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();

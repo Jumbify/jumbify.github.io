@@ -1,3 +1,4 @@
+import { games, showRules, renderRound, choosePack } from "./rounds.js";
 const $ = (id) => document.getElementById(id);
 const home = $("home"),
   room = $("room"),
@@ -22,28 +23,34 @@ let socket,
   deadline,
   key,
   attempt = 0;
+for (const button of document.querySelectorAll("[data-rules]"))
+  button.onclick = () => showRules(button.dataset.rules);
+$("cancelPrompts").onclick = () => $("prompts").close();
 $("signalRules").onclick = () => $("brief").showModal();
 $("help").onclick = () =>
-  game?.signal ? $("brief").showModal() : $("rules").click();
+  game?.mode
+    ? showRules(game.mode)
+    : game?.signal
+      ? $("brief").showModal()
+      : $("rules").click();
 $("rules").onclick = () => document.querySelector("dialog").showModal();
-$("create").onclick = $("signal").onclick = async (event) => {
-  const signal = event.currentTarget.id === "signal";
-  $("signal").disabled = true;
-  $("create").disabled = true;
-  try {
-    const result = await fetch(
-      signal ? "/party/create?game=signal" : "/party/create",
-      { method: "POST" },
-    );
-    if (!result.ok) throw Error();
-    const data = await result.json();
-    enter(data.code, data.token, "");
-  } catch {
-    status.textContent = "Could not create a room. Try again.";
-  }
-  $("signal").disabled = false;
-  $("create").disabled = false;
-};
+const hosts = document.querySelectorAll("#create,#signal,[data-host]");
+for (const button of hosts)
+  button.onclick = async () => {
+    for (const b of hosts) b.disabled = true;
+    try {
+      const result = await fetch(
+        "/party/create" + (button.id === "create" ? "" : "?game=" + button.id),
+        { method: "POST" },
+      );
+      if (!result.ok) throw Error();
+      const data = await result.json();
+      enter(data.code, data.token, "");
+    } catch {
+      status.textContent = "Could not create a room. Try again.";
+    }
+    for (const b of hosts) b.disabled = false;
+  };
 $("join").onsubmit = (e) => {
   e.preventDefault();
   enter(
@@ -95,6 +102,7 @@ function enter(id, token, name) {
       history.replaceState(null, "", location.pathname);
       game = null;
       delete document.body.dataset.phase;
+      delete document.body.dataset.mode;
       document.body.classList.remove("signal");
       document.body.classList.remove("shared");
       key = null;
@@ -228,7 +236,13 @@ function render() {
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
   body.classList.toggle("signal", !!game.signal);
-  const minimum = game.signal ? 4 : 2;
+  const minimum = game.mode ? 3 : game.signal ? 4 : 2;
+  if (game.mode) body.dataset.mode = game.mode;
+  if (game.mode && phase !== "lobby") {
+    renderRound(room, game, send, escape);
+    tick();
+    return;
+  }
   if (game.signal && phase !== "lobby") {
     renderSignal(game, reset);
     tick();
@@ -245,31 +259,38 @@ function render() {
           "</strong></div>"
         : "") +
       '<div class="panel"><small>' +
-      (game.signal ? "Signal Lost" : "Doodle Dash") +
+      (game.mode
+        ? games[game.mode].name
+        : game.signal
+          ? "Signal Lost"
+          : "Doodle Dash") +
       " · " +
       code +
       "</small><h2>" +
       active +
-      " of 10 players</h2>" +
+      " of " +
+      (game.max ?? 10) +
+      " players</h2>" +
       scores(players) +
       (host
         ? '<div id="settings"></div><button id="start" ' +
           (active < minimum ? "disabled" : "") +
           ">Start game</button><p>" +
           (active < minimum
-            ? game.signal
-              ? "Waiting for four players."
-              : "Waiting for two players."
-            : game.signal
-              ? "Three rounds. Keep your phone private."
-              : "Everyone draws once per round.") +
+            ? "Waiting for " + minimum + " players."
+            : game.mode
+              ? "Keep your phone private."
+              : game.signal
+                ? "Three rounds. Keep your phone private."
+                : "Everyone draws once per round.") +
           "</p>"
         : "<p>You’re in, " +
           escape(players[me].name) +
           ". Waiting for the host.</p>") +
       "</div></div>";
     if (host) {
-      if (!game.signal) settings(active);
+      if (game.mode === "likely") choosePack(game, send);
+      else if (!game.signal && !game.mode) settings(active);
       QrCreator.render(
         {
           text: location.href,

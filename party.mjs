@@ -1,3 +1,4 @@
+import { act, roundView, timeout, modes } from "./rounds.mjs";
 import { advance, signalAction, signalView } from "./signal.mjs";
 import { DurableObject } from "cloudflare:workers";
 
@@ -44,8 +45,12 @@ export class Room extends DurableObject {
     if (req.method === "POST") {
       if (this.s) return new Response(null, { status: 409 });
       const host = crypto.randomUUID();
+      const game = new URL(req.url).searchParams.get("game");
+      const mode = game && Object.hasOwn(modes, game) ? game : null;
       this.s = {
-        signal: new URL(req.url).searchParams.get("game") === "signal",
+        mode,
+        pack: "Family",
+        signal: game === "signal",
         host,
         phase: "lobby",
         players: [],
@@ -55,7 +60,7 @@ export class Room extends DurableObject {
         used: [],
         selected: ["Classic"],
         custom: [],
-        rounds: 1,
+        rounds: modes[mode]?.rounds ?? 1,
         round: 1,
         expires: Date.now() + ttl,
       };
@@ -93,9 +98,11 @@ export class Room extends DurableObject {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
       const me = s.players.findIndex((p) => p.token === token);
-      if (s.signal) {
+      if (s.signal || s.mode) {
         if (me !== -1 || token === s.host)
-          w.send(JSON.stringify(signalView(s, players, me)));
+          w.send(
+            JSON.stringify((s.mode ? roundView : signalView)(s, players, me)),
+          );
         continue;
       }
       w.send(
@@ -211,7 +218,8 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.signal) advance(s);
+      if (s.mode) timeout(s);
+      else if (s.signal) advance(s);
       else if (s.phase === "pick") this.draw(0);
       else if (s.phase === "draw") this.reveal();
       else if (s.phase === "judge") this.resume();
@@ -256,7 +264,8 @@ export class Room extends DurableObject {
         return w.close(4000, "Invalid player");
       if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
         if (s.phase !== "lobby") return w.close(4000, "Game in progress");
-        if (s.players.length >= 10) return w.close(4000, "Room full");
+        if (s.players.length >= (modes[s.mode]?.max ?? 10))
+          return w.close(4000, "Room full");
         const name =
           typeof m.name === "string" ? m.name.trim().slice(0, 16) : "";
         if (
@@ -267,10 +276,13 @@ export class Room extends DurableObject {
         s.players.push({ token: m.token, name, score: 0 });
       }
       w.serializeAttachment(m.token);
-    } else if (s.signal) {
+    } else if (s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;
-      if (!signalAction(s, me, m, (p) => this.connected(p.token))) return;
+      if (
+        !(s.mode ? act : signalAction)(s, me, m, (p) => this.connected(p.token))
+      )
+        return;
     } else if (token === s.host) {
       if (m.type === "settings" && s.phase === "lobby") {
         if (m.pack === "Custom" && Array.isArray(m.words)) {

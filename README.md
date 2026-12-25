@@ -82,3 +82,27 @@ against the interceptor counts as a catch. Ties allow escape.
 
 Run `node --test tests/signal.test.mjs` for rules and privacy checks and
 `node tests/signal.cjs http://localhost:8787` for a three-round browser match.
+
+### Shared round games
+
+Choose a game on the TV and scan the room QR code with at least three
+phones. The server runs the timers, seals submissions, computes scores
+and sends each device its own view. The host advances between rounds.
+Play again returns to the lobby with scores cleared.
+
+| Game | Players | Rounds | Scoring |
+| --- | --- | --- | --- |
+| Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count. Scores stay hidden until the end. |
+| Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. An unopposed answer earns one point. |
+| Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Ignore spaces, punctuation and case. |
+| Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. |
+
+Most Likely starts on Family. The host can switch to Friends, Savage,
+Couples, After Dark or a custom pack. Finish “Who’s most likely to…”
+once per line. Each game draws up to eight unique prompts.
+
+Round handling lives in rounds.mjs. Social prompts are in social.mjs,
+comedy prompts in punch.mjs, and trivia with sources and answer aliases
+in bluff.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
+and privacy. Run `node tests/rounds.cjs http://localhost:8787` with
+Playwright and Chromium for all four matches, phone reloads and rematches.
