@@ -36,6 +36,13 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
+For Xbox Edge, open /partygames and enable Game controls if prompted.
+Use the D-pad or left stick to highlight a control, A to select and B to
+close a dialog. Players still join by phone. The console name triggers
+the hint, and standard gamepad input also works without that name.
+Run `node tests/controller.cjs http://localhost:8787` with Playwright to
+simulate the controller. Verify Edge input and live gameplay separately on hardware.
+
 Open /partygames on the shared screen. Select a game title to share its
 page, or choose Host game to start immediately. The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
