@@ -54,7 +54,7 @@ function playMusic() {
 
 export function music(game) {
   const name = game?.host
-    ? game.arcade
+    ? game.arcade || game.fuse
       ? "knockout"
       : game.signal
         ? "signal"

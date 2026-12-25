@@ -58,7 +58,14 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     console.log(label, "fits");
   }
   try {
-    let [tv, phones] = await room("bluff", 12);
+    let [tv, phones] = await room("short-fuse", 12);
+    await fits(tv, phones, "Short Fuse lobby");
+    await tv.click("#start");
+    await tv.waitForSelector(".sf-active");
+    await fits(tv, phones, "Short Fuse match");
+    await Promise.all([tv, ...phones].map(p => p.close()));
+
+    [tv, phones] = await room("bluff", 12);
     await tv.click("#start");
     await Promise.all(phones.map((p) => p.waitForSelector(".round input")));
     await fits(tv, phones, "Bluff Bowl writing");

@@ -1,4 +1,5 @@
 import { music } from "./music.js";
+import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
 import { wordKey } from "./words.js";
 import {
@@ -37,16 +38,19 @@ let socket,
 for (const button of document.querySelectorAll("[data-rules]"))
   button.onclick = () => showRules(button.dataset.rules);
 $("cancelPrompts").onclick = () => $("prompts").close();
+$("fuseRules").onclick = () => $("fuseHelp").showModal();
 $("koRules").onclick = () => $("koHelp").showModal();
 $("signalRules").onclick = () => $("brief").showModal();
 $("help").onclick = () =>
-  game?.arcade
-    ? $("koRules").click()
-    : game?.mode
-      ? showRules(game.mode)
-      : game?.signal
-        ? $("brief").showModal()
-        : $("rules").click();
+  game?.fuse
+    ? $("fuseRules").click()
+    : game?.arcade
+      ? $("koRules").click()
+      : game?.mode
+        ? showRules(game.mode)
+        : game?.signal
+          ? $("brief").showModal()
+          : $("rules").click();
 $("rules").onclick = () => document.querySelector("dialog").showModal();
 const hosts = document.querySelectorAll("#create,#signal,[data-host]");
 for (const button of hosts)
@@ -119,9 +123,11 @@ function enter(id, token, name) {
         );
         const page = document.querySelector(
           'article[data-game="' +
-            (data.arcade
-              ? "knockout"
-              : data.mode || (data.signal ? "signal" : "create")) +
+            (data.fuse
+              ? "short-fuse"
+              : data.arcade
+                ? "knockout"
+                : data.mode || (data.signal ? "signal" : "create")) +
             '"] h2 a',
         );
         history.replaceState(null, "", page.pathname + "?room=" + code);
@@ -139,6 +145,7 @@ function enter(id, token, name) {
     };
     ws.onclose = (e) => {
       if (ws !== socket) return;
+      if (game?.fuse) room.querySelector(".sf-grid")?.remove();
       if (e.code !== 4000 && (known() || attempt < 1)) {
         attempt++;
         status.textContent = "Connection lost. Rejoining…";
@@ -154,6 +161,7 @@ function enter(id, token, name) {
           ? "/partygames/" + document.body.dataset.page
           : "/partygames",
       );
+      stopFuse();
       dispose();
       document.body.classList.remove("arcade");
       game = null;
@@ -229,7 +237,9 @@ let buzzed;
 function buzzer() {
   if (!game || buzzed === game.turn || deadline - Date.now() > 900) return;
   const form =
-    game.mode === "punch" ? null : room.querySelector("form[data-turn],#transmit");
+    game.mode === "punch"
+      ? null
+      : room.querySelector("form[data-turn],#transmit");
   if (!form) return;
   buzzed = game.turn;
   if (form.querySelector("input").value.trim()) form.requestSubmit();
@@ -360,7 +370,12 @@ function render() {
     return;
   }
   dispose();
-  const minimum = game.mode ? 3 : game.signal ? 4 : 2;
+  if (game.fuse && phase !== "lobby") {
+    renderFuse(room, game, send, escape);
+    return;
+  }
+  stopFuse();
+  const minimum = game.fuse || game.mode ? 3 : game.signal ? 4 : 2;
   if (game.mode) body.dataset.mode = game.mode;
   if (game.mode && phase !== "lobby") {
     renderRound(room, game, send, escape);
@@ -383,13 +398,15 @@ function render() {
           "</strong></div>"
         : "") +
       '<div class="panel"><small>' +
-      (game.arcade
-        ? "Knockout"
-        : game.mode
-          ? games[game.mode].name
-          : game.signal
-            ? "Signal Lost"
-            : "Doodle Dash") +
+      (game.fuse
+        ? "Short Fuse"
+        : game.arcade
+          ? "Knockout"
+          : game.mode
+            ? games[game.mode].name
+            : game.signal
+              ? "Signal Lost"
+              : "Doodle Dash") +
       " · " +
       code +
       "</small>" +
@@ -413,13 +430,15 @@ function render() {
           ">Start game</button><p>" +
           (active < minimum
             ? "Waiting for " + minimum + " players."
-            : game.arcade
-              ? "Drag to steer. Tap Dash to bump rivals."
-              : game.mode
-                ? "Keep your phone private."
-                : game.signal
-                  ? "Keep your role secret. Tap the format to change it."
-                  : "Everyone draws once per round.") +
+            : game.fuse
+              ? "Beat the challenge and pass the bomb!"
+              : game.arcade
+                ? "Drag to steer. Tap Dash to bump rivals."
+                : game.mode
+                  ? "Keep your phone private."
+                  : game.signal
+                    ? "Keep your role secret. Tap the format to change it."
+                    : "Everyone draws once per round.") +
           "</p>"
         : "") +
       "</div></div>";
@@ -433,7 +452,8 @@ function render() {
           " ↻</button>";
         $("rotation").onclick = () => send({ type: "rotation" });
       } else if (game.mode === "likely") choosePack(game, send);
-      else if (!game.arcade && !game.signal && !game.mode) settings(active);
+      else if (!game.fuse && !game.arcade && !game.signal && !game.mode)
+        settings(active);
       QrCreator.render(
         {
           text: location.href,
@@ -446,6 +466,7 @@ function render() {
         $("qr"),
       );
       $("start").onclick = () => {
+        if (game.fuse) unlockFuse();
         if (game.arcade) enableSound();
         send({ type: "start" });
       };

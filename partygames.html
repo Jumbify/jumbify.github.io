@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/assets/party/themes.css" />
     <link rel="stylesheet" href="/assets/party/knockout.css" />
     <link rel="stylesheet" href="/assets/party/screens.css" />
+    <link rel="stylesheet" href="/assets/party/fuse.css" />
   </head>
   <body>
     <header>
@@ -186,6 +187,25 @@
               </div>
             </div>
           </article>
+          <article data-game="short-fuse">
+            <div class="cover fuse-art" aria-hidden="true">
+              <div>Short<br /><em>Fuse!</em></div>
+              <img src="/assets/party/fuse.svg" alt="" />
+            </div>
+            <div class="details">
+              <h2><a href="/partygames/short-fuse">Short Fuse</a></h2>
+              <div class="meta">3–12 players · 3 lives each</div>
+              <small class="game-tag">Hot potato</small>
+              <p>
+                Beat a quick challenge on your phone, then pick who gets the
+                bomb next. Still holding it when it blows? Lose a life.
+              </p>
+              <div class="controls">
+                <button id="short-fuse" data-host>Host game</button
+                ><button id="fuseRules">How to play</button>
+              </div>
+            </div>
+          </article>
           <p class="comparison-note">
             Other games are named for comparison only. Their makers do not
             sponsor or endorse Jumbify.
@@ -325,6 +345,18 @@
       <p>
         Keep the host screen open. Refreshing it restarts the current round.
       </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="fuseHelp">
+      <h2>Short Fuse</h2>
+      <p>Host on a TV or laptop. Join with 3–12 phones. Everyone gets three lives.</p>
+      <p>When the bomb lands on your phone, follow the prompt. Tap the ink color,
+        find the odd emoji, hit targets, count up or repeat a pattern.</p>
+      <p>Choose who gets the bomb next. You can only throw it straight back
+        if nobody else is available. Passing keeps the same hidden 15–40 second fuse.</p>
+      <p>Each blast costs the holder a life. Challenges get harder as players
+        drop out. Stay connected or lose your seat after 12 seconds.
+        Last player standing wins!</p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
   </body>
