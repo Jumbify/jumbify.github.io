@@ -341,9 +341,13 @@ export function view(s, me) {
           ? "Vote locked. Watch the TV!"
           : "Find the truth for 2 points. You can’t pick your own bluff.";
   } else if (s.phase === "report") {
-    info.highlight = [options.findIndex((o) => o.truth)];
+    // Lead with the truth, then the bluffs that fooled the most people.
+    const ranked = [...options].sort(
+      (a, b) => !!b.truth - !!a.truth || (b.count || 0) - (a.count || 0),
+    );
+    info.highlight = [0];
     info.note = "Truth · " + card[1];
-    info.rows = options.map(
+    info.rows = ranked.map(
       ({ text, authors, truth, count = 0, voters = [] }) => [
         text,
         (truth

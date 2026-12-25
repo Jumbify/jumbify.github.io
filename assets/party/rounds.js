@@ -17,18 +17,60 @@ export const games = {
   meld: {
     name: "Mind Meld",
     rules: [
-      "Everyone answers the same prompt in 30 seconds. Try to write exactly what your friends will write.",
+      "Everyone answers the same prompt in 30 seconds. Anything typed counts at the buzzer. Try to write exactly what your friends will write.",
       "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. We ignore case, accents, spaces, articles and punctuation, and match common plurals. Highest score after six rounds wins.",
     ],
   },
   bluff: {
     name: "Bluff Bowl",
     rules: [
-      "Write a convincing wrong answer to a trivia question. Then find the truth among the bluffs. You can’t pick your own bluff.",
+      "Write a convincing wrong answer to a trivia question. Anything typed counts at the buzzer. Then find the truth among the bluffs. You can’t pick your own bluff.",
       "Score two points for choosing the truth or writing it yourself, plus one for each person your bluff fools. Matching bluffs share credit. Highest score after five rounds wins.",
     ],
   },
 };
+// Ranked scores, with ties sharing a place.
+export function standings(players, escape, me = -1) {
+  const rows = players
+    .map((p, i) => ({
+      ...p,
+      i,
+      rank: 1 + players.filter((o) => o.score > p.score).length,
+    }))
+    .sort((a, b) => a.rank - b.rank);
+  return (
+    '<div class="standings">' +
+    rows
+      .map(
+        ({ name, score, i, rank }) =>
+          `<div class="${rank === 1 && score ? "lead" : ""} ${i === me ? "me" : ""}"><i>${rank}</i><span>${escape(name)}</span><b>${score}</b></div>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+export function place(players, me, final) {
+  const { score } = players[me];
+  const rank = 1 + players.filter((p) => p.score > score).length;
+  const suffix =
+    rank % 10 < 4 && (rank < 11 || rank > 13)
+      ? ["th", "st", "nd", "rd"][rank % 10]
+      : "th";
+  return `<p class="place">You ${final ? "finished" : "are"} <b>${rank}${suffix}</b> with <b>${score}</b> ${score === 1 ? "point" : "points"}</p>`;
+}
+// Names on the TV, ticked off as each phone locks in.
+export function roster(players, done, escape) {
+  return (
+    '<div class="roster">' +
+    players
+      .map(
+        (p, i) =>
+          `<span class="${done[i] ? "done" : ""}">${done[i] ? "✓ " : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
 export function showRules(mode) {
   const dialog = document.getElementById("roundHelp");
   dialog.querySelector("h2").textContent = games[mode].name;
@@ -95,15 +137,17 @@ export function renderRound(room, g, send, escape) {
   const progress = total && !report ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
   if (
-    !locked &&
+    (host || !locked) &&
     room.querySelector('[data-turn="' + turn + '"]') &&
     (phase === "write" || phase === "vote")
   ) {
     room.querySelector(".progress").textContent = progress;
+    const names = room.querySelector(".roster");
+    if (names && g.done) names.outerHTML = roster(players, g.done, escape);
     return;
   }
-  const ranked = [...players].sort((a, b) => b.score - a.score);
-  const winners = ranked.filter((p) => p.score === ranked[0].score);
+  const best = Math.max(...players.map((p) => p.score));
+  const winners = players.filter((p) => p.score === best);
   const scores = report && (mode !== "likely" || end);
   const rows = (items, highlight = []) =>
     '<div class="answers">' +
@@ -119,7 +163,8 @@ export function renderRound(room, g, send, escape) {
       .join("") +
     "</div>";
   let content = "";
-  if (g.choices) {
+  if (g.done) content = roster(players, g.done, escape);
+  else if (g.choices) {
     const canVote = !host && !locked;
     content =
       '<div class="picks">' +
@@ -156,26 +201,35 @@ export function renderRound(room, g, send, escape) {
       "<button>Lock in</button></form>";
   }
   if (g.rows) content += rows(g.rows, g.highlight);
-  const heading = end
-    ? winners.length === 1
+  const heading =
+    winners.length === 1
       ? escape(winners[0].name) + " wins!"
-      : "Tie for first!"
-    : "Standings";
+      : "Tie for first!";
+  const outcome = g.outcome
+    ? `<div class="award"><b class="outcome">🏆 ${escape(g.outcome)}</b><strong>${escape(g.award || "")}</strong></div>`
+    : "";
+  const lastRound = mode !== "punch";
+  const result = `${outcome}<p class="note">${escape(g.note || "")}</p>${content}`;
+  const table = scores
+    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me)}</div>`
+    : "";
+  const button = !host || !report
+    ? ""
+    : end
+      ? '<button id="again">Play again</button>'
+      : '<button id="next">Next round</button>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
- <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? "" : '<span id="clock"></span>'}</div>
- ${end ? "<h2>" + heading + "</h2>" : ""}
- ${end ? "<h3>" + escape(g.prompt) + "</h3>" : "<h2>" + escape(g.prompt) + "</h2>"}
- ${g.outcome ? `<div class="award">
-   <b class="outcome">🏆 ${escape(g.outcome)}</b>
-   <strong>${escape(g.award || "")}</strong>
- </div>` : ""}
- <p>${escape(g.note || "")}</p>
- ${host && report && !end ? '<button id="next">Next round</button>' : ""}
- ${host && end ? '<button id="again">Play again</button>' : ""}
- ${content}
+ <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : '<span id="clock"></span>'}</div>
+ <h2>${end ? heading : escape(g.prompt)}</h2>
+ ${scores && !host ? place(players, g.me, end) : ""}
+ <div class="${table && (g.rows || outcome) ? "split" : ""}">
+  ${end ? table : ""}
+  <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
+  ${end ? "" : table}
+ </div>
  ${!host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
- ${scores ? `<h3>${end ? "Final scores" : heading}</h3>${rows(ranked.map((p) => [p.name, p.score]))}` : ""}
+ ${!host && report ? "<p>Waiting for the host…</p>" : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   const form = room.querySelector("form");

@@ -24,6 +24,11 @@ export function roundView(s, players, me) {
   // Round-by-round score changes would expose individual votes.
   if (mode === "likely" && !(phase === "report" && round === rounds))
     players = players.map((p) => ({ ...p, score: 0 }));
+  // The TV shows who has answered. Punchline and Bluff Bowl votes stay
+  // anonymous, since a locked seat there would give away an author.
+  const open = phase === "write" || (mode === "likely" && phase === "vote");
+  if (me === -1 && open)
+    details.done = players.map((_, i) => modes[mode].engine.view(s, i).locked);
   return {
     ...details,
     mode,
