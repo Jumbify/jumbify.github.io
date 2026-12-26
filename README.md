@@ -52,7 +52,9 @@ Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
 A player who closed their tab reclaims the seat, even mid-game, by joining
 with the same nickname. Seats that are still connected can't be taken.
-Each host lobby starts a 32-bar instrumental loop. Music continues
+
+Each host lobby starts a 64-bar instrumental loop with a contrasting second
+section. The full track runs for 2:00 to 2:22 before repeating. Music continues
 across rounds, pauses in hidden tabs and resumes on return. If the browser
 blocks autoplay, click or press a key. The Music toggle remembers the
 host's choice across games. Short Fuse shares the Knockout music. Those two games have separate effects controls. Pinpoint uses the Mind Meld track and Double Agent uses the Signal Lost track.
