@@ -877,10 +877,15 @@ function tools() {
     if (points.length === 2) setTimeout(flush, 35);
     if (points.length >= 100) flush();
   }
+  // Keep long presses and drags on the drawing surface in the game.
+  for (const type of ["selectstart", "dragstart", "contextmenu"])
+    canvas.addEventListener(type, (e) => e.preventDefault());
   canvas.onpointerdown = (e) => {
-    if (pointer != null) return;
+    e.preventDefault();
+    if (e.button !== 0 || pointer != null) return;
+    window.getSelection()?.removeAllRanges();
+    canvas.setPointerCapture(e.pointerId);
     pointer = e.pointerId;
-    canvas.setPointerCapture(pointer);
     last = null;
     begin = true;
     move(e);

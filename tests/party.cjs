@@ -173,9 +173,22 @@ const { chromium } = require("playwright"),
         [1280, 720],
         [1920, 1080],
       ]);
+      await artist.locator("#board").evaluate((board) => {
+        if (getComputedStyle(board).userSelect !== "none")
+          throw new Error("Drawing surface allows selection");
+        for (const type of ["selectstart", "dragstart", "contextmenu"]) {
+          if (board.dispatchEvent(new Event(type, { cancelable: true })))
+            throw new Error(type + " was not blocked");
+        }
+        const range = document.createRange();
+        range.selectNode(board);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      });
       const { x, y } = await artist.locator("#board").boundingBox();
       await artist.mouse.move(x + 20, y + 20);
       await artist.mouse.down();
+      assert(await artist.evaluate(() => getSelection().isCollapsed));
       await artist.mouse.move(x + 180, y + 180, { steps: 18 });
       await artist.mouse.up();
       const ink = () =>
