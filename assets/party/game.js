@@ -1,3 +1,4 @@
+import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
 import { music } from "./music.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
@@ -622,6 +623,7 @@ function render() {
           " ↻</button>";
         $("rotation").onclick = () => send({ type: "rotation" });
       } else if (game.mode === "likely") choosePack(game, send);
+      else if (game.mode === "pinpoint") pinSettings(game, send);
       else if (!game.fuse && !game.arcade && !game.signal && !game.mode)
         settings(active);
       QrCreator.render(

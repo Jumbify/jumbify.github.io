@@ -243,7 +243,7 @@ test("Pinpoint skips missing clues and scores locked guesses at timeout", () => 
   s.pin.target = 0;
   assert(play(2, 0));
   timeout(s);
-  assert.deepEqual(s.players.map(p => p.score), [0, 2, 3]);
+  assert.deepEqual(s.players.map(p => p.score), [0, 3, 3]);
 });
 
 test("Double Agent limits word access and Handler actions, then seals votes", () => {
@@ -304,4 +304,42 @@ test("Double Agent caps answers, awards an escaped tie and skips a missing Handl
   assert.equal(s.phase, "report");
   assert(s.agent.skipped);
   assert.equal(s.players[spy].score, 3);
+});
+
+test("Pinpoint packs support two full rotations without duplicate scales", () => {
+  const { s, send, view } = setup("pinpoint", 12);
+  assert.equal(view().pack, "Classic");
+  assert(!send(0, "settings", { pack: "Friends", cycles: 2 }));
+  assert(!send(-1, "settings", { pack: "Friends", cycles: 3 }));
+  assert(!send(-1, "settings", { pack: "constructor", cycles: 2 }));
+  for (const pack of view().packs) {
+    assert(send(-1, "settings", { pack, cycles: 2 }));
+    for (let match = 0; match < 2; match++) {
+      const seen = new Set();
+      assert(send(-1, "start"));
+      assert.equal(s.rounds, 24);
+      assert(!send(-1, "settings", { pack, cycles: 1 }));
+      for (let n = 0; n < 24; n++) {
+        if (n) assert(send(-1, "next"));
+        assert.equal(view().guide, n % 12);
+        seen.add(view().ends.join("|"));
+        timeout(s);
+      }
+      assert.equal(seen.size, 24);
+      assert(send(-1, "reset"));
+    }
+  }
+});
+
+test("Pinpoint averages connected misses and locked guesses even after disconnect", () => {
+  const { s, send, play } = setup("pinpoint", 5);
+  send(-1, "start");
+  play(0, "ready");
+  s.pin.target = 50;
+  play(1, 50);
+  s.players[1].away = true;
+  play(2, 50);
+  s.players[3].checkAt = Date.now() + 1000;
+  timeout(s);
+  assert.equal(s.players[0].score, 2);
 });

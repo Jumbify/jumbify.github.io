@@ -25,6 +25,11 @@ export function roundView(s, players, me) {
             custom: s.custom,
           }
         : {};
+  if (mode === "pinpoint" && phase === "lobby" && me === -1) {
+    details.packs = Object.keys(pinpoint.packs);
+    details.pack = s.pinPack ?? "Classic";
+    details.cycles = s.cycles ?? 1;
+  }
   // Round-by-round score changes would expose individual votes.
   if (mode === "likely" && !(phase === "report" && round === rounds))
     players = players.map((p) => ({ ...p, score: 0 }));
@@ -59,6 +64,8 @@ export function act(s, me, m, connected) {
   if (s.turn !== m.turn) return false;
   const { engine, rounds } = modes[s.mode];
   if (me === -1) {
+    if (m.type === "settings" && s.mode === "pinpoint" && s.phase === "lobby")
+      return pinpoint.settings(s, m);
     if (m.type === "settings" && s.mode === "likely" && s.phase === "lobby") {
       if (m.pack === "Custom") {
         if (

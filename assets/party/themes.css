@@ -368,25 +368,88 @@ body[data-mode="pinpoint"] {
 }
 .poles span:last-child { text-align: right; }
 .pin-scale button { margin-top: 1.5em; }
+.pin-options {
+  display: flex;
+  flex-wrap: wrap;
+}
+.pin-options button { flex: 1 0 auto; }
+.pin-board { margin: .4em 0; }
+.pin-board .poles { margin-bottom: .45em; }
+.pin-lane {
+  display: grid;
+  grid-template-columns: 28% 1fr 3em;
+  align-items: center;
+  gap: .75em;
+  min-height: 1.65em;
+  text-align: right;
+}
+.pin-lane b { text-align: left; overflow-wrap: anywhere; }
+.pin-lane > :is(b,span) { color: var(--seat); }
+.pin-track {
+  position: relative;
+  background: #18263e12;
+  height: 1.35em;
+  border-radius: .25em;
+}
+.pin-zones {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right,
+    transparent calc(var(--pos) - 20%),
+    #ffdb98 calc(var(--pos) - 20%) calc(var(--pos) - 10%),
+    #97dfef calc(var(--pos) - 10%) calc(var(--pos) - 5%),
+    #75e7b5 calc(var(--pos) - 5%) calc(var(--pos) + 5%),
+    #97dfef calc(var(--pos) + 5%) calc(var(--pos) + 10%),
+    #ffdb98 calc(var(--pos) + 10%) calc(var(--pos) + 20%),
+    transparent calc(var(--pos) + 20%));
+}
+.pin-zones::after {
+  content: "";
+  position: absolute;
+  inset: -.15em auto -.15em var(--pos);
+  width: 3px;
+  background: #14243d;
+  transform: translateX(-50%);
+}
 .pin-mark {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: .75em;
-  height: .75em;
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
-  background: white;
-  border: 2px solid #14243d;
+  background: var(--seat);
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px var(--seat);
 }
+.pin-board output { display: block; margin: .35em 0; }
+.pin-key { display: flex; justify-content: center; gap: .5em; font-size: .85em; }
+.pin-key span { background: #75e7b5; border-radius: .5em; padding: .25em .5em; }
+.pin-key span:nth-child(2) { background: #97dfef; }
+.pin-key span:last-child { background: #ffdb98; }
+.pin-gain { font-style: normal; font-weight: 800; margin-left: auto; }
+.standings .pin-gain + b { margin-left: 0; min-width: 2em; text-align: right; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-phase="report"] .pin-scale :is(i, output) {
-    animation: pinpoint-reveal .38s .45s backwards;
+  .pin-stage .pin-lane {
+    animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
   }
-  @keyframes pinpoint-reveal {
-    from { opacity: 0; translate: 0 -1em; }
+  .pin-stage :is(.pin-zones, output, .pin-key) {
+    animation: pin-light .35s calc(var(--target) - var(--elapsed)) backwards;
+  }
+  .pin-stage :is(.side, .pin-winner, .place, #next, #again) {
+    animation: pin-light .35s calc(var(--scores) - var(--elapsed)) backwards;
+  }
+  .pin-stage .pin-gain {
+    animation: pin-arrive .55s calc(var(--scores) - var(--elapsed)) backwards;
+  }
+  @keyframes pin-light {
+    from { visibility: hidden; opacity: 0; }
+    to { visibility: visible; opacity: 1; }
+  }
+  @keyframes pin-arrive {
+    from { opacity: 0; transform: translateX(-1.5em); }
   }
 }
-
 [data-game="agent"] {
   --paper: #16231f;
   --text: #fff1ce;
@@ -449,3 +512,12 @@ body[data-mode="agent"] {
 }
 body[data-mode="agent"] #room [data-reply="Yes"] { background: #7be3be; }
 body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
+@media (min-width: 851px) {
+  .shared[data-mode="pinpoint"] .split {
+    grid-template-columns: minmax(0, 1fr) 20em;
+  }
+  .shared[data-mode="pinpoint"] .standings div {
+    gap: .3em;
+    padding: .15em .4em;
+  }
+}
