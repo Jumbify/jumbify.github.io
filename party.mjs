@@ -1,4 +1,4 @@
-import { enabled, account, browser, accessRequest, webhook } from "./premium.mjs";
+import { enabled, account, browser, networkKey, networkStatus, accessRequest, webhook } from "./premium.mjs";
 export { Access } from "./premium.mjs";
 import { gameId, tutorialMs } from "./assets/party/tutorial.js";
 import { duration, setPace, hurry, syncWait, paceView } from "./pace.mjs";
@@ -91,12 +91,14 @@ export class Room extends DurableObject {
       const buyer = enabled(this.env) ? await browser(req) : null;
       if (enabled(this.env) && !buyer) return new Response(null, { status: 428 });
       const access = buyer ? await account(this.env, buyer).status() : null;
+      const quota = buyer && !access.premium ? networkKey(req, this.env) : null;
+      const network = quota ? await networkStatus(this.env, quota) : null;
       const host = crypto.randomUUID();
       const params = new URL(req.url).searchParams;
       const game = params.get("game");
       this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl);
       if (buyer) Object.assign(this.s, {
-        buyer, matchId: crypto.randomUUID(), remaining: access.remaining, premium: access.premium,
+        buyer, quota, network, matchId: crypto.randomUUID(), remaining: access.remaining, premium: access.premium,
       });
       await this.save();
       return Response.json({ code: this.ctx.id.name, token: host });
@@ -148,7 +150,7 @@ export class Room extends DurableObject {
         ? { phonesOnly: true, owner: token === s.host, host: false }
         : { host: token === s.host };
       if (s.buyer && enabled(this.env) && s.phase === "lobby")
-        role.access = { premium: !!s.premium, remaining: s.remaining };
+        role.access = { premium: !!s.premium, remaining: s.remaining, network: s.premium ? null : s.network };
       if (s.party) {
         w.send(JSON.stringify({
           party: true, phase: "lobby", players, me, ...role, max: partyMax,
@@ -442,6 +444,7 @@ export class Room extends DurableObject {
       // timers, drawing data and scores together.
       const next = newLobby(m.game, s.host, s.phonesOnly, s.expires);
       if (s.buyer) Object.assign(next, {
+        quota: s.quota, network: s.network,
         buyer: s.buyer, matchId: s.matchId, remaining: s.remaining, premium: s.premium,
       });
       next.players = players.map(({ token, name, seen = [], checkAt }) => ({
@@ -644,15 +647,18 @@ export class Room extends DurableObject {
     }
     if (before) {
       try {
-        const remaining = await account(this.env, s.buyer).use(s.matchId);
-        if (remaining === null) {
-          this.s = { ...before, remaining: 0 };
+        const debit = await account(this.env, s.buyer).use(s.matchId, s.quota);
+        if (debit?.unavailable) throw Error("Missing network identity");
+        if (!debit || debit.network?.blocked) {
+          this.s = { ...before, remaining: debit?.remaining ?? 0, network: debit?.network };
           await this.save();
           this.broadcast();
+          if (debit?.network?.blocked) w.send(JSON.stringify({ networkLimit: true }));
           return;
         }
         s.matchId = crypto.randomUUID();
-        s.remaining = remaining;
+        s.remaining = debit.remaining;
+        s.network = debit.network;
       } catch {
         this.s = before;
         w.send(JSON.stringify({ accessError: true }));

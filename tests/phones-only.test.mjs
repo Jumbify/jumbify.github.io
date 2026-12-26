@@ -28,7 +28,8 @@ async function setup(game, phonesOnly = true, env) {
   await Promise.resolve();
   const response = await room.fetch(new Request(
     "https://example.org/party/create?game=" + game + (phonesOnly ? "&phonesOnly=1" : ""),
-    { method: "POST", headers: {cookie: "__Host-party=" + crypto.randomUUID()} },
+    { method: "POST", headers: {cookie: "__Host-party=" + crypto.randomUUID(),
+      ...(env?.ip ? { "CF-Connecting-IP": env.ip } : {})} },
   ));
   const { token } = await response.json();
   async function join(name, key = crypto.randomUUID(), tags = []) {
@@ -280,3 +281,39 @@ for (const game of games) {
     assert.equal(debits, 1);
   });
 }
+
+test("network denial keeps the lobby open and a paying guest bypasses it", async () => {
+  const network = { left: 0, retryAt: Date.now() + 60000, blocked: true };
+  let debits = 0;
+  const env = {
+    ip: "192.0.2.7",
+    STRIPE_SECRET_KEY: "rk_test_fixture", STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+    PARTY_PRICE_ID: "price_fixture",
+    ACCESS: {
+      idFromName: name => "opaque-" + name,
+      getByName: () => ({
+        status: () => ({ remaining: 3, premium: false }),
+        windowStatus: () => ({ ...network, blocked: false }),
+        use(match, key) {
+          assert.equal(key, "opaque-network:" + env.ip);
+          debits++;
+          return { remaining: 3, network };
+        },
+      }),
+    },
+  };
+  const { owner, guest, join, room } = await setup("party", false, env);
+  await join("Lou");
+  await owner.act("selectGame", { game: "knockout" });
+  await owner.act("start", { quota: "different-network" });
+  assert.equal(room.s.phase, "lobby");
+  assert(owner.view.networkLimit);
+  assert.equal(guest.view.access.remaining, 3);
+  assert.equal(guest.view.access.network.retryAt, network.retryAt);
+  assert(!JSON.stringify(guest.view).includes(env.ip));
+  await join("Sam", crypto.randomUUID(), ["paid"]);
+  assert.equal(guest.view.access.network, null);
+  await owner.act("start");
+  assert.notEqual(room.s.phase, "lobby");
+  assert.equal(debits, 1);
+});

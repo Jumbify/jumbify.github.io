@@ -61,9 +61,14 @@ production Worker.
 A validated match start costs one play, even if abandoned. Extra rounds,
 reconnects, creating a lobby and guest seats cost nothing. A host browser
 gets three starts across all games with no scheduled reset. A verified
-owner joining or hosting unlocks the room through its expiry. The trial
-is tied to an HttpOnly browser cookie, so clearing cookies, switching hosts
-or using another browser can start a new trial. No fingerprinting or login.
+owner joining or hosting unlocks the room through its expiry. The browser limit uses an HttpOnly
+cookie. In addition, a network may start six free matches in a rolling 24 hours,
+even across browsers and rooms. Each start expires independently. The room
+uses its creator’s Cloudflare-provided IPv4 address or IPv6 /64 at creation,
+stored as an opaque key. A missing network identity prevents a free start.
+Guests and premium rooms never consume the quota. Different households sharing
+a public address can share the limit. Changing both browser and network can
+still start a fresh trial. No fingerprinting or login.
 Trial and payment records use a separate Access Durable Object namespace.
 
 With local test settings and Playwright available, run

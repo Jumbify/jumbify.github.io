@@ -1,7 +1,26 @@
 const $ = (id) => document.getElementById(id);
 const dialog = $("passDialog");
 const query = new URLSearchParams(location.search);
-let personal, current;
+let personal, current, retryTimer;
+
+function networkMessage(access) {
+  const at = access?.network?.retryAt;
+  if (!access?.remaining || access.premium || !at || at <= Date.now())
+    return "";
+  const time = new Date(Math.ceil(at / 60000) * 60000).toLocaleString(
+    undefined,
+    {
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+  );
+  return (
+    "This network has used its six free games. Try again " +
+    time +
+    " or unlock the room."
+  );
+}
 
 async function request(action, body = "") {
   const url = new URL("/party/access", location.origin);
@@ -14,11 +33,19 @@ async function request(action, body = "") {
 }
 
 export function showAccess(game) {
+  clearTimeout(retryTimer);
   current = game;
   if (game && game.phase !== "lobby") dialog.close();
   const access = game ? game.access : personal;
   $("partyPass").hidden = !access || access.disabled;
   if (!access || access.disabled) return;
+  const message = networkMessage(access);
+  if (message) {
+    retryTimer = setTimeout(
+      () => showAccess(current),
+      access.network.retryAt - Date.now() + 50,
+    );
+  }
   const n = access.remaining;
   $("playCount").textContent = access.premium
     ? game
@@ -33,6 +60,10 @@ export function showAccess(game) {
         " free " +
         (n === 1 ? "game" : "games") +
         " left across all titles";
+  if (message) $("playCount").textContent = message;
+  else if (!access.premium && access.network?.left && access.network.left < n)
+    $("playCount").textContent +=
+      " · " + access.network.left + " left on this network";
   $("openPass").hidden = access.premium && !personal?.premium;
   $("openPass").textContent = personal?.premium
     ? "My purchase"
@@ -46,7 +77,8 @@ export function openPass(message = "") {
   $("passTitle").textContent = personal?.premium
     ? "Party Games unlocked"
     : "Keep the party going";
-  $("passMessage").textContent = message;
+  $("passMessage").textContent =
+    message || networkMessage(current?.access ?? personal);
   if (!dialog.open) dialog.showModal();
 }
 $("openPass").onclick = () => openPass();

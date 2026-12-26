@@ -13,7 +13,9 @@ const hook = registerHooks({
       : next(id, context);
   },
 });
-const { Access, browser, account, paid } = await import("../premium.mjs");
+const { Access, browser, account, paid, networkKey } = await import(
+  "../premium.mjs"
+);
 const { default: worker } = await import("../party.mjs");
 hook.deregister();
 
@@ -24,15 +26,21 @@ function fixture() {
     STRIPE_WEBHOOK_SECRET: "whsec_fixture",
     PARTY_PRICE_ID: "price_fixture",
     ACCESS: {
+      idFromName: (name) => name,
       getByName(name) {
         if (!objects.has(name)) {
           const db = new Map();
+          let pending = Promise.resolve();
           objects.set(
             name,
             new Access(
               {
-                blockConcurrencyWhile: (f) => f(),
+                blockConcurrencyWhile: (f) => {
+                  pending = pending.then(f);
+                  return pending;
+                },
                 storage: {
+                  setAlarm: (at) => db.set("alarm", at),
                   get: (k) => db.get(k),
                   delete: (k) => db.delete(k),
                   put: (k, v) =>
@@ -67,11 +75,11 @@ test("trial belongs to the host browser across rooms and retries", async () => {
   const cookie = response.headers.get("set-cookie");
   assert.match(cookie, /HttpOnly/);
   const user = account(env, await browser(post("access", { cookie })));
-  assert.equal(await user.use("a"), 2);
-  assert.equal(await user.use("a"), 2);
-  assert.equal(await user.use("b"), 1);
-  assert.equal(await user.use("c"), 0);
-  assert.equal(await user.use("d"), null);
+  assert.equal((await user.use("a", "wifi")).remaining, 2);
+  assert.equal((await user.use("a", "wifi")).remaining, 2);
+  assert.equal((await user.use("b", "wifi")).remaining, 1);
+  assert.equal((await user.use("c", "wifi")).remaining, 0);
+  assert.equal(await user.use("d", "wifi"), null);
   assert.equal((await account(env, "guest").status()).remaining, 3);
   assert.equal(
     (
@@ -172,4 +180,75 @@ test("Checkout creates the configured offer and signed fulfillment restores and 
   assert.equal((await guest.status()).premium, false);
   assert.equal((await user.status()).premium, false);
   assert.equal(await guest.restore(code), false);
+});
+
+test("only the edge IP sets the quota, grouping IPv6 privacy addresses by /64", () => {
+  const env = fixture();
+  const key = (ip) =>
+    networkKey(
+      post("create", {
+        "CF-Connecting-IP": ip,
+        "X-Forwarded-For": "192.0.2.123",
+      }),
+      env,
+    );
+  assert.equal(
+    networkKey(post("create", { "X-Forwarded-For": "192.0.2.123" }), env),
+    null,
+  );
+  assert.equal(key("2001:db8::f"), key("2001:0db8:0:0:abcd:1:2:3"));
+  assert.notEqual(key("2001:db8::f"), key("2001:db8:0:1::f"));
+  assert.notEqual(key("192.0.2.1"), key("192.0.2.2"));
+});
+
+test("the sixth simultaneous start wins and denied browsers retain their plays", async () => {
+  const env = fixture();
+  const hosts = Array.from({ length: 9 }, (_, i) => account(env, String(i)));
+  const starts = await Promise.all(
+    hosts.map((host, i) => host.use("match" + i, "wifi")),
+  );
+  const denied = starts.filter((result) => result.network.blocked);
+  assert.equal(denied.length, 3);
+  assert(denied.every((result) => result.remaining === 3));
+  const last = hosts[starts.findIndex((result) => result.network.blocked)];
+  assert.equal((await last.status()).remaining, 3);
+  assert.equal((await last.use("retry", "other")).remaining, 2);
+  assert.deepEqual(await last.use("missing", null), { unavailable: true });
+  assert.equal((await last.status()).remaining, 2);
+});
+
+test("one start rolls off at exactly 24 hours without resetting browser limits", async (t) => {
+  const env = fixture();
+  const day = 86400000;
+  const start = Date.now();
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  const first = account(env, "a"),
+    second = account(env, "b"),
+    third = account(env, "c");
+  for (const host of [first, second]) {
+    for (let i = 0; i < 3; i++) {
+      await host.use(String(now), "wifi");
+      now += 60000;
+    }
+  }
+  const ledger = env.ACCESS.getByName("quota:wifi");
+  assert.equal((await ledger.windowStatus(String(start))).blocked, false);
+  now = start + day - 1;
+  const result = await third.use("seven", "wifi");
+  assert.equal(result.network.retryAt, start + day);
+  assert.equal(result.remaining, 3);
+  now++;
+  assert.equal(await first.use("four", "wifi"), null);
+  assert.equal((await third.use("seven", "wifi")).remaining, 2);
+  assert.equal(
+    (await third.use("eight", "wifi")).network.retryAt,
+    start + day + 60000,
+  );
+  await ledger.alarm();
+  assert.equal((await ledger.windowStatus()).left, 0);
+  now += day;
+  await ledger.alarm();
+  assert.equal((await ledger.windowStatus()).left, 6);
+  assert.equal((await third.status()).remaining, 2);
 });
