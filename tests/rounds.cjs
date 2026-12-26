@@ -16,6 +16,7 @@ const assert = require("node:assert/strict");
     const phones = await Promise.all([320, 360, 390].map(page));
     const url = process.argv[2] + "/partygames";
     for (const [mode, rounds] of Object.entries({
+      pinpoint: 3,
       likely: 2,
       meld: 6,
       bluff: 5,
@@ -55,6 +56,25 @@ const assert = require("node:assert/strict");
       }
 
       for (let round = 1; round <= rounds; round++) {
+        if (mode === "pinpoint") {
+          const guide = phones[round - 1];
+          await tv.waitForSelector('[data-phase="write"]');
+          await guide.waitForSelector("#clueReady");
+          const target = await guide.innerText(".pin-scale output b");
+          assert.equal(await tv.locator(".pin-scale output").count(), 0);
+          await guide.click("#clueReady");
+          const [a, b] = phones.filter(p => p !== guide);
+          await b.fill("#dial", "81");
+          await a.fill("#dial", "0");
+          await a.click("#lockPin");
+          await b.waitForSelector(".progress:text('1 / 2')");
+          assert.equal(await b.inputValue("#dial"), "81");
+          await b.click("#lockPin");
+          await tv.waitForSelector('[data-phase="report"]');
+          assert.equal(await tv.innerText(".pin-scale output b"), target);
+          if (round < rounds) await tv.click("#next");
+          continue;
+        }
         if (mode !== "likely") {
           for (const [i, p] of phones.entries()) {
             await p.waitForSelector(".round input");

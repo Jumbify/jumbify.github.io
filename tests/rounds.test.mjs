@@ -200,3 +200,48 @@ test("Mind Meld deals 72 unique prompts over twelve matches", () => {
     assert(send(-1, "reset"));
   }
 });
+
+test("Pinpoint keeps targets and guesses private and rotates the guide", () => {
+  const { s, send, play, view } = setup("pinpoint", 5);
+  assert(send(-1, "start"));
+  assert.equal(s.rounds, 5);
+  s.pin.target = 50;
+  assert.equal(view(0).target, 50);
+  assert.equal(view().target, undefined);
+  assert.equal(view(1).target, undefined);
+  assert(!play(1, "ready"));
+  assert(play(0, "ready"));
+  assert(!play(0, 50));
+  for (const invalid of [-1, 101, 1.2, null, "50"]) assert(!play(1, invalid));
+  assert(play(1, 45));
+  assert(!play(1, 50));
+  assert.equal(view(1).guess, 45);
+  for (const i of [-1, 2]) {
+    assert.equal(view(i).guess, undefined);
+    assert.equal(view(i).target, undefined);
+  }
+  assert(play(2, 60));
+  assert(play(3, 30));
+  assert(play(4, 71));
+  assert.equal(view().target, 50);
+  assert.deepEqual(s.players.map(p => p.score), [2, 3, 2, 1, 0]);
+  assert(send(-1, "next"));
+  assert.equal(view().guide, 1);
+  assert.equal(view(0).target, undefined);
+  assert.notDeepEqual(s.used[0], s.used[1]);
+});
+
+test("Pinpoint skips missing clues and scores locked guesses at timeout", () => {
+  const { s, send, play, view } = setup("pinpoint");
+  send(-1, "start");
+  s.players[0].away = true;
+  skipAbsent(s);
+  assert.equal(s.phase, "report");
+  assert.deepEqual(view().rows, []);
+  send(-1, "next");
+  assert(play(1, "ready"));
+  s.pin.target = 0;
+  assert(play(2, 0));
+  timeout(s);
+  assert.deepEqual(s.players.map(p => p.score), [0, 2, 3]);
+});
