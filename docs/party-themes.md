@@ -14,7 +14,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a
 | Most Likely | A silly awards night | Bubblegum `#ffacd4` / berry `#2a0f21`, candy stripes | Lobster | Ribbons, scallops | Award sash | Sash unrolls across the name |
 | Punchline | A comedy club | Velvet `#f3a596` / `#3a0617`, curtain folds | Bangers in marquee caps | Bulb borders | Curtain and microphone | Curtain parts, spotlight lands |
 | Double Agent | An interrogation, typed into a spy’s case file | Manila `#e6cf9c` / olive black `#1d1f14`, folder flap. Black bars close in from the sides for the last 30 seconds | Typewriter (`ui-monospace`, Courier) | Paper, clips, black bars | Case file | Stamp thumps down, black tape peels back |
-| Pinpoint | A dartboard | Teal `#5ed8c0` / petrol `#08312f`, target | Italic 1000 `system-ui` | Circles only | Bullseye and darts | Darts land, a needle sweeps, rings ripple out |
+| Pinpoint | A target dial | Teal `#5ed8c0` / petrol `#08312f`, target | Italic 1000 `system-ui` | Circles only | Bullseye and scale | Guesses mark the scale, a needle sweeps, rings ripple out |
 | Mind Meld | Two minds becoming one | Violet `#c4b2ff` / purple `#2a1057`, mint and pink glow | Georgia italic | Soft blobs that overlap | Two heads | Two shapes drift together and merge |
 | Bluff Bowl | Trivia as a big match | Turf `#9bd67a` / `#16350f`, yard lines | Georgia caps | Double rules, pennants | Trophy in sunglasses | Scoreboard tiles flip |
 | Short Fuse | A bomb in your hands | Orange `#ff9a3d` / burnt `#2b1206`, heat from below | Bangers, stenciled | Scorch marks, hazard tape | The bomb | Spark runs along a fuse, then a burst |
@@ -29,7 +29,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a
 | Most Likely | Done: a sash unrolls over the pick, then the award title | Done: the sash goes on the winner’s name with a crown |
 | Punchline | Done: lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Done: curtain call, the curtain parts on the name |
 | Double Agent | Done: tape peels off the word’s first letter, then off the word. A black bar slides off the Agent’s name and photo, CAUGHT or ESCAPED is stamped, and cell bars drop or the Agent slips out of the photo | Done: the file closes and the winner’s name is stamped on the cover |
-| Pinpoint | Done: numbered darts thud into a giant dial one at a time, a needle sweeps up, back and onto the answer, and the scoring wedge fans open. A bullseye lights the rings across the whole screen | Done: the board turns into a lit target and the winner’s dart flies into the bull. Tied winners share it |
+| Pinpoint | Done: each guess is marked exactly on a giant dial, one at a time, with its number on the rim, a needle sweeps up, back and onto the answer, and the scoring wedge fans open. A bullseye lights the rings across the whole screen | Done: the board turns into a lit target and the winner’s color and score fill the middle. Tied winners share it |
 | Mind Meld | Done: matching answers drift together and fuse. A full meld merges the backdrop too | Done: the two heads merge around the name |
 | Bluff Bowl | Done: bluffs flip over one by one, the truth last | Done: the trophy drops in and its sunglasses slide on |
 | Short Fuse | Done: the burst, a scorch mark, a heart going out, then the seats trade places | Done: the last fuse fizzles out beside the survivor and the page turns gold |
@@ -38,7 +38,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a
 
 Compared in pairs after redrawing all ten in both appearances. No two share a dominant color, motif or signature motion. These rules keep it that way:
 
-- **Rings belong to Pinpoint.** Its rounds have no card: the dial’s rings carry on across the page. Signal Lost’s cover has a radar, but its screens use scanlines and a waveform.
+- **Rings belong to Pinpoint.** No darts: what each player chose must be readable at a glance. Its rounds have no card: the dial’s rings carry on across the page. Signal Lost’s cover has a radar, but its screens use scanlines and a waveform.
 - **Rays belong to Doodle Dash**, slanted stripes to Most Likely. Knockout uses a single slant and Short Fuse uses heat, not the rays on their covers.
 - **Purple belongs to Mind Meld.** Doodle Dash’s dark page is ink navy. Knockout keeps an indigo arena floor and headings, on a lime or black page.
 - **Stamps:** Doodle Dash stamps points in ink. Double Agent’s are bordered rubber stamps, for the Handler’s answers and the verdict.

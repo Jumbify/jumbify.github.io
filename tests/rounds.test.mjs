@@ -383,7 +383,7 @@ test("Pinpoint advances timed results once and holds the final standings", (t) =
   play(0, "ready");
   play(1, s.pin.target);
   play(2, s.pin.target);
-  // Two darts, the needle, then five and a half seconds with the standings.
+  // Two guesses, the needle, then five and a half seconds with the standings.
   assert.deepEqual(view().beats, { step: 450, land: 3500, scores: 4200 });
   assert.equal(view().remaining, 9700);
   assert.notEqual(s.until, null);
@@ -455,22 +455,25 @@ test("Pinpoint phones lead with that player's own result", async () => {
   assert.equal(pinReveal(view(), String, []).dial.split("pin-best").length, 2);
 });
 
-test("Pinpoint lists darts by seat and keeps a crowd apart", async () => {
+test("Pinpoint marks every guess exactly and shares a label between equal ones", async () => {
   const { pinReveal, spread } = await import("../assets/party/pinpoint.js");
   const { s, send, play, view } = setup("pinpoint", 4);
   send(-1, "start");
   s.pin.target = 42;
   play(0, "ready");
   play(1, 90);
-  play(2, 42);
-  play(3, 10);
+  play(2, 50);
+  play(3, 50);
   const { dial } = pinReveal(view(), String, []);
-  assert.deepEqual([...dial.matchAll(/font-size:[^>]+>(\d+)</g)].map((m) => m[1]), ["90", "42", "10"]);
+  assert.deepEqual([...dial.matchAll(/font-size:[^>]+>(\d+)</g)].map((m) => m[1]), ["50", "90"]);
+  assert.equal(dial.split("pin-slice").length, 4);
+  // 50 is straight up, whatever else is on the dial.
+  assert.match(dial, /M0,-75L0,-84L/);
   for (const angles of [Array(11).fill(135), Array(11).fill(-135), [-10, -9, 0, 1, 1, 60, 61, 130, 134, 135]]) {
-    const heads = spread(angles, 17.5);
-    assert(heads.every((a, i) => a >= -150.01 && a <= 150.01 && (!i || a - heads[i - 1] >= 17.49)));
+    const heads = spread(angles, 9.3);
+    assert(heads.every((a, i) => a >= -150.01 && a <= 150.01 && (!i || a - heads[i - 1] >= 9.29)));
   }
-  assert.deepEqual(spread([-90, 0, 90], 17.5), [-90, 0, 90]);
+  assert.deepEqual(spread([-90, 0, 90], 9.3), [-90, 0, 90]);
 });
 
 test("Pinpoint leaves reading time for every room size and pace", (t) => {

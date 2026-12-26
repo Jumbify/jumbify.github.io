@@ -134,7 +134,7 @@ const base = process.argv[2] + "/partygames";
     await tv.reload();
     await tv.waitForSelector(".pin-stage");
     const secrets = [".pin-zones", ".pin-needle", ".pin-best", "output.pin-hub", ".pin-highlight", ".side"];
-    // From the first dart until the needle stops, on the TV and on phones.
+    // From the first guess until the needle stops, on the TV and on phones.
     for (const screen of [tv, ...phones]) {
       const early = await screen.evaluate((secrets) => {
         const stage = document.querySelector(".pin-stage");
