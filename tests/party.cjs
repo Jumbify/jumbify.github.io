@@ -47,6 +47,15 @@ const { chromium } = require("playwright"),
       ),
     );
     const [tv, a, b] = pages;
+    await b.emulateMedia({ reducedMotion: "reduce" });
+    await tv.emulateMedia({ reducedMotion: "no-preference" });
+    const animation = (page, selector, pseudo) =>
+      page
+        .locator(selector)
+        .evaluate(
+          (el, part) => getComputedStyle(el, part).animationName,
+          pseudo,
+        );
     for (const p of pages) {
       p.setDefaultTimeout(13000);
       p.on("pageerror", (err) => console.error(err));
@@ -145,6 +154,8 @@ const { chromium } = require("playwright"),
       assert.equal(word, chosen);
       console.log("word", word);
       await guesser.waitForSelector("#guess");
+      assert.equal(await animation(tv, ".dd-timer", "::after"), "dd-drain");
+      assert.equal(await animation(b, ".dd-timer", "::after"), "none");
       for (const p of [guesser, tv])
         assert(!(await p.innerText("#room h2")).includes(word));
       await fits(artist, "#heard", [
@@ -244,6 +255,11 @@ const { chromium } = require("playwright"),
         .filter({ hasText: /got it/ })
         .first()
         .waitFor({ state: "visible" });
+      assert.equal(
+        await animation(tv, ".dd-solved .play", "::before"),
+        "dd-star",
+      );
+      assert.equal(await animation(b, ".dd-solved .play", "::before"), "none");
       if (artist === b)
         assert.match(await tv.innerText("#hint"), /Fox \+225 .*\+25 comeback/);
       console.log("scored");

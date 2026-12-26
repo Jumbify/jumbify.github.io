@@ -117,6 +117,7 @@ function enter(id, token, name) {
       if (!data.phase) {
         game.guesses = data.guesses;
         feed();
+        enterCards("#feed > :first-child");
         return;
       }
       if (!game) {
@@ -255,7 +256,7 @@ function tick() {
     const value = left > 3 ? "Get ready!" : left > 0 ? String(left) : "Go!";
     if (count.textContent !== value) {
       count.textContent = value;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      if (!reducedMotion.matches)
         count.animate(
           [{ transform: "scale(1.3)" }, { transform: "scale(1)" }],
           300,
@@ -278,6 +279,47 @@ function feed() {
       )
       .join("");
 }
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function enterCards(selector, stagger = 0) {
+  if (reducedMotion.matches) return;
+  room.querySelectorAll(selector).forEach((card, i) => {
+    card.animate(
+      [
+        { opacity: 0, transform: "translateY(10px) scale(.94)" },
+        { opacity: 1, transform: "translateY(-2px) scale(1.01)", offset: 0.75 },
+        { transform: "none" },
+      ],
+      {
+        duration: 290,
+        delay: stagger * i,
+        fill: "backwards",
+        easing: "ease-out",
+      },
+    );
+  });
+}
+
+function animateReveal(players) {
+  if (reducedMotion.matches) return;
+  // Match the stable scoreboard order before and after this turn, including ties.
+  const before = (p) => p.score - (p.stats?.gain || 0);
+  const previous = [...players].sort((a, b) => before(b) - before(a));
+  const ranked = [...players].sort((a, b) => b.score - a.score);
+  const rows = [...$("scores").children];
+  const offsets = rows.map((row) => row.offsetTop);
+  rows.forEach((row, i) => {
+    const shift = offsets[previous.indexOf(ranked[i])] - offsets[i];
+    if (shift)
+      row.animate(
+        [
+          { transform: `translateY(${shift}px)`, opacity: 0.55 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 520, easing: "ease-in-out" },
+      );
+  });
+}
+
 function scores(players, ranked = false, changes = false) {
   const order = ranked
     ? [...players].sort((a, b) => b.score - a.score)
@@ -412,7 +454,8 @@ function render() {
     : "";
   const body = document.body;
   const scene = phase + game.round + turn;
-  if (body.dataset.scene !== scene) window.scrollTo(0, 0);
+  const changed = body.dataset.scene !== scene;
+  if (changed) window.scrollTo(0, 0);
   body.dataset.scene = scene;
   body.dataset.phase = phase;
   body.classList.toggle("shared", host);
@@ -704,6 +747,19 @@ function render() {
     const ctx = $("board").getContext("2d");
     ctx.clearRect(0, 0, 800, 600);
     lines.forEach((l) => paint(l));
+    if (drawing && !$("clock").classList.contains("dd-timer")) {
+      $("clock").classList.add("dd-timer");
+      $("clock").style.setProperty("--elapsed", game.remaining - 60000 + "ms");
+    }
+    room.classList.toggle("dd-solved", !!winner);
+    if (changed && winner) animateReveal(players);
+  }
+  if (changed) {
+    if (phase === "pick") enterCards("#options button", 65);
+    if (phase === "standings") enterCards(".dd-score", 45);
+    if (phase === "final") enterCards(".dd-prizes > div", 150);
+    if (phase === "reveal" || phase === "intro" || phase === "final")
+      enterCards("h2");
   }
   if (phase === "lobby" || phase === "final") key = null;
   if ($("feed")) $("feed").setAttribute("aria-live", "polite");
