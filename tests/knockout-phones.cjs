@@ -25,7 +25,7 @@ const assert = require("node:assert/strict");
     await guest.click("#join button");
     await owner.click("#start");
     await owner.click("#skipTutorial");
-    for (let round = 1; round <= 2; round++) {
+    for (let round = 1; round <= 4; round++) {
       for (const phone of phones) {
         await phone.waitForSelector(".ko-handheld canvas");
         const layout = await phone.evaluate(() =>
@@ -38,9 +38,11 @@ const assert = require("node:assert/strict");
         assert(layout.every(Boolean), JSON.stringify(layout));
       }
       // Each player takes a turn steering out of the ring.
-      const player = phones[round - 1];
+      // Give the creator the last three rounds to exercise the podium.
+      const seat = round === 1 ? 0 : 1;
+      const player = phones[seat];
       const box = await player.locator("#stick").boundingBox();
-      const angle = round * 0.61 + (round - 1) * Math.PI;
+      const angle = round * 0.61 + seat * Math.PI;
       await player.mouse.move(
         box.x + box.width * (0.5 + 0.4 * Math.cos(angle)),
         box.y + box.height * (0.5 + 0.4 * Math.sin(angle)),
@@ -54,6 +56,13 @@ const assert = require("node:assert/strict");
       }
       await player.mouse.up();
     }
+    await owner.waitForSelector(".ko-final #reset");
+    await guest.waitForSelector(".ko-final");
+    assert.equal(await guest.locator("#reset").count(), 0);
+    await owner.reload();
+    await owner.click(".ko-final #reset");
+    await owner.waitForSelector("#start:enabled");
+    await owner.click("#start");
     await owner.waitForSelector(".ko-handheld #reset");
     assert.equal(await guest.locator("#reset").count(), 0);
     owner.once("dialog", (dialog) => dialog.accept());

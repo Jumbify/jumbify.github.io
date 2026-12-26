@@ -319,7 +319,7 @@ export function renderFuse(room, g, send, escape) {
         : players[me].score
           ? "You have " + players[me].score + " of 3 lives"
           : "You’re out · Watch the finish!";
-  if (lit && !g.paused) panel.dataset.tempo = g.tempo;
+  if ((host || g.phonesOnly) && lit && !g.paused) panel.dataset.tempo = g.tempo;
   const icon = end ? bomb("sf-out-cold") : lit ? bomb() : scorch;
   // Most lives first. A blast starts from the order before it.
   const order = (lives) =>
