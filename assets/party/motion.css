@@ -1,0 +1,91 @@
+/* Shared motion. Games theme it by setting these on their body selector:
+     --enter     keyframes for a new screen          --enter-time
+     --join      keyframes for a player arriving
+     --lock      keyframes for a player locking in
+     --gain      keyframes for points earned
+     --beat      keyframes for each of the last ten seconds
+     --win       keyframes for the winner's name     --win-at
+   and by styling .backdrop (five empty <i>) and .wipe, both hidden here.
+   Delays add --since, the age of the screen, so redraws never replay.
+   Nothing may grow past its box, or the TV would pick smaller type. */
+.backdrop,
+.wipe {
+  display: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop {
+  z-index: -1;
+}
+.wipe {
+  z-index: 10;
+}
+.standings .gain {
+  margin: 0 0.6em 0 auto;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.standings .gain + b {
+  min-width: 2em;
+  margin-left: 0;
+  text-align: right;
+}
+.standings b {
+  font-variant-numeric: tabular-nums;
+}
+.standings .tally {
+  position: relative;
+}
+body:not(.doodle) #room > :is(.panel, .lobby, .joined) {
+  animation: var(--enter, kit-enter) var(--enter-time, 200ms) var(--since, -9s) ease-out backwards;
+}
+body:not(.doodle) .crew .person {
+  animation: var(--join, kit-pop) 350ms var(--since) ease-out backwards;
+}
+.roster .done {
+  animation: var(--lock, kit-pop) 350ms var(--since) ease-out backwards;
+}
+.standings .tally .gain {
+  animation: var(--gain, kit-pop) 340ms calc(80ms + var(--tally)) ease-out backwards;
+}
+#clock.urgent {
+  display: inline-block;
+  animation: var(--beat, kit-beat) 1s var(--tick, 0s) ease-out infinite;
+}
+.winner {
+  animation: var(--win, kit-win) 600ms calc(var(--win-at, 200ms) + var(--since)) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@media (min-width: 851px) {
+  .shared {
+    --enter-time: 320ms;
+  }
+}
+@keyframes kit-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes kit-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes kit-beat {
+  from {
+    transform: scale(0.86);
+  }
+  25% {
+    transform: none;
+  }
+}
+@keyframes kit-win {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+}

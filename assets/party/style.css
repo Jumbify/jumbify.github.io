@@ -210,11 +210,6 @@ strong {
   max-width: min(700px, 85vh);
   margin: auto;
 }
-#clock {
-  background: #ffda54;
-  padding: 4px 12px;
-  border-radius: 16px;
-}
 @media (max-width: 850px) {
   header {
     margin: 15px auto 20px;
@@ -301,8 +296,7 @@ strong {
   overflow-wrap: anywhere;
 }
 #clock.urgent {
-  background: #b21243;
-  color: white;
+  color: #b21243;
 }
 textarea {
   font: inherit;
@@ -315,14 +309,6 @@ textarea {
   align-self: start;
   position: sticky;
   top: 18px;
-}
-.lobby .person {
-  display: inline-block;
-  margin: 3px;
-  font-size: 16px;
-}
-.lobby .person b {
-  display: none;
 }
 h2,
 #options button {
@@ -339,6 +325,7 @@ h2,
 }
 #clock {
   flex: none;
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 #tools button:nth-child(-n + 6) {
@@ -436,6 +423,10 @@ body[data-phase] main {
 }
 .lobby h2 {
   margin-bottom: 8px;
+}
+body[data-phase="lobby"] #room h3 {
+  font-size: 1.2em;
+  margin: 0 0 8px;
 }
 .lobby p {
   font-size: 16px;
@@ -557,9 +548,6 @@ dialog {
   .lobby h2 {
     font-size: 24px;
   }
-  .lobby .person {
-    padding: 5px 8px;
-  }
   #start {
     padding: 8px;
   }
@@ -630,7 +618,7 @@ body.short #room h2.row {
   font-size: 18px;
   margin: 0 auto 6px;
 }
-body.short #clock {
+body.doodle.doodle.short #clock {
   padding: 3px 8px;
 }
 body.short #hint:not(:empty) {
@@ -814,7 +802,6 @@ body[data-phase]
     .lobby .panel:first-child,
     #start,
     #heard,
-    #clock:not(.urgent),
     #guess button
   ) {
   background: var(--dots), #ffdc49;
@@ -842,7 +829,7 @@ body[data-phase] #room h2.row {
   letter-spacing: -0.02em;
   line-height: 1.18;
 }
-body[data-phase] #room small {
+body.doodle[data-phase] #room small {
   display: inline-block;
   background: #18162a;
   color: #fff8dc;
@@ -850,15 +837,20 @@ body[data-phase] #room small {
   transform: skew(-6deg);
   line-height: 1.15;
 }
-body[data-phase] #clock {
+body.doodle[data-phase] #clock {
+  padding: 4px 12px;
+  background: #ffdc49;
   border: 2px solid var(--ink);
   border-radius: 5px;
-  transform: rotate(3deg);
   font:
     normal 1em/1 Bangers,
     Impact,
     sans-serif;
   letter-spacing: 0.05em;
+}
+body.doodle[data-phase] #clock.urgent {
+  background: #b21243;
+  color: white;
 }
 body[data-phase] #packs button[aria-pressed="true"],
 body[data-phase] #rounds button[aria-pressed="true"] {
@@ -944,9 +936,6 @@ body.short[data-phase] #room h2.row {
   }
   #settings #rounds {
     justify-content: flex-end;
-  }
-  .lobby:has(.pack-description) .person {
-    padding: 3px 6px;
   }
 }
 

@@ -1,3 +1,9 @@
+/* Heat rising from the bottom edge. */
+body.fuse {
+  --day: radial-gradient(ellipse 90% 70% at 50% 110%, #ffd65c, #ff9a3d) fixed;
+  --night: radial-gradient(ellipse 90% 70% at 50% 110%, #8a2c0a, #2b1206) fixed;
+  --night-panel: #451d0c;
+}
 [data-game="short-fuse"] {
   --paper: #341c38;
   --text: white;

@@ -1,4 +1,54 @@
 /* Bluff Bowl rounds. Load after appearance.css. TV sizes stay in em for fit(). */
+.extra.bluff {
+  background: url(./bluff.svg) center/cover;
+}
+body[data-mode="bluff"] {
+  --theme: #61dcc7;
+  --pop: #f5fa68;
+  /* Mown turf and yard lines. */
+  --day: repeating-linear-gradient(90deg, #ffffff99 0 3px, #9bd67a 3px 8vw, #8dcb6c 8vw 16vw);
+  --night: repeating-linear-gradient(90deg, #ffffff30 0 3px, #16350f 3px 8vw, #1b3f13 8vw 16vw);
+  --night-panel: #0f2c1c;
+}
+[data-game="bluff"] {
+  --paper: #d5eeda;
+  --accent: #d8f95c;
+}
+[data-game="bluff"] h2 {
+  font-family: Georgia, serif;
+  color: #08454b;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+.bluff b {
+  top: 56%;
+  left: 6%;
+  width: 88%;
+  font:
+    1000 11cqw/1.18 Georgia,
+    serif;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+  color: #fff1a4;
+  background: #122139;
+  border-block: 0.8cqw double #ffdf58;
+  transform: rotate(-4deg);
+  box-shadow: 0 0.8cqw #072a33;
+}
+body[data-mode="bluff"] #room .panel {
+  border: 6px double #123e47;
+  border-radius: 8px;
+}
+[data-theme="light"] body[data-mode="bluff"] #room .panel {
+  background: #f4fae9;
+}
+body[data-mode="bluff"] .round :is(.picks, .answers) div {
+  background: #d6eee0;
+}
+[data-theme="dark"] [data-game="bluff"] {
+  --paper: #0b444a;
+}
+
 body[data-mode="bluff"] #room .round h2 {
   font-family: Georgia, serif;
   letter-spacing: -0.02em;
@@ -47,11 +97,16 @@ body[data-mode="bluff"] #room .picks button:disabled {
   color: #10282d;
 }
 [data-mode="bluff"] .roster span {
+  padding: 0.3em 0.75em;
   border: 2px solid #123e4755;
+  border-radius: 2em;
+  opacity: 1;
   font-weight: 800;
 }
 [data-mode="bluff"] .roster .done {
   border-color: #11634c;
+  background: #a2f4c7;
+  color: #10382c;
 }
 [data-theme="dark"] [data-mode="bluff"] .roster span:not(.done) {
   border-color: #ffffff59;

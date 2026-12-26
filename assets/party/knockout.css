@@ -1,6 +1,12 @@
+/* Hard-edged floodlit floor, split on a slant. */
+body.arcade {
+  --day: linear-gradient(112deg, #d2f56e 58%, #bfe84f 58.1%) fixed;
+  --night: linear-gradient(112deg, #0b0c14 58%, #141a10 58.1%) fixed;
+  --night-panel: #20222f;
+}
 [data-game="knockout"],
 body.arcade {
-  --paper: radial-gradient(ellipse at left, #44409b, #171537 70%);
+  --paper: #232055;
   --text: #fff;
   --accent: #bcff43;
 }

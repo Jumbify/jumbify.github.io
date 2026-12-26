@@ -1,5 +1,47 @@
 /* Punchline: a comedy club in both themes. Load after appearance.css.
    TV sizes stay in em so fit() in game.js can scale them. */
+.extra.punch {
+  background: url(./punch.svg) center/cover;
+}
+body[data-mode="punch"] {
+  --theme: #ff7652;
+  --pop: #ffed8b;
+  --day: #fbc6b8;
+  --night: #2b0812;
+  --night-panel: #45101f;
+}
+[data-game="punch"] {
+  --paper: #5a1328;
+  --text: #fff5cf;
+  --accent: #ffca68;
+}
+[data-game="punch"] h2 {
+  font: 400 clamp(40px, 4.2vw, 72px) Bangers;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 3px #d7264e;
+}
+.punch b {
+  left: 5%;
+  top: 20%;
+  width: 55%;
+  font: 19cqw/0.95 Bangers;
+  color: #fff9cb;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0.6cqw #fb385b,
+    0 0 3cqw #ff7627;
+}
+body[data-mode="punch"] #room .round {
+  border: 6px dotted #b83a27;
+  outline: 5px solid #ffbe55;
+}
+body[data-mode="punch"] #room :is(h2, h3, #start),
+body[data-mode="punch"] #room .round h2 {
+  font-family: Bangers, system-ui;
+  letter-spacing: 0.04em;
+  font-weight: 400;
+}
+
 body[data-mode="punch"] {
   --ink: #18162a;
   --a: #ffc46b;
@@ -38,8 +80,8 @@ html[data-theme="dark"] body[data-mode="punch"] #room input {
 
 /* The reveal always lasts eight seconds, so its clock is never urgent. */
 body[data-mode="punch"][data-phase="revealPair"] #room #clock {
-  background: var(--pop);
-  color: var(--ink);
+  --beat: none;
+  color: inherit;
 }
 
 /* Writing */

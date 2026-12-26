@@ -15,15 +15,16 @@
     <script type="module" src="/assets/party/game.js"></script>
     <script type="module" src="/assets/party/controller.js"></script>
     <link rel="stylesheet" href="/assets/party/signal.css" />
-    <link rel="stylesheet" href="/assets/css/game-tags.css" />
     <link rel="stylesheet" href="/assets/party/rounds.css" />
     <link rel="stylesheet" href="/assets/party/themes.css" />
     <link rel="stylesheet" href="/assets/party/knockout.css" />
     <link rel="stylesheet" href="/assets/party/screens.css" />
     <link rel="stylesheet" href="/assets/party/fuse.css" />
     <link rel="stylesheet" href="/assets/party/appearance.css" />
+    <link rel="stylesheet" href="/assets/party/motion.css" />
     <link rel="stylesheet" href="/assets/party/doodle.css" />
     <link rel="stylesheet" href="/assets/party/agent.css" />
+    <link rel="stylesheet" href="/assets/party/pinpoint.css" />
     <link rel="stylesheet" href="/assets/party/likely.css" />
     <link rel="stylesheet" href="/assets/party/punch.css" />
     <link rel="stylesheet" href="/assets/party/meld.css" />
@@ -32,6 +33,7 @@
     <link rel="stylesheet" href="/assets/party/tutorial.css" />
   </head>
   <body>
+    <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <header>
       <a href="/">Jumbify</a>
       <a href="/partygames">Party Games</a>
@@ -85,7 +87,6 @@
             <div class="details">
               <h2><a href="/partygames/knockout">Knockout</a></h2>
               <div class="meta">2–8 players · First to 3 wins</div>
-              <small class="game-tag">Live arcade</small>
               <p>
                 Dash into your friends and send them flying off a shrinking
                 arena. Last one standing takes the round.
@@ -104,9 +105,8 @@
             <div class="details">
               <h2><a href="/partygames/doodle-dash">Doodle Dash</a></h2>
               <div class="meta">
-                2–10 players <span>·</span> Timed drawing
+                2–10 players · For fans of Pictionary
               </div>
-              <small class="game-tag">For fans of Pictionary</small>
               <p>
                 Draw on your phone while everyone else tries to guess the word.
                 Type a guess or call it out.
@@ -124,12 +124,11 @@
             <div class="details">
               <h2><a href="/partygames/signal-lost">Signal Lost</a></h2>
               <div class="meta">
-                4–10 players <span>·</span> 3 rounds or full rotation
+                4–10 players · 3 rounds or more · For fans of The Chameleon
               </div>
-              <small class="game-tag">For fans of The Chameleon</small>
               <p>
-                Everyone gets one secret word except the interceptor, who gets
-                three possibilities. Send a clue and spot the bluff.
+                Everyone knows the secret word except the interceptor, who has it
+                down to three. Give a clue, then find the fake.
               </p>
               <div class="controls">
                 <button id="signal">Host game</button
@@ -142,7 +141,6 @@
             <div class="details">
               <h2><a href="/partygames/most-likely">Most Likely</a></h2>
               <div class="meta">3–16 players · Up to 8 rounds</div>
-              <small class="game-tag">For fans of group polls</small>
               <p>
                 Who would teach a vampire to salsa? Vote in secret and see
                 who wins the award.
@@ -160,10 +158,9 @@
             <div class="details">
               <h2><a href="/partygames/punchline">Punchline</a></h2>
               <div class="meta">3–10 players · Best with 4+ · 2 rounds</div>
-              <small class="game-tag">For fans of comedy showdowns</small>
               <p>
-                Write a punchline, face off against another player and let the
-                room pick the funniest answer.
+                Two players answer the same ridiculous prompt. The room votes for
+                the funnier one.
               </p>
               <div class="controls">
                 <button id="punch" data-host>Host game</button
@@ -176,7 +173,6 @@
             <div class="details">
               <h2><a href="/partygames/double-agent">Double Agent</a></h2>
               <div class="meta">4–12 players · 3 rounds</div>
-              <small class="game-tag">For fans of secret roles</small>
               <p>Ask the Handler yes or no questions to uncover a secret word. One of you already knows it and wants you to fail.</p>
               <div class="controls">
                 <button id="agent" data-host>Host game</button>
@@ -189,7 +185,6 @@
             <div class="details">
               <h2><a href="/partygames/pinpoint">Pinpoint</a></h2>
               <div class="meta">3–12 players · 1–2 turns each</div>
-              <small class="game-tag">For fans of reading minds</small>
               <p>How dangerous is gas station sushi? Give a clue for a secret spot on a scale and see where your friends land.</p>
               <div class="controls">
                 <button id="pinpoint" data-host>Host game</button>
@@ -204,10 +199,9 @@
             <div class="details">
               <h2><a href="/partygames/mind-meld">Mind Meld</a></h2>
               <div class="meta">3–12 players · 6 rounds</div>
-              <small class="game-tag">For fans of word association</small>
               <p>
-                One prompt, one answer each. Think like your friends to score a
-                match. Get everyone in sync for a bonus.
+                Everyone answers the same prompt. You only score if you match
+                somebody, so don’t get clever.
               </p>
               <div class="controls">
                 <button id="meld" data-host>Host game</button
@@ -222,10 +216,9 @@
             <div class="details">
               <h2><a href="/partygames/bluff-bowl">Bluff Bowl</a></h2>
               <div class="meta">3–12 players · 5 rounds</div>
-              <small class="game-tag">For fans of trivia and bluffing</small>
               <p>
-                Slip your own fake answer into a trivia quiz. Find the truth and
-                earn points for fooling your friends.
+                Write a fake answer to a trivia question. Score by finding the
+                real one and by fooling your friends.
               </p>
               <div class="controls">
                 <button id="bluff" data-host>Host game</button
@@ -241,7 +234,6 @@
             <div class="details">
               <h2><a href="/partygames/short-fuse">Short Fuse</a></h2>
               <div class="meta">3–12 players · 3 lives each</div>
-              <small class="game-tag">Hot potato</small>
               <p>
                 Beat a quick challenge on your phone, then pick who gets the
                 bomb next. Still holding it when it blows? Lose a life.
@@ -262,10 +254,7 @@
       <p role="status" id="status"></p>
     </main>
     <dialog>
-      <h2>How to play Doodle Dash</h2>
-      <p>
-        Host on a TV or laptop. Each player scans the QR code with their phone.
-      </p>
+      <h2>Doodle Dash</h2>
       <p>
         <b>Drawing?</b> Pick a word and draw it before time runs out. No letters or
         numbers. Tap Erase to rub out a mistake, then pick a color to draw again.
@@ -300,8 +289,7 @@
           </tr>
         </tbody>
       </table>
-      <p>Points stay the same until time runs out, even after the hint.
-        Only the Fastest Guesser award depends on speed.</p>
+      <p>A slow guess is worth as much as a fast one.</p>
       <p>For every 150 points behind the leader, earn 25 extra on a successful
         turn. Bonuses stop at 100 for guessing and 75 for drawing.</p>
       <p>Everyone draws once per round. Highest score wins.</p>
@@ -309,9 +297,9 @@
       <form method="dialog"><button>Got it</button></form>
     </dialog>
     <dialog id="brief">
-      <h2>How to play Signal Lost</h2>
+      <h2>Signal Lost</h2>
       <p>
-        Join on separate phones. Keep your screen private. The crew gets one
+        Keep your screen private. The crew gets one
         word from the board. The interceptor gets three possibilities, including
         the real word.
       </p>
@@ -379,8 +367,7 @@
     <dialog id="koHelp">
       <h2>Knockout</h2>
       <p>
-        Host on a TV or laptop. Everyone joins from a phone. Use the same Wi-Fi
-        for the best chance of a direct connection.
+        Put every phone on the same Wi-Fi as the TV for the quickest controls.
       </p>
       <p>
         Find your number and color. Drag the left stick to steer, then tap Dash
@@ -399,17 +386,15 @@
     </dialog>
     <dialog id="fuseHelp">
       <h2>Short Fuse</h2>
-      <p>Host on a TV or laptop. Join with 3–12 phones. Everyone gets three lives.</p>
+      <p>Everyone gets three lives.</p>
       <p>When the bomb lands on your phone, follow the prompt. Match the ink color or symbol,
         find the odd emoji, hit targets, count up or repeat a pattern.
         A mistake locks taps for 0.75 seconds or replays the pattern.</p>
       <p>Choose who gets the bomb next. You can only throw it straight back
         when two players remain. Passing keeps the same hidden 15–40 second fuse.</p>
       <p>Each blast costs the holder a life. Challenges get harder as players
-        drop out. You can still receive passes while reconnecting.
-        After 12 seconds offline you forfeit your lives. If you held the bomb,
-        the next holder gets at least eight seconds.
-        Last player standing wins!</p>
+        drop out. Go offline for 12 seconds and you’re out.
+        Last player standing wins.</p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
   </body>

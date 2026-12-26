@@ -10,9 +10,7 @@
 }
 body:not([data-phase]) {
   --ink: #231d40;
-  background:
-    radial-gradient(#e6dece 1px, transparent 1.4px) 0 0/20px 20px,
-    #fff9ed;
+  background: #fff9ed;
   color: var(--ink);
   font:
     500 17px/1.5 ui-rounded,
@@ -49,35 +47,11 @@ article,
   margin-bottom: clamp(32px, 5vh, 76px);
 }
 h1 {
-  position: relative;
-  width: fit-content;
   font-size: clamp(39px, 5.4vw, 76px);
   font-weight: 950;
-  transform: rotate(-2deg);
-  isolation: isolate;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   line-height: 1.12;
   margin-bottom: 18px;
-}
-h1::before,
-h1::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-}
-h1::before {
-  inset: 72% -2% 0 1%;
-  background: #bda7ff;
-  border-radius: 55% 45% 40% 60%;
-  transform: rotate(1deg);
-}
-h1::after {
-  right: -0.89em;
-  top: -0.18em;
-  width: 0.85em;
-  height: 0.85em;
-  background: url(./spark.svg) center/contain no-repeat;
-  transform: rotate(12deg);
 }
 #home p {
   color: #4d4660;
@@ -117,12 +91,7 @@ h1::after {
   width: min(49%, 540px);
   padding: 20px 24px 26px;
   background: #c6b5ff;
-  border: 3px solid var(--ink);
   border-radius: 22px;
-  box-shadow: 5px 5px var(--ink);
-}
-#join button {
-  background: #7ce4be;
 }
 #join h2 {
   font-size: 1.3em;
@@ -140,10 +109,8 @@ h1::after {
 article {
   background: white;
   padding: 18px;
-  border: 3px solid var(--ink);
   border-radius: 24px;
   gap: clamp(24px, 4vw, 72px);
-  box-shadow: 5px 6px var(--ink);
 }
 article + article {
   margin-top: 22px;
@@ -162,9 +129,6 @@ article + article {
 .meta {
   font-weight: 550;
   font-size: 0.9em;
-}
-.meta span {
-  margin: 0 5px;
 }
 .details p {
   padding: 18px 0 24px;
@@ -191,12 +155,17 @@ article + article {
   overflow: hidden;
   border-radius: 14px;
   isolation: isolate;
-  border: 2px solid var(--ink);
   background: repeating-conic-gradient(
     from 6deg at 65% 53%,
     #38bcef 0 9deg,
     #73dcfa 9deg 18deg
   );
+}
+#library .cover {
+  transition: transform 0.2s ease-out;
+}
+#library article:hover .cover {
+  transform: rotate(-1.2deg) scale(1.02);
 }
 .cover:before,
 .cover:after {

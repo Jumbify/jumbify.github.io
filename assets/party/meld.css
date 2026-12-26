@@ -1,4 +1,50 @@
 /* Mind Meld. Sizes are in em so fit() in game.js can scale the TV. */
+.extra.meld {
+  background: url(./meld.svg) center/cover;
+}
+body[data-mode="meld"] {
+  --theme: #af99ff;
+  --pop: #79f3d3;
+  /* Two minds, one on each side. */
+  --day: radial-gradient(circle at 0 70%, #9ff0dc, transparent 42vmax), radial-gradient(circle at 100% 30%, #ffbdee, transparent 42vmax), #c4b2ff;
+  --night: radial-gradient(circle at 0 70%, #17605a, transparent 42vmax), radial-gradient(circle at 100% 30%, #7a2467, transparent 42vmax), #2a1057;
+  --night-panel: #391b70;
+}
+[data-game="meld"] {
+  --paper: #2b1c5c;
+  --text: #f2eeff;
+  --accent: #7ffbdc;
+}
+[data-game="meld"] h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #b7ffef;
+}
+.meld b {
+  font:
+    italic 16cqw/1 Georgia,
+    serif;
+  left: 6%;
+  top: 21%;
+  color: #b4fff0;
+  text-shadow: 0 0 2cqw #279da7;
+  letter-spacing: -0.065em;
+}
+[data-theme="light"] body[data-mode="meld"] #room .panel {
+  background: #f6f0ff;
+}
+body[data-mode="meld"] #room :is(h2, h3, #start) {
+  font-family: Georgia, serif;
+}
+body[data-mode="meld"] #room .round h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.02em;
+}
+body[data-mode="meld"] .round .answers div {
+  background: #d5fbf1;
+}
+
 
 /* Two minds drift together while everyone thinks. */
 [data-mode="meld"] .meld-orbs {
@@ -36,11 +82,16 @@
   justify-content: center;
 }
 [data-mode="meld"] .round .roster span {
+  padding: 0.3em 0.75em;
   border: 0.12em dashed #7a63c4;
+  border-radius: 2em;
+  opacity: 1;
   font-weight: 700;
 }
 [data-mode="meld"] .round .roster .done {
   border: 0.12em solid #11634c;
+  background: #a2f4c7;
+  color: #10382c;
 }
 
 /* Phone answer */
@@ -130,6 +181,8 @@ body[data-mode="meld"] #room .round .meld-results > .winning:first-child {
   font-size: 0.86em;
 }
 body[data-mode="meld"] #room .round .meld-results .meld-badge {
+  padding: 0.2em 0.6em;
+  border-radius: 0.3em;
   background: #11634c;
   color: #fff;
 }

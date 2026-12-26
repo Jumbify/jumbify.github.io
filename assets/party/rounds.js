@@ -5,14 +5,15 @@ import { enhanceBluff } from "./bluff.js";
 import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
+import { gains, seat, since } from "./motion.js";
 export const games = {
   agent: agentGame,
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given before the countdown ends or the round is skipped.",
-      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else slides and locks in a guess.",
-      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. The next round starts automatically. Highest total wins.",
+      "Take turns as the guide. Only the guide sees the target, a spot between two opposites. Say an example that belongs there, with no numbers or directions, then tap Clue given. If time runs out, the round is skipped.",
+      "High on Harmless to Dangerous? Try “gas station sushi.” Everyone else locks in a guess on their phone.",
+      "Land within 5, 10 or 20 of the target for 3, 2 or 1 points. The guide earns the group’s average, rounded, and a missed guess counts as zero unless that player is offline. Highest total wins.",
     ],
   },
   likely: {
@@ -44,8 +45,8 @@ export const games = {
     ],
   },
 };
-// Ranked scores, with ties sharing a place.
-export function standings(players, escape, me = -1) {
+// Ranked scores, with ties sharing a place, plus what each player just won.
+export function standings(players, escape, me = -1, won = gains(players)) {
   const rows = players
     .map((p, i) => ({
       ...p,
@@ -58,7 +59,7 @@ export function standings(players, escape, me = -1) {
     rows
       .map(
         ({ name, score, i, rank }) =>
-          `<div class="${rank === 1 && score ? "lead" : ""} ${i === me ? "me" : ""}"><i>${rank}</i><span>${escape(name)}</span><b>${score}</b></div>`,
+          `<div class="${rank === 1 && score ? "lead" : ""} ${i === me ? "me" : ""}" style="${seat(i)}"><i>${rank}</i><span>${escape(name)}</span>${won[i] ? `<em class="gain">+${won[i]}</em>` : ""}<b>${score}</b></div>`,
       )
       .join("") +
     "</div>"
@@ -80,7 +81,7 @@ export function roster(players, done, escape, guide) {
     players
       .map(
         (p, i) => i === guide ? "" :
-          `<span class="${done[i] ? "done" : ""}">${done[i] ? "✓ " : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
+          `<span class="${done[i] ? "done" : ""}" style="${seat(i)}${done[i] ? ";" + since("locked" + i) : ""}">${done[i] ? '<i class="tick">✓</i> ' : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
       )
       .join("") +
     "</div>"
@@ -180,7 +181,8 @@ export function renderRound(room, g, send, escape) {
   const end = report && round === rounds;
   const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
   if (reveal && room.querySelector(`.pin-stage[data-turn="${turn}"]`)) return;
-  const progress = total && !report ? ready + " / " + total + " locked in" : "";
+  // The TV ticks off names instead.
+  const progress = total && !report && !g.done ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
   if (
     (host || !locked) &&
@@ -268,17 +270,17 @@ export function renderRound(room, g, send, escape) {
     : "";
   const lastRound = mode !== "punch";
   const pin = mode === "pinpoint";
-  const title = end ? heading : pin && g.guess != null ? "You’re locked in!" : escape(g.prompt);
+  const title = end ? heading : pin && g.guess != null ? "You’re locked in" : escape(g.prompt);
   const pinNote = !pin || phase !== "vote" ? "" : g.host
-    ? "Move the slider on your phone, then lock in your guess."
-    : g.guess != null ? "Watch the TV for the reveal." : "";
+    ? "Lock in a guess on your phone."
+    : g.guess != null ? "Watch the TV." : "";
   const nextGuide = g.autoNext ? players[round % players.length] : null;
   const matchup = mode === "punch" && g.matchup
     ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
     : "";
   const result = `${outcome}<p class="note">${matchup}${escape(g.note || pinNote)}</p>${content}`;
   const table = scores
-    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me)}</div>`
+    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "pinpoint" ? g.points : mode === "likely" ? [] : undefined)}</div>`
     : "";
   const button = !host || !report
     ? ""
@@ -293,14 +295,14 @@ export function renderRound(room, g, send, escape) {
     document.activeElement?.closest(".replies button")?.dataset.reply;
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
- <h2 class="${end && reveal ? "pin-winner" : ""}">${pin && end && best ? "🏆 " : ""}${title}</h2>
+ <h2 class="${end ? "winner" : ""}">${end && pin ? `<i class="pin-target" style="${winners.length === 1 ? seat(players.indexOf(winners[0])) : ""}" aria-hidden="true"></i>` : ""}${title}</h2>
  ${reveal && !host ? pinYou(g) : ""}
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
   ${end && !reveal ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end && !reveal ? "" : table}
-  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true"><b>?</b>Who’s closest?</div>' : ""}
+  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true">Who’s closest?</div>' : ""}
  </div>
  ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>

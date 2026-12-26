@@ -117,11 +117,11 @@ const { chromium } = require("playwright"),
         // Sample at insertion so short animations can finish before assertions.
         window.motion = [];
         new MutationObserver(() => {
-          const sweep = document.querySelector(".dd-sweep");
+          const sweep = document.querySelector(".wipe");
           if (sweep) window.motion.push(getComputedStyle(sweep).pointerEvents);
           const scores = document.querySelector("#scores");
           const animations = scores?.getAnimations({ subtree: true });
-          if (animations?.some((a) => a.id === "dd-rerank")) {
+          if (animations?.some((a) => a.id === "rerank")) {
             window.motion.push("rerank");
             window.initialScores = [...scores.querySelectorAll("b")].map(
               (total) => total.textContent,
@@ -321,7 +321,7 @@ const { chromium } = require("playwright"),
       if (artist === a) {
         assert(await tv.evaluate(() => window.motion.includes("rerank")));
         assert.deepEqual(await tv.evaluate(() => window.initialScores), ["0", "0"]);
-        assert.equal(await b.locator(".dd-tally").count(), 2);
+        assert.equal(await b.locator(".tally").count(), 2);
         await tv.waitForFunction(() => {
           const scores = document.querySelector("#scores");
           return scores.querySelector("b").textContent === "300" &&

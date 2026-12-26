@@ -2,6 +2,7 @@ import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presen
 import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
 import { music } from "./music.js";
+import * as motion from "./motion.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
 import { wordKey } from "./words.js";
@@ -168,16 +169,15 @@ function enter(id, token, name) {
       );
       stopFuse();
       dispose();
-      document.body.classList.remove("arcade");
       stopTutorial();
       game = null;
       music(null);
       stayAwake();
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;
-      document.body.classList.remove("signal");
-      document.body.classList.remove("shared");
+      document.body.classList.remove("arcade", "signal", "shared", "doodle", "fuse");
       key = null;
+      motion.leave();
       home.hidden = false;
       $("library").hidden = false;
       room.hidden = true;
@@ -314,11 +314,15 @@ function tick() {
       );
     }
   }
-  if ($("clock"))
-    $("clock").textContent =
-      deadline === Infinity ? "Untimed" : Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
-  if ($("clock"))
-    $("clock").classList.toggle("urgent", deadline - Date.now() <= 10000);
+  const clock = $("clock");
+  if (!clock) return;
+  const left = deadline - Date.now();
+  clock.textContent =
+    left === Infinity ? "Untimed" : Math.max(0, Math.ceil(left / 1000)) + "s";
+  const urgent = left <= 10000;
+  if (urgent && !clock.classList.contains("urgent"))
+    clock.style.setProperty("--tick", -((10000 - left) % 1000) + "ms");
+  clock.classList.toggle("urgent", urgent);
 }
 setInterval(tick, 200);
 function feed() {
@@ -415,69 +419,6 @@ function renderCheers(incoming) {
   });
 }
 
-function sweepPanel() {
-  const sweep = document.createElement("div");
-  sweep.className = "dd-sweep";
-  sweep.setAttribute("aria-hidden", "true");
-  room.append(sweep);
-  const animation = sweep.animate(
-    [
-      { transform: "translateX(-115%) skewX(-16deg)" },
-      { transform: "translateX(115%) skewX(-16deg)" },
-    ],
-    { duration: 380, easing: "ease-in-out" },
-  );
-  animation.onfinish = () => sweep.remove();
-}
-
-function animateReveal(players) {
-  // Keep the original seat order for ties, just like scores().
-  const before = (p) => p.score - (p.stats?.gain || 0);
-  const previous = [...players].sort((a, b) => before(b) - before(a));
-  const ranked = [...players].sort((a, b) => b.score - a.score);
-  const rows = [...$("scores").children];
-  const offsets = rows.map((row) => row.offsetTop);
-  const start = performance.now();
-  rows.forEach((row, i) => {
-    const player = ranked[i];
-    const { gain, move } = player.stats || {};
-    const shift = offsets[previous.indexOf(player)] - offsets[i];
-    if (shift) {
-      row.animate(
-        [
-          { transform: `translateY(${shift}px)` },
-          { transform: "translateY(0)" },
-        ],
-        {
-          id: "dd-rerank",
-          delay: 600,
-          duration: 440,
-          fill: "backwards",
-          easing: "cubic-bezier(.25,.85,.35,1.12)",
-        },
-      );
-    }
-    if (!gain && !move) return;
-    const total = row.querySelector("b");
-    // Reserve the final width so the name doesn't rewrap as digits appear.
-    total.style.minWidth = total.textContent.length + "ch";
-    const place = row.querySelector("i");
-    const finalRank = place.textContent;
-    if (move) place.textContent = player.stats.before;
-    row.classList.add("dd-tally");
-    function tally(now) {
-      if (!row.isConnected) return;
-      const elapsed = now - start;
-      const fraction = Math.max(0, 1 - elapsed / 600);
-      if (gain)
-        total.textContent = player.score - Math.round(gain * fraction ** 2);
-      if (move && elapsed >= 800) place.textContent = finalRank;
-      if (elapsed < (move ? 800 : 600)) requestAnimationFrame(tally);
-    }
-    tally(start);
-  });
-}
-
 function scores(players, ranked = false, changes = false) {
   const order = ranked
     ? [...players].sort((a, b) => b.score - a.score)
@@ -486,7 +427,10 @@ function scores(players, ranked = false, changes = false) {
     .map((p) => {
       const position = ranked ? rank(players, p) : null;
       const { move, gain } = changes ? p.stats || {} : {};
-      return `<div class="person row${ranked ? " dd-score" : ""} ${position === 1 ? "dd-lead" : ""}">
+      const lobby = ranked
+        ? ""
+        : ` style="${motion.seat(players.indexOf(p))};${motion.since(p.name)}"`;
+      return `<div class="person row${ranked ? " dd-score" : ""} ${position === 1 ? "dd-lead" : ""}"${lobby}>
       ${ranked ? `<i>${position}</i>` : ""}
       <span>${escape(p.name)}${p.online ? "" : " (offline)"}</span>
       ${move ? `<em class="dd-move ${move > 0 ? "up" : "down"}">${move > 0 ? "▲" : "▼"}${Math.abs(move)}</em>` : ""}
@@ -602,6 +546,21 @@ fitViewport();
 window.addEventListener("resize", fitViewport);
 window.visualViewport?.addEventListener("resize", fitViewport);
 function render() {
+  const { phase, round, turn, players } = game;
+  motion.scene(phase + round + turn, players, phase === "lobby");
+  draw();
+  motion.settle(room);
+  const list = room.querySelector(".standings");
+  // Pinpoint waits for its target. Other games start once the result has landed.
+  if (list && game.mode !== "pinpoint")
+    motion.tally(list, players, motion.gains(players), motion.age() - 500);
+}
+// The hub's cover art introduces each game to the room too.
+const cover = () =>
+  document.querySelector(
+    `[data-game="${game.fuse ? "short-fuse" : game.arcade ? "knockout" : game.mode || (game.signal ? "signal" : "create")}"] .cover`,
+  ).outerHTML;
+function draw() {
   const { players, phase, host, turn, me, word, winner, lines } = game;
   const artist = me === turn;
   const active = players.filter((p) => p.online).length;
@@ -623,6 +582,10 @@ function render() {
   room.className = host ? "" : "compact";
   body.classList.toggle("signal", !!game.signal);
   body.classList.toggle("arcade", !!game.arcade);
+  body.classList.toggle("fuse", !!game.fuse);
+  if (game.mode) body.dataset.mode = game.mode;
+  if (changed && previousPhase && !body.classList.contains("doodle"))
+    motion.change();
   if (phase === "tutorial") {
     room.className = "";
     for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
@@ -642,7 +605,6 @@ function render() {
   }
   stopFuse();
   const minimum = game.min ?? (game.fuse ? 3 : game.signal ? 4 : 2);
-  if (game.mode) body.dataset.mode = game.mode;
   if (game.mode && phase !== "lobby") {
     renderRound(room, game, send, escape);
     tick();
@@ -654,44 +616,45 @@ function render() {
     return;
   }
   if (phase === "lobby") {
+    const name = game.fuse
+      ? "Short Fuse"
+      : game.arcade
+        ? "Knockout"
+        : game.mode
+          ? games[game.mode].name
+          : game.signal
+            ? "Signal Lost"
+            : '<span class="dd-logo">Doodle <em>Dash!</em></span>';
     room.innerHTML =
       '<div class="' +
-      (host ? "lobby" : "") +
+      (host ? "lobby" : "joined") +
       '">' +
       (host
         ? '<div class="panel"><h2>Scan to join</h2><div id="qr"></div>jumbify.com/partygames<strong>' +
           code +
           "</strong></div>"
         : "") +
-      '<div class="panel"><small>' +
-      (game.fuse
-        ? "Short Fuse"
-        : game.arcade
-          ? "Knockout"
-          : game.mode
-            ? games[game.mode].name
-            : game.signal
-              ? "Signal Lost"
-              : '<span class="dd-logo">Doodle <em>Dash!</em></span>') +
-      " · " +
-      code +
-      "</small>" +
+      '<div class="panel"><div class="lobby-head">' +
+      cover() +
+      "<div>" +
       (host
-        ? ""
-        : "<h2>You’re in, " +
+        ? "<h2>" + name + "</h2>"
+        : "<small>" +
+          name +
+          " · " +
+          code +
+          "</small><h2>You’re in, " +
           escape(players[me].name) +
           (game.mode === "pinpoint"
-            ? "!</h2><p>Take turns giving clues. When you’re the guide, keep your number secret. Everyone else guesses on their phone.</p>"
+            ? "!</h2><p>Everyone takes a turn as the guide. When it’s yours, don’t show anyone your number.</p>"
             : "!</h2><p>Waiting for the host to start.</p>")) +
-      (host ? "<h2>" : "<h3>") +
+      "<h3>" +
       active +
       " of " +
       (game.max ?? 10) +
-      " players" +
-      (host ? "</h2>" : "</h3>") +
-      '<div class="crew">' +
+      ' players</h3><div class="crew">' +
       scores(players) +
-      "</div>" +
+      "</div></div></div>" +
       (host
         ? '<div id="settings"></div><button id="start" ' +
           (active < minimum ? "disabled" : "") +
@@ -699,11 +662,11 @@ function render() {
           (active < minimum
             ? "Waiting for " + minimum + " players."
             : game.fuse
-              ? "Beat the challenge and pass the bomb!"
+              ? "Beat the challenge, pass the bomb."
               : game.arcade
                 ? "Drag to steer. Tap Dash to bump rivals."
                 : game.mode === "pinpoint"
-                  ? "One player gives a clue. Everyone else guesses the secret number."
+                  ? "One player gives a clue. Everyone else guesses the number."
                 : game.mode
                   ? "Keep your phone private."
                   : game.signal
@@ -940,7 +903,8 @@ function render() {
     }
     room.classList.toggle("dd-solved", !!winner);
     if (!drawing) renderCheers();
-    if (changed && winner && previousPhase) animateReveal(players);
+    if (winner)
+      motion.tally($("scores"), players, players.map((p) => p.stats?.gain || 0));
   }
   if (changed) {
     // Keep the drawing surface still through judging and the answer reveal.
@@ -950,7 +914,7 @@ function render() {
       (["intro", "pick", "standings", "countdown", "final", "lobby"].includes(phase) ||
         (phase === "draw" && previousPhase === "pick"))
     )
-      sweepPanel();
+      motion.change();
     if (phase === "pick") enterCards("#options button", 65);
     if (phase === "standings") enterCards(".dd-score", 45);
     if (phase === "final") enterCards(".dd-prizes > div", 150);
@@ -1162,7 +1126,7 @@ function renderSignal(g, reset, changed) {
     const verdict = `${escape(players[result.spy].name)} was the interceptor and ${result.caught ? "was caught" : "escaped"}!`;
     const table = `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, me)}</div>`;
     room.innerHTML = `<div class="panel report"><div class="row">${title}${host ? (end ? '<button id="again">Play again</button>' : '<button id="next">Next round</button>') : ""}</div>
-   <h2${end ? "" : ` class="${result.caught ? "caught" : "escaped"}"`}>${end ? (leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!") : verdict}</h2>
+   <h2${end ? ' class="winner"' : ` class="${result.caught ? "caught" : "escaped"}"`}>${end ? (leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!") : verdict}</h2>
    ${host ? "" : `<div class="mine"><b>+${result.gains[me]}</b> this round${place(players, me, end)}</div>`}
    <div class="split">${end ? table : ""}<div class="result">${end ? `<h3>${verdict}</h3>` : ""}${story}
    <div class="readout">${players.map(({ name }, i) => `<div class="${i === result.spy ? "spy" : ""}"><b>${escape(name)}${i === me ? " (you)" : ""}</b>${clue(i)}<em>${i === result.spy ? "Interceptor · " : ""}${plural(result.counts[i], "vote")} · <i class="${result.gains[i] ? "gain" : ""}">+${result.gains[i]}</i></em></div>`).join("")}</div></div>${end ? "" : table}</div>

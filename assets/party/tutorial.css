@@ -1,13 +1,14 @@
-body[data-phase="tutorial"] {
-  background: radial-gradient(ellipse at 50% 40%, #292357, #100e27 80%);
-  color: #fff;
-}
 body[data-phase="tutorial"] header {
   margin-block: 1.5vh;
 }
+/* The demos are drawn for a dark screen, whatever the game's backdrop. */
 #room #lesson {
   width: min(94vw, 100vh);
-  margin: auto;
+  box-sizing: border-box;
+  margin: 1vh auto;
+  padding: 1.5vh min(3vw, 28px) 0.5vh;
+  border-radius: 20px;
+  background: #151431;
   text-align: center;
   color: #fff;
   font:
@@ -51,8 +52,10 @@ body[data-phase="tutorial"] header {
   background: #151431;
   border-radius: 1em;
 }
-#lesson .lesson-frame h2 {
+body #room #lesson h2 {
   color: #ffda54;
+}
+#lesson .lesson-frame h2 {
   font:
     950 clamp(23px, min(6vw, 5vh), 80px)/1.08 system-ui,
     sans-serif;

@@ -1,0 +1,79 @@
+# Party game themes
+
+Each game has one idea, carried from the lobby to the winner. Put the fun where the room is watching: reveals, scoring, near misses and wins. Keep reading, typing, drawing and guessing screens calm. When fun and usefulness clash, usefulness wins.
+
+Pinpoint is finished and is the example to copy (`assets/party/pinpoint.css`). The other nine have their palette, backdrop and lobby art. Their play, reveal and winner moments below are the plan.
+
+## The ten worlds
+
+| Game | World | Backdrop, light / dark | Display type | Shape and texture | Motif | Signature motion |
+| --- | --- | --- | --- | --- | --- | --- |
+| Doodle Dash | A comic being drawn | Cream `#fff7db` / ink `#17152d`, ray lines | Bangers with offset ink | Halftone, thick outlines | Pencil and speech burst | Printed strip sweeps across |
+| Knockout | Floodlit bumper arena | Lime `#d2f56e` / black `#0b0c14`, one slant | Bangers, very large | Hard slanted edges, no texture | Bumper bots | Slam in from the side, then recoil |
+| Signal Lost | A radio picking up a spy | Steel `#b9cbd6` / midnight `#071127`, scanlines | Wide caps, monospace words | Thin lines, square corners | Waveform | Static, then tune in |
+| Most Likely | A silly awards night | Bubblegum `#ffacd4` / berry `#2a0f21`, candy stripes | Lobster | Ribbons, scallops | Award sash | Sash unrolls across the name |
+| Punchline | A comedy club | Velvet `#f3a596` / `#3a0617`, curtain folds | Bangers in marquee caps | Bulb borders | Curtain and microphone | Curtain parts, spotlight lands |
+| Double Agent | A spy’s case file | Manila `#e6cf9c` / olive black `#1d1f14`, folder flap | Typewriter (`ui-monospace`, Courier) | Paper, clips, black bars | Case file | Stamp thumps down, bar slides off a name |
+| Pinpoint | A dartboard | Teal `#5ed8c0` / petrol `#08312f`, target | Italic 1000 `system-ui` | Circles only | Bullseye and darts | Rings ripple out, darts land |
+| Mind Meld | Two minds becoming one | Violet `#c4b2ff` / purple `#2a1057`, mint and pink glow | Georgia italic | Soft blobs that overlap | Two heads | Two shapes drift together and merge |
+| Bluff Bowl | Trivia as a big match | Turf `#9bd67a` / `#16350f`, yard lines | Georgia caps | Double rules, pennants | Trophy in sunglasses | Scoreboard tiles flip |
+| Short Fuse | A bomb in your hands | Orange `#ff9a3d` / burnt `#2b1206`, heat from below | Bangers, stenciled | Scorch marks, hazard tape | The bomb | Spark runs along a fuse, then a burst |
+
+## Reveal and winner
+
+| Game | Reveal | Winner |
+| --- | --- | --- |
+| Doodle Dash | Done: POW burst, points stamped on, rows trade places | Done: podium and paper confetti. The only game with confetti |
+| Knockout | The loser’s bot is flung off the edge of the screen | The winning bot fills the screen under a floodlight |
+| Signal Lost | Static clears to show the interceptor. The waveform spikes if caught and flatlines if they escape | Every line locks to one clean wave under the name |
+| Most Likely | A sash unrolls over the pick, then the award title | The sash goes on the winner’s name with a crown |
+| Punchline | Lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Curtain call: the curtain parts on the name |
+| Double Agent | A black bar slides off the Agent’s name, then CAUGHT or ESCAPED is stamped | The file closes and the winner’s name is stamped on the cover |
+| Pinpoint | Done: darts slide in, the band opens with ripples, a bullseye lights the whole board | Done: the winner’s dart drops into the bull |
+| Mind Meld | Matching answers drift together and fuse. A full meld merges the backdrop too | The two heads merge around the name |
+| Bluff Bowl | Bluffs flip over one by one, the truth last | The trophy drops in and its sunglasses slide on |
+| Short Fuse | The burst, a scorch mark and a heart going out | The last fuse fizzles out beside the survivor |
+
+## Overlap check
+
+Compared in pairs after redrawing all ten in both appearances. No two share a dominant color, motif or signature motion. These rules keep it that way:
+
+- **Rings belong to Pinpoint.** Signal Lost’s cover has a radar, but its screens use scanlines and a waveform.
+- **Rays belong to Doodle Dash**, slanted stripes to Most Likely. Knockout uses a single slant and Short Fuse uses heat, not the rays on their covers.
+- **Purple belongs to Mind Meld.** Doodle Dash’s dark page is ink navy. Knockout keeps an indigo arena floor and headings, on a lime or black page.
+- **Stamps:** Doodle Dash stamps points in ink. Double Agent’s is one large rubber stamp for the verdict.
+- **Bangers** is shared by Doodle Dash, Knockout, Punchline and Short Fuse, as on their covers. Tell them apart by treatment: offset ink, plain and huge, marquee caps, stencil.
+
+## Where things go
+
+Each game has its own stylesheet, loaded last: `doodle`, `knockout`, `signal`, `likely`, `punch`, `agent`, `pinpoint`, `meld`, `bluff` and `fuse`. Work there and in the game’s own script. Its body hook is `[data-mode="…"]`, or `.doodle`, `.arcade`, `.signal` or `.fuse`. Set `--day`, `--night` and `--night-panel` for the backdrop, `--theme` and `--pop` for the two accents. `style.css`, `screens.css`, `rounds.css`, `appearance.css` and `motion.css` are shared. They are plain on purpose, so add character in the game’s file.
+
+Only things you can press look raised. Avoid pills, badges and boxes around plain text.
+
+## The motion kit
+
+`motion.js` and `motion.css` already run in every game. Theme them with variables on the body hook:
+
+| Moment | How to theme it |
+| --- | --- |
+| New screen | `--enter` keyframes, `--enter-time` (200 ms on phones, 320 ms on a TV) |
+| Across the whole screen | Style `.wipe`. It appears on each scene change and leaves when its animation ends |
+| Behind everything | Style `.backdrop`, five empty `<i>`. It replays on each scene change |
+| Player joins, locks in | `--join`, `--lock` keyframes |
+| Last ten seconds | `--beat` keyframes, once a second. Use `none` where time isn’t pressing |
+| Points earned | `--gain` keyframes for `.gain` |
+| Totals and rank changes | `tally()` counts up, then slides rows from the old order to the new |
+| Winner | `--win` keyframes for `.winner`, `--win-at` for the delay |
+
+The how-to-play demo is the exception. It keeps its own dark screen on top of the game’s backdrop, because its artwork is drawn for one.
+
+Players have a color in `--seat` on lobby names, rosters and standings.
+
+A room redraws whenever anything changes, so a beat must never start again. Every screen carries `--since`, a negative delay equal to its age. Write `animation: name 400ms calc(200ms + var(--since)) backwards` and redraws carry on where they were, while a reload shows the finished result.
+
+- Animate `transform` and `opacity`. Never delay input, move focus or change a timer.
+- Don’t grow past the box or slide out of the panel. The TV sizes its type by what fits.
+- Nothing may hint at an answer early. That includes a backdrop that looks different before a big moment.
+- Animations play in full whatever the device’s motion setting, like the rest of the site.
+
+Check with `node tests/motion.cjs http://localhost:8787`.

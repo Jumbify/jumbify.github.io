@@ -94,6 +94,12 @@ half must vote Hurry Up to start a 20-second countdown on Medium or a
 Fast always uses the clock. Run `node tests/pace.cjs http://localhost:8787`
 to test a vote and automatic submission across three phones and a TV.
 
+Every game has its own theme and stylesheet. `docs/party-themes.md` has the
+plan for each one, what is shared and how to use the motion kit in
+`assets/party/motion.js` and `motion.css`. Run
+`node tests/motion.cjs http://localhost:8787` to check rank changes, ties,
+redraws, reloads during a reveal and full rooms.
+
 `assets/party/screens.css` holds the shared layout. TV panels size everything
 in em, and `fit()` in `game.js` picks the largest type that fits the screen,
 so keep new TV styles in em. The TV ticks off names as phones lock in, except
@@ -162,7 +168,7 @@ mixed direct and relay match, TV and phone reloads and returning to the lobby.
 The shared catalog and room form use assets/party/hub.css and the locally
 hosted Lobster wordmark font (SIL OFL 1.1). Keep artwork
 inside its game listing. Doodle Dash uses the comic styling in
-assets/party/style.css and the locally hosted Bangers font (SIL OFL 1.1).
+assets/party/style.css, assets/party/doodle.css and the locally hosted Bangers font (SIL OFL 1.1).
 Room links skip the catalog and prefill the room code.
 
 Each of the 2–10 players joins from a separate phone. The lobby shows a short
@@ -252,7 +258,7 @@ Double Agent draws from the easy and medium word packs. The Handler and hidden A
 
 Pinpoint defaults to Classic (60 scales, including 12 playful scenarios like explaining things to aliens) and one turn each. Hosts can pick Family, Friends, Couples or After Dark (24 scales each), and one or two turns per player. Each match uses distinct scales. Keep both endpoints on the same dimension so players can give examples anywhere between them.
 
-Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and gives an example aloud (90 seconds on Fast). Tapping Clue given starts a fresh 45-second guessing timer. A missed clue skips the round. Everyone else has 45 seconds to lock in a private guess on a single-color 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Players can fine-tune guesses one step at a time with the minus and plus buttons. Each guess slides in on a separate named line. Then one target band opens behind every line, followed by the closest guess and standings. Nothing may hint at the target before the band opens. Phones lead with that player’s own points and distance, and show final scores above the last round. The reveal calls out the closest guess or a tie, and the countdown names the next guide. Pinpoint automatically advances nine seconds after the reveal starts or four seconds after a skipped clue. Final standings remain until the host chooses Play again. Scales and scoring live in pinpoint.mjs.
+Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and gives an example aloud (90 seconds on Fast). Tapping Clue given starts a fresh 45-second guessing timer. A missed clue skips the round. Everyone else has 45 seconds to lock in a private guess on a single-color 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Players can fine-tune guesses one step at a time with the minus and plus buttons. Each guess slides in on a separate named line. Then one target band opens behind every line, followed by the closest guess and standings. Nothing may hint at the target before the band opens, including the backdrop, which lights up for a bullseye. The winner’s dot then drops into the bull. Phones lead with that player’s own points and distance, and show final scores above the last round. The reveal calls out the closest guess or a tie, and the countdown names the next guide. Pinpoint automatically advances nine seconds after the reveal starts or four seconds after a skipped clue. Final standings remain until the host chooses Play again. Scales and scoring live in pinpoint.mjs.
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”

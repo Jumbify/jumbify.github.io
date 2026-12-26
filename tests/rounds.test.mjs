@@ -424,11 +424,11 @@ test("Pinpoint highlights ties and handles an empty round", async () => {
   play(0, "ready");
   play(1, 41);
   play(2, 43);
-  assert.match(pinReveal(view(), String), /Closest · 2 players · 1 away/);
+  assert.match(pinReveal(view(), String), /Closest: 2 players, 1 away/);
   timeout(s);
   play(1, "ready");
   timeout(s);
-  assert.match(pinReveal(view(), String), /No guesses this round/);
+  assert.match(pinReveal(view(), String), /Nobody guessed/);
 });
 
 test("Pinpoint phones lead with that player's own result", async () => {
@@ -442,7 +442,7 @@ test("Pinpoint phones lead with that player's own result", async () => {
   timeout(s);
   assert.match(pinYou(view(0)), /\+1<.*Points for your clue/);
   assert.match(pinYou(view(1)), /\+3<.*Bullseye/);
-  assert.match(pinYou(view(2)), /zero.*\+0<.*You guessed 90, 48 away/);
+  assert.match(pinYou(view(2)), /data-points="0".*\+0<.*You guessed 90, 48 away/);
   assert.match(pinYou(view(3)), /didn’t lock in/);
   // Only a guess close enough to score is outlined.
   assert.equal(pinReveal(view(), String).split("pin-lane best").length, 2);

@@ -2,49 +2,25 @@
 .cover.extra::after {
   display: none;
 }
-.extra.likely {
-  background: url(./likely.svg) center/cover;
-}
-.extra.punch {
-  background: url(./punch.svg) center/cover;
-}
-.extra.meld {
-  background: url(./meld.svg) center/cover;
-}
-.extra.bluff {
-  background: url(./bluff.svg) center/cover;
-}
-body[data-mode="likely"] {
-  --theme: #ff95ce;
-  --pop: #ffe458;
-}
-body[data-mode="punch"] {
-  --theme: #ff7652;
-  --pop: #ffed8b;
-}
-body[data-mode="meld"] {
-  --theme: #af99ff;
-  --pop: #79f3d3;
-}
-body[data-mode="bluff"] {
-  --theme: #61dcc7;
-  --pop: #f5fa68;
-}
 body[data-mode] {
-  background:
-    radial-gradient(#211a4224 1.35px, transparent 1.5px) 0 0/16px 16px,
-    var(--theme);
+  background: var(--theme);
 }
 body[data-mode] #room .panel {
+  border: 0;
+  box-shadow: none;
   border-radius: 22px;
   overflow-wrap: anywhere;
   padding: clamp(15px, 2.2vw, 34px);
 }
 body[data-mode] #room .lobby .panel:first-child,
 body[data-mode] #room #start,
-body[data-mode] #room #clock:not(.urgent),
 body[data-mode] #room button:not(.quiet) {
   background: var(--pop);
+}
+body[data-mode][data-phase] #room :is(h2, h3, :where(#start)) {
+  font-family: system-ui;
+  font-weight: 900;
+  letter-spacing: -0.03em;
 }
 body[data-mode] #room .round h2 {
   font: 900 clamp(24px, 3.4vw, 58px)/1.1 system-ui;

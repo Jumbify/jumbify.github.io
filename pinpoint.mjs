@@ -294,8 +294,8 @@ export function view(s, me) {
           : name + " is giving a clue",
       note:
         me === guide
-          ? "Say your example out loud without numbers or directions. Then tap Clue given."
-          : "Listen for the clue. Guessing starts when the guide taps Clue given.",
+          ? "Say an example out loud. No numbers or directions."
+          : "Guessing starts once it’s out.",
     };
   return {
     ...common,
