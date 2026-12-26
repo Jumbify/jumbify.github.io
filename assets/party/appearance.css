@@ -1,0 +1,134 @@
+#appearance {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  margin-left: 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: #fff9ed;
+  color: #211a42;
+}
+body:not([data-page], [data-phase]) #appearance {
+  margin-left: auto;
+}
+#appearance:hover {
+  background: #ffda54;
+  color: #211a42;
+}
+[data-theme="light"] .sun,
+[data-theme="dark"] .moon {
+  display: none;
+}
+@media (max-width: 520px) {
+  body[data-phase] header {
+    flex-wrap: wrap;
+  }
+}
+
+/* Keep illustrations, drawing colors, QR codes and player markers intact. */
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(#393450 1px, transparent 1.5px) 0 0 / 20px 20px,
+    #141227;
+  color: #f8f5ff;
+}
+[data-theme="dark"] #appearance:not(:hover) {
+  background: #292543;
+  color: #ffda54;
+}
+[data-theme="dark"] body:not([data-phase]) header a:first-child {
+  color: #ff9464;
+}
+[data-theme="dark"] h1::before {
+  background: #694ba5;
+}
+[data-theme="dark"] #home .intro p,
+[data-theme="dark"] #home .comparison-note {
+  color: #d5cfea;
+}
+[data-theme="dark"] #status {
+  color: #ffa9c9;
+}
+[data-theme="dark"] #join,
+[data-theme="dark"] #home #library article,
+[data-theme="dark"] body #room .lobby .panel:first-child,
+[data-theme="dark"] body #room .panel,
+[data-theme="dark"] body dialog {
+  color: #f8f5ff;
+  background: #292543;
+  border-color: #766e99;
+  box-shadow: 4px 5px #09081b;
+}
+[data-theme="dark"] #home #library article h2,
+[data-theme="dark"] .arcade #room .panel :is(h2, h3),
+[data-theme="dark"] body #room .round h2 {
+  color: var(--accent, #f8f5ff);
+}
+[data-theme="dark"] #home input,
+[data-theme="dark"] :is(input, textarea, select) {
+  background: #19162e;
+  color: #fff;
+  border-color: #968cbf;
+  color-scheme: dark;
+}
+[data-theme="dark"] input::placeholder {
+  color: #c1bada;
+}
+[data-theme="dark"] #dd-count {
+  color: #cbb7ff;
+}
+[data-theme="dark"] #room .pin-timers > div:not([aria-current]) span:not(#clock) {
+  color: #d5cfea;
+}
+[data-theme="dark"] #room .pin-timers [aria-current],
+[data-theme="dark"] #room :is(.dd-podium, .dd-lead, .dd-prizes),
+[data-theme="dark"] :is(dialog, #room) button:not(.quiet, :where(#tools button)),
+[data-theme="dark"] #room :is(.person, .answers div, .picks div, #hint, #feed div, .pin-key span, #clock:not(.urgent)) {
+  color: #18162a;
+}
+[data-theme="dark"] body.signal #room :is(.person, #clock:not(.urgent)) {
+  color: #83fbd2;
+}
+[data-theme="dark"] #room .standings div:not(.me) {
+  background: #ffffff12;
+}
+
+/* Games with a naturally dark backdrop also need a light option. */
+[data-theme="light"] body:is(.arcade, .signal, [data-mode="punch"], [data-mode="meld"], [data-mode="bluff"], [data-mode="agent"]) {
+  background: radial-gradient(ellipse at top, #eee7ff, #fff9ed);
+  color: #211a42;
+}
+html[data-theme="light"] body header {
+  color: #211a42;
+}
+[data-theme="light"] body.signal #room .panel,
+[data-theme="light"] body.signal dialog,
+[data-theme="light"] #room .sf {
+  background: #fffefa;
+  color: #211a42;
+}
+[data-theme="light"] body.signal #room :is(small, #clock:not(.urgent)) {
+  color: #096455;
+}
+[data-theme="light"] .signal .readout div {
+  color: white;
+}
+[data-theme="light"] .arcade #room h2 {
+  color: #473598;
+}
+[data-theme="light"] .arcade #room small {
+  color: #211a42;
+}
+[data-theme="light"] #room .sf-seats .sf-active {
+  color: white;
+}
+[data-theme="light"] #room .sf-seats > :not(.sf-active) b {
+  color: #a41b40;
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: #80e3ff;
+}
