@@ -26,12 +26,12 @@ Pinpoint is finished and is the example to copy (`assets/party/pinpoint.css`). T
 | Doodle Dash | Done: POW burst, points stamped on, rows trade places | Done: podium and paper confetti. The only game with confetti |
 | Knockout | The loser’s bot is flung off the edge of the screen | The winning bot fills the screen under a floodlight |
 | Signal Lost | Static clears to show the interceptor. The waveform spikes if caught and flatlines if they escape | Every line locks to one clean wave under the name |
-| Most Likely | A sash unrolls over the pick, then the award title | The sash goes on the winner’s name with a crown |
-| Punchline | Lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Curtain call: the curtain parts on the name |
+| Most Likely | Done: a sash unrolls over the pick, then the award title | Done: the sash goes on the winner’s name with a crown |
+| Punchline | Done: lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Done: curtain call, the curtain parts on the name |
 | Double Agent | A black bar slides off the Agent’s name, then CAUGHT or ESCAPED is stamped | The file closes and the winner’s name is stamped on the cover |
 | Pinpoint | Done: darts slide in, the band opens with ripples, a bullseye lights the whole board | Done: the winner’s dart drops into the bull |
 | Mind Meld | Matching answers drift together and fuse. A full meld merges the backdrop too | The two heads merge around the name |
-| Bluff Bowl | Bluffs flip over one by one, the truth last | The trophy drops in and its sunglasses slide on |
+| Bluff Bowl | Done: bluffs flip over one by one, the truth last | Done: the trophy drops in and its sunglasses slide on |
 | Short Fuse | The burst, a scorch mark and a heart going out | The last fuse fizzles out beside the survivor |
 
 ## Overlap check

@@ -51,7 +51,7 @@ const assert = require("node:assert/strict");
       await tv.waitForSelector("#qr canvas");
       assert.equal(await toggle.getAttribute("aria-pressed"), "true");
       const panel = tv.locator(".lobby .panel").last();
-      const background = () => panel.evaluate(el => getComputedStyle(el).backgroundColor);
+      const background = () => panel.evaluate(el => getComputedStyle(el).background);
       const dark = await background();
       await toggle.press("Enter");
       assert.notEqual(await background(), dark, slug);
