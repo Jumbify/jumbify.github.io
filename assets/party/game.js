@@ -1,4 +1,5 @@
 import { gameId } from "./tutorial.js";
+import { accessReady, showAccess, openPass } from "./access.js";
 import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presentation.js";
 import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
@@ -83,10 +84,15 @@ async function createRoom(id, name = "") {
   const buttons = document.querySelectorAll(".controls button, #partyHost button");
   for (const button of buttons) button.disabled = true;
   try {
+    await accessReady;
     const url = new URL("/party/create", location.origin);
     if (id !== "create") url.searchParams.set("game", id);
     if (name) url.searchParams.set("phonesOnly", "1");
     const result = await fetch(url, { method: "POST" });
+    if (result.status === 428) {
+      status.textContent = "Allow cookies and reload to host a game.";
+      return;
+    }
     if (!result.ok) throw Error();
     const data = await result.json();
     enter(data.code, data.token, name);
@@ -122,6 +128,10 @@ function enter(id, token, name) {
     ws.onopen = () => send({ type: "join", token, name, seen: name ? seenGames() : [] });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
+      if (data.accessError) {
+        openPass("Could not check free plays. Please try starting again.");
+        return;
+      }
       if (data.pad || data.rtc || data.cue || data.arena) {
         packet(data);
         return;
@@ -167,6 +177,7 @@ function enter(id, token, name) {
       home.hidden = true;
       room.hidden = false;
       game = data;
+      showAccess(game);
       deadline = game.remaining == null ? Infinity : Date.now() + game.remaining;
       render();
       renderWait();
@@ -196,6 +207,7 @@ function enter(id, token, name) {
       dispose();
       stopTutorial();
       game = null;
+      showAccess(null);
       music(null);
       stayAwake();
       delete document.body.dataset.phase;
@@ -224,7 +236,7 @@ const initial = new URLSearchParams(location.search).get("room");
 if (/^[A-Z2-9]{5}$/.test(initial)) {
   $("code").value = initial;
   const saved = JSON.parse(sessionStorage.getItem("party-" + initial));
-  if (saved) enter(initial, saved.token, saved.name);
+  if (saved) accessReady.then(() => enter(initial, saved.token, saved.name));
   else {
     $("library").hidden = true;
     $("partyHost").hidden = true;
@@ -775,7 +787,10 @@ function draw() {
         settings(active);
       if (game.pace) paceSettings();
       if (game.owner) $("start").nextElementSibling.after($("settings"));
+      if (game.access?.remaining === 0 && !game.access.premium)
+        $("start").textContent = "Unlock to play";
       $("start").onclick = () => {
+        if (game.access?.remaining === 0 && !game.access.premium) return openPass();
         if (game.fuse) unlockFuse();
         if (game.arcade) enableSound();
         send({ type: "start" });

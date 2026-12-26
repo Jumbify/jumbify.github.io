@@ -15,23 +15,25 @@ const hook = registerHooks({
 const { Room } = await import("../party.mjs");
 hook.deregister();
 
-async function setup(game, phonesOnly = true) {
+async function setup(game, phonesOnly = true, env) {
   const sockets = [];
   const room = new Room({
     id: { name: "ABCDE" },
     blockConcurrencyWhile: (fn) => fn(),
     getWebSockets: () => sockets,
+    getTags: socket => socket.tags,
     storage: { get() {}, put() {}, setAlarm() {} },
   });
+  room.env = env;
   await Promise.resolve();
   const response = await room.fetch(new Request(
     "https://example.org/party/create?game=" + game + (phonesOnly ? "&phonesOnly=1" : ""),
-    { method: "POST" },
+    { method: "POST", headers: {cookie: "__Host-party=" + crypto.randomUUID()} },
   ));
   const { token } = await response.json();
-  async function join(name, key = crypto.randomUUID()) {
+  async function join(name, key = crypto.randomUUID(), tags = []) {
     const socket = {
-      readyState: 1,
+      readyState: 1, tags,
       serializeAttachment(value) { this.key = value; },
       deserializeAttachment() { return this.key; },
       close() { this.readyState = 3; },
@@ -243,3 +245,38 @@ test("selection respects game capacity without evicting players", async () => {
   assert.equal(owner.view.mode, "likely");
   assert.equal(owner.view.players.length, 9);
 });
+for (const game of games) {
+  test(game + " blocks exhausted hosts until a verified premium guest joins", async () => {
+    let debits = 0;
+    const env = {
+      STRIPE_SECRET_KEY: "rk_test_fixture", STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+      PARTY_PRICE_ID: "price_fixture",
+      ACCESS: { getByName: () => ({
+        status: () => ({ remaining: 0, premium: false }),
+        use: () => { debits++; return null; },
+      }) },
+    };
+    const { owner, guest, room, join } = await setup(game, true, env);
+    guest.readyState = 3;
+    await owner.act("start");
+    assert.equal(debits, 0);
+    guest.readyState = 1;
+    await join("Lou");
+    await join("Ace");
+    await owner.act("start", { premium: true });
+    assert.equal(debits, 1);
+    assert.equal(owner.view.phase, "lobby");
+    assert.equal(guest.view.access.remaining, 0);
+    assert(!JSON.stringify(guest.view).includes(room.s.buyer));
+    await owner.act("selectGame", { game: "party" });
+    assert.equal(owner.view.access.remaining, 0);
+    const buyer = await join("Sam", crypto.randomUUID(), ["paid"]);
+    assert.equal(owner.view.access.premium, true);
+    buyer.close();
+    await owner.act("selectGame", { game });
+    assert.equal(owner.view.access.premium, true);
+    await owner.act("start");
+    assert.notEqual(owner.view.phase, "lobby");
+    assert.equal(debits, 1);
+  });
+}

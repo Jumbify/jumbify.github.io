@@ -16,7 +16,8 @@ const assert = require("node:assert/strict");
     await owner.goto(hub);
     const links = await owner.locator("article h2 a").evaluateAll(nodes => nodes.map(a => a.href));
     assert.equal(links.length, 10);
-    for (const link of links) {
+    const trial = process.argv.includes("--trial");
+    for (const [index, link] of links.entries()) {
       console.log(link);
       await owner.goto(link);
       await owner.click("article:visible .phones-only");
@@ -36,6 +37,25 @@ const assert = require("node:assert/strict");
       await owner.waitForSelector("#room .person:nth-child(4)");
       assert.equal(await owner.locator("#room .person").count(), 4);
       assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), link);
+      if (trial) {
+        assert.match(await owner.innerText("#playCount"), index === 3 ? /Free games used/ : new RegExp((3 - index) + " free"));
+        if (index === 3) {
+          await owner.click("#start");
+          await owner.waitForSelector("#buyPass");
+          assert.match(await owner.innerText("#buyPass"), /7.99/);
+          assert.equal(await owner.getAttribute("body", "data-phase"), "lobby");
+          await guests[0].click("#openPass");
+          await guests[0].fill("#passCode", "invalid");
+          await guests[0].click("#restorePass button");
+          await guests[0].waitForSelector("#passMessage:not(:empty)");
+          assert.match(await guests[0].innerText("#passMessage"), /invalid/);
+          await guests[0].goto(hub);
+          await guests[0].waitForSelector("#playCount");
+          assert.match(await guests[0].innerText("#playCount"), /3 free/);
+          assert.deepEqual(errors, []);
+          break;
+        }
+      }
       await owner.click("#start");
       await owner.click("#skipTutorial");
       for (const page of phones) {
