@@ -138,6 +138,8 @@ const { chromium } = require("playwright"),
           "Guesser +300 · Artist +225",
         ],
       );
+      await tv.waitForSelector(".dd-sketch");
+      assert.equal(await tv.locator(".dd-sketch animateMotion").count(), 1);
       const index = artist === a ? 2 : 1;
       const chosen = await artist
         .locator("#options button b")
@@ -198,6 +200,12 @@ const { chromium } = require("playwright"),
           .getImageData(0, 0, 800, 600)
           .data.some(Boolean);
       await tv.waitForFunction(ink);
+      await tv.waitForSelector("#dd-pen", { state: "attached" });
+      assert.equal(await artist.locator("#dd-pen").count(), 0);
+      await tv.waitForFunction(
+        () =>
+          getComputedStyle(document.querySelector("#dd-pen")).opacity === "0",
+      );
       const center = async (page, painted) =>
         page.waitForFunction((expected) => {
           const board = document.querySelector("#board");
@@ -277,6 +285,18 @@ const { chromium } = require("playwright"),
         await tv.innerText("#hint"),
         artist === a ? "Bear +300 · Fox +225" : "Fox +200 · Bear +150",
       );
+      await tv.waitForSelector("#dd-cheers");
+      assert.equal(await tv.locator("#dd-cheers button").count(), 0);
+      await Promise.all(
+        pages
+          .slice(1)
+          .map((page) => page.click("#dd-cheers button:first-child")),
+      );
+      for (const page of pages) {
+        await page.waitForSelector('#dd-cheers [aria-label="Applause · 2"]');
+      }
+      assert.equal(await b.locator(".dd-float").count(), 0);
+      assert.equal(await a.locator("#dd-cheers button:disabled").count(), 4);
       console.log("scored");
     }
     await tv.waitForSelector('[data-phase="countdown"] #dd-count');
