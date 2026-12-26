@@ -64,10 +64,13 @@ const assert = require("node:assert/strict");
       const outside = (p) => p.evaluate(() => {
         const copy = document.body.cloneNode(true);
         copy.replaceChildren(copy.querySelector("#room"));
+        copy.removeAttribute("style"); // The age of the last report.
         copy.querySelectorAll(".secret > :not(summary), #clock").forEach((n) => n.remove());
         return copy.outerHTML.replace(/--(since|age): *-?[\d.]+m?s/g, "");
       });
-      assert((await outside(phones[spy])) === (await outside(phones[(spy + 1) % 4])), "the interceptor's phone stands out");
+      const same = async (when) => assert((await outside(phones[spy])) ===
+        (await outside(phones[(spy + 1) % 4])), "the interceptor's phone stands out " + when);
+      await same("while writing");
       const word = await phones[(spy + 1) % 4].innerText(".secret h2");
       await phones[spy].reload();
       await phones[spy].waitForSelector("#transmit");
@@ -79,23 +82,72 @@ const assert = require("node:assert/strict");
         await p.click("#transmit button");
       }
       await tv.waitForSelector('[data-phase="vote"]');
-      for (const [i, p] of phones.entries()) {
-        await p
-          .locator(".ballot button")
-          .getByText(i === spy ? word : "Player" + spy, { exact: true })
-          .click();
+      await Promise.all(phones.map((p) => p.waitForSelector(".secret")));
+      await same("before voting");
+      for (const p of phones) {
+        assert(await p.locator(".ballot").isHidden());
+        // Every clue is readable well before voting matters.
+        await p.waitForFunction(() => [...document.querySelectorAll(".readout span")].every(
+          (n) => getComputedStyle(n).opacity === "1"), null, { timeout: 2500 });
+        await p.click(".secret summary");
       }
-      await tv.waitForSelector(".report");
-      // Static covers the name and the scope stays noisy until their beats.
-      assert.deepEqual(await tv.evaluate(() => [".tuned b", ".unmasked strong", ".scope.caught .tone", ".readout .spy"].map(
-        (s) => getComputedStyle(document.querySelector(s)).opacity)), ["0", "0", "0", "0"]);
-      await tv.waitForFunction(() => getComputedStyle(document.querySelector(".unmasked strong")).opacity === "1");
+      const caught = round !== 2;
+      const vote = async (i) => {
+        const name = i === spy ? word : "Player" + (caught ? spy : (i + 1) % 4 === spy ? (i + 2) % 4 : (i + 1) % 4);
+        await phones[i].locator(".ballot button").getByText(name, { exact: true }).click();
+      };
+      const last = (spy + 2) % 4;
+      for (const i of [0, 1, 2, 3]) if (i !== last) await vote(i);
+      await Promise.all([spy, (spy + 1) % 4].map((i) => phones[i].waitForSelector("#locked")));
+      assert.doesNotMatch(await phones[spy].innerText("#room"), new RegExp("Your vote|" + word));
+      await same("after voting");
+      const before = await tv.locator(".backdrop").evaluate((n) => getComputedStyle(n.lastElementChild).opacity);
+      await vote(last);
+      // Every screen is taken over, and nothing underneath or in the wave says
+      // who it was or how it went until the dial has stopped.
+      for (const p of [tv, ...phones]) {
+        await p.waitForSelector(".hijack");
+        const early = await p.evaluate(() => ({
+          covered: [[.1, .1], [.5, .5], [.9, .9], [.5, .95]].every(([x, y]) =>
+            document.elementFromPoint(innerWidth * x, innerHeight * y)?.closest(".hijack")),
+          verdict: [".hijack strong", ".hijack .tone"].map((s) => getComputedStyle(document.querySelector(s)).opacity),
+          names: new Set([...document.querySelectorAll(".stations b")].map((n) => {
+            const { color, opacity, transform } = getComputedStyle(n);
+            return [color, opacity, transform === "none" || n.matches(":last-child")].join();
+          })).size,
+        }));
+        assert(early.covered, "the report shows around the interceptor");
+        assert.deepEqual(early.verdict, ["0", "0"]);
+        assert.equal(early.names, 1, "the interceptor's name stands out on the dial");
+      }
+      assert.equal(await tv.locator(".backdrop").evaluate((n) => getComputedStyle(n.lastElementChild).opacity), before);
+      assert.equal(await tv.locator(".stations b").last().innerText(), "Player" + spy);
+      const stops = await Promise.all([tv, ...phones].map((p) => p.locator(".stations").innerText()));
+      assert.equal(new Set(stops).size, 1, "screens seek past different names");
+      if (round === 2) {
+        // A tap skips ahead without pressing what's underneath.
+        const { x, y } = await tv.evaluate(() => {
+          const r = document.querySelector("#next").getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        });
+        await tv.mouse.click(x, y);
+        assert.equal(await tv.locator(".hijack").count(), 0);
+        assert.equal(await tv.locator("body").getAttribute("data-phase"), "report");
+        assert.match(await tv.innerText(".report"), /escaped/i);
+        await tv.reload();
+        await tv.waitForSelector(".report");
+        assert.equal(await tv.locator(".hijack").count(), 0, "a reload replays the reveal");
+        await tv.click("#next");
+        continue;
+      }
+      await tv.waitForFunction(() => getComputedStyle(document.querySelector(".hijack strong")).opacity === "1");
+      await tv.waitForFunction(() => getComputedStyle(document.querySelector(".hijack")).visibility === "hidden");
       assert.match(await tv.innerText(".report"), /was caught/i);
       if (round === 3) {
         await tv.reload();
         await tv.waitForSelector(".winner");
-        assert.deepEqual(await tv.evaluate(() => [".winner", ".scope.lock .tone", ".readout .spy"].map(
-          (s) => getComputedStyle(document.querySelector(s)).opacity)), ["1", "1", "1"]);
+        assert.deepEqual(await tv.evaluate(() => [".winner", ".scope.lock .tone"].map(
+          (s) => getComputedStyle(document.querySelector(s)).opacity)), ["1", "1"]);
       }
       if (round < 3) await tv.click("#next");
     }

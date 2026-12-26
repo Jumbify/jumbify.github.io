@@ -304,7 +304,9 @@ Select the second game on /partygames. Four to ten phones join the shared
 screen. Choose three rounds or a full rotation with one interceptor turn per player. Tap to check your secret on your phone. The crew sees
 one answer, while the interceptor sees three candidates. Everyone sends
 one clue in 45 seconds. After the simultaneous reveal, the crew votes and
-the interceptor guesses in parallel for up to 60 seconds.
+the interceptor guesses in parallel for up to 60 seconds. Both tap to open
+their ballot, so nobody nearby can tell the two apart. The result takes over
+every screen for about six seconds. Tap to skip it.
 
 Each correct vote or decode earns one point. Players who submitted clues
 earn another point if their side wins the vote. Only a unique top vote
@@ -312,6 +314,8 @@ against the interceptor counts as a catch. Ties allow escape.
 
 Run `node --test tests/signal.test.mjs` for rules and privacy checks and
 `node tests/signal.cjs http://localhost:8787` for a three-round browser match.
+`node tests/signal-room.cjs http://localhost:8787` fills a room of ten and
+checks that the TV type stays large.
 
 ### Shared round games
 
