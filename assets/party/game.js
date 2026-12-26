@@ -395,7 +395,7 @@ function render() {
     return;
   }
   stopFuse();
-  const minimum = game.fuse || game.mode ? 3 : game.signal ? 4 : 2;
+  const minimum = game.min ?? (game.fuse ? 3 : game.signal ? 4 : 2);
   if (game.mode) body.dataset.mode = game.mode;
   if (game.mode && phase !== "lobby") {
     renderRound(room, game, send, escape);

@@ -46,7 +46,7 @@ simulate the controller. Verify Edge input and live gameplay separately on hardw
 Open /partygames on the shared screen. Select a game title to share its
 page, or choose Host game to start immediately. The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
-/partygames/punchline, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
+/partygames/punchline, /partygames/double-agent, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
@@ -191,9 +191,12 @@ Play again returns to the lobby with scores cleared.
 | --- | --- | --- | --- |
 | Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count with at least two votes per winner. Scores stay hidden until the end. |
 | Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. Saved drafts play at timeout. An unopposed answer earns half the available votes, rounded up. |
+| Double Agent | 4–12 | 3 | Solve for two points each or the Agent gets two. A correct vote earns one point. The Agent earns one for escaping. |
 | Pinpoint | 3–12 | One per player | Guesses within 5, 10 or 20 marks earn 3, 2 or 1 point. The guide earns the rounded average, including misses. |
 | Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Matches ignore spacing, punctuation, accents, articles, case and common plurals. |
 | Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. |
+
+Double Agent draws from the easy and medium word packs. The Handler and hidden Agent see the word. Everyone else asks questions out loud while the Handler taps Yes, No or Maybe. After six answers the first letter appears. After twelve, the remaining time drops to at most 15 seconds. The Handler taps Solved as soon as someone guesses correctly. Otherwise questioning ends when the clock runs out. Everyone then has 30 seconds to vote. A tie lets the Agent escape. Losing the Handler past the reconnect window during questions skips the round. Four connected players are needed for each new round. Run `node tests/agent.cjs http://localhost:8787` for a full-room match and replay.
 
 Pinpoint gives the guide 45 seconds to say a clue aloud and tap Clue given. A missed clue skips the round. Everyone else has 25 seconds to lock in a private guess on a 0–100 scale. Only the guide sees the target until the reveal. Scales and scoring live in pinpoint.mjs.
 

@@ -39,7 +39,7 @@ function setup(mode, n = 3) {
 }
 test("only a host can start, advance and reset a room, and old submissions expire", () => {
   for (const mode of Object.keys(modes)) {
-    const { s, send, play } = setup(mode);
+    const { s, send, play } = setup(mode, modes[mode].min ?? 3);
     assert(!setup(mode, 2).send(-1, "start"));
     assert(!send(0, "start"));
     assert(send(-1, "start"));
@@ -244,4 +244,64 @@ test("Pinpoint skips missing clues and scores locked guesses at timeout", () => 
   assert(play(2, 0));
   timeout(s);
   assert.deepEqual(s.players.map(p => p.score), [0, 2, 3]);
+});
+
+test("Double Agent limits word access and Handler actions, then seals votes", () => {
+  assert(!setup("agent", 3).send(-1, "start"));
+  const { s, send, play, view } = setup("agent", 4);
+  assert(send(-1, "start"));
+  const { handler, spy, word } = s.agent;
+  const others = [0, 1, 2, 3].filter(i => i !== handler && i !== spy);
+  for (const seat of [-1, ...others]) {
+    assert.equal(view(seat).secret, undefined);
+    assert.equal(view(seat).hint, null);
+    assert(!play(seat, "solved"));
+  }
+  assert.equal(view(handler).secret, word);
+  assert.equal(view(spy).secret, word);
+  assert(!play(spy, "No"));
+  assert(!play(handler, "Yes!"));
+  const turn = s.turn;
+  for (let i = 0; i < 6; i++) assert(play(handler, "Maybe"));
+  assert(!send(handler, "submit", { turn, value: "Yes" }));
+  assert.equal(view().hint, word[0].toUpperCase());
+  assert(play(handler, "solved"));
+  for (const invalid of [handler, others[0], "1", 1.1, -1, 4])
+    assert(!play(others[0], invalid));
+  assert(play(others[0], spy));
+  assert(!play(others[0], others[1]));
+  assert.equal(view().votes, undefined);
+  assert.equal(view().done, undefined);
+  assert(play(others[1], spy));
+  assert(play(handler, spy));
+  assert(play(spy, others[0]));
+  assert.equal(s.phase, "report");
+  assert.equal(s.agent.caught, true);
+  assert.deepEqual(s.players.map(p => p.score), s.players.map((_, i) => i === spy ? 0 : 3));
+  assert(!act(s, -1, {turn: s.turn, type: "next"}, p => p !== s.players[0]));
+  assert(send(-1, "next"));
+  assert.notEqual(s.agent.word, word);
+  assert.notEqual(s.agent.handler, handler);
+});
+
+test("Double Agent caps answers, awards an escaped tie and skips a missing Handler", () => {
+  const { s, send, play } = setup("agent", 4);
+  send(-1, "start");
+  const { handler, spy } = s.agent;
+  const analyst = [0,1,2,3].find(i => i !== handler && i !== spy);
+  for (let i = 0; i < 12; i++) assert(play(handler, "No"));
+  assert(!play(handler, "Yes"));
+  assert(s.until <= Date.now() + 15000);
+  timeout(s);
+  assert(play(handler, spy));
+  assert(play(spy, analyst));
+  timeout(s);
+  assert.equal(s.players[spy].score, 3);
+  assert.equal(s.players[handler].score, 1);
+  send(-1, "next");
+  s.players[s.agent.handler].away = true;
+  skipAbsent(s);
+  assert.equal(s.phase, "report");
+  assert(s.agent.skipped);
+  assert.equal(s.players[spy].score, 3);
 });
