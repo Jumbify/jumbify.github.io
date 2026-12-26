@@ -79,3 +79,16 @@ export function addCheer(state, seat, message) {
   state.cheers[seat] = message.choice;
   return true;
 }
+
+// Strokes are stored in an 800 by 600 space. The bitmap matches the pixels the
+// board covers, so lines stay sharp at any size. Resizing clears the picture.
+export function fitBoard(canvas) {
+  const width = Math.min(4000, Math.round(canvas.clientWidth * devicePixelRatio));
+  if (!width || width === canvas.width) return false;
+  canvas.width = width;
+  canvas.height = Math.round(width * 0.75);
+  canvas
+    .getContext("2d")
+    .setTransform(canvas.width / 800, 0, 0, canvas.height / 600, 0, 0);
+  return true;
+}
