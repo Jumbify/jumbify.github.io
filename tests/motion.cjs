@@ -117,9 +117,12 @@ const base = process.argv[2] + "/partygames";
     await tv.click("#start");
     await tv.click("#skipTutorial");
     await phones[0].click("#clueReady");
-    const backdrop = () => tv.evaluate(() => [...document.querySelectorAll(".backdrop i")].map(
-      (ring) => getComputedStyle(ring).backgroundColor));
-    const cool = await backdrop();
+    // How lit up the rings around the board are.
+    const heat = () => tv.evaluate(() => {
+      const { display, opacity } = getComputedStyle(document.querySelector(".pin-dial"), "::after");
+      return display === "none" ? 0 : Number(opacity);
+    });
+    assert.equal(await heat(), 0);
     const target = await phones[0].locator(".pin-scale output b").innerText();
     for (const phone of phones.slice(1)) {
       await phone.waitForSelector("#dial");
@@ -127,20 +130,40 @@ const base = process.argv[2] + "/partygames";
       await phone.click("#lockPin");
     }
     await tv.waitForSelector(".pin-stage");
-    assert.deepEqual(await backdrop(), cool, "the backdrop must not announce a bullseye");
+    assert.equal(await heat(), 0, "the rings must not announce a bullseye");
     await tv.reload();
     await tv.waitForSelector(".pin-stage");
-    const hidden = await tv.evaluate(() => [".pin-zones", ".pin-flag", ".side"].map(
-      (s) => getComputedStyle(document.querySelector(s)).visibility));
-    assert.deepEqual(hidden, ["hidden", "hidden", "hidden"]);
+    const secrets = [".pin-zones", ".pin-needle", ".pin-best", "output.pin-hub", ".pin-highlight", ".side"];
+    // From the first dart until the needle stops, on the TV and on phones.
+    for (const screen of [tv, ...phones]) {
+      const early = await screen.evaluate((secrets) => {
+        const stage = document.querySelector(".pin-stage");
+        const land = parseFloat(stage.style.getPropertyValue("--land"));
+        const elapsed = parseFloat(stage.style.getPropertyValue("--elapsed"));
+        const all = document.getAnimations().filter((a) => stage.contains(a.effect.target));
+        const times = all.map((a) => a.currentTime);
+        all.forEach((a) => a.pause());
+        const at = (ms) => {
+          all.forEach((a) => (a.currentTime = ms - elapsed));
+          return secrets.filter((s) => getComputedStyle(document.querySelector(s)).visibility !== "hidden");
+        };
+        const seen = [600, land - 1801, land - 20, land + 800].map(at);
+        const text = (at(land - 20), document.querySelector("#room").innerText);
+        all.forEach((a, i) => { a.currentTime = times[i]; a.play(); });
+        return { seen, text };
+      }, secrets);
+      assert.deepEqual(early.seen.slice(0, 3), [[], [], [".pin-needle"]]);
+      assert.deepEqual(early.seen[3], secrets);
+      assert.doesNotMatch(early.text, /Target|Bullseye|away|\+\d|Closest:/);
+    }
     await tv.waitForFunction(() => getComputedStyle(document.querySelector(".side")).visibility === "visible");
     await tv.waitForTimeout(1300);
-    assert.notDeepEqual(await backdrop(), cool, "a bullseye lights the target");
+    assert.equal(await heat(), 1, "a bullseye lights the rings");
     const totals = await tv.locator(".standings b").allTextContents();
     await tv.reload();
     await tv.waitForSelector(".pin-stage");
     assert.deepEqual(await tv.locator(".standings b").allTextContents(), totals);
-    assert(await tv.isVisible(".pin-flag"));
+    assert(await tv.isVisible("output.pin-hub"));
     console.log("Reload during a reveal passed");
 
     // Bluff Bowl: scores hold until the truth is out, and a reload skips ahead.

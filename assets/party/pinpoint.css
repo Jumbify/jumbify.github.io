@@ -27,6 +27,10 @@ body[data-mode="pinpoint"] {
   --near: #ff7a68;
   --middle: #ffb057;
   --outer: #ffe08a;
+  --rim: #14243d;
+  --face: #fffaf0;
+  --band: #dcf5ee;
+  --line: #14243d;
   --enter: pin-enter;
   --join: pin-stick;
   --lock: pin-stick;
@@ -58,18 +62,8 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(3) { --cool: #0e4643; }
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(4) { --cool: #0a3735; }
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(5) { --cool: #1b6a64; }
-/* A bullseye or a winner lights it up. Until then it must look like any other
-   round, or it would give the result away. */
-[data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop {
-  i:nth-child(4) { background: var(--middle); }
-  i:nth-child(5) { background: var(--near); }
-}
-[data-theme="light"] [data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop i:nth-child(3) {
-  background: var(--outer);
-}
-
 /* Everyone is a dart. The dot is hollow until it lands. */
-[data-mode="pinpoint"] :is(.crew .person, .roster span, .standings span)::before {
+[data-mode="pinpoint"] :is(.crew .person, .roster span)::before {
   content: "";
   display: inline-block;
   flex: none;
@@ -82,218 +76,16 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
   background: var(--seat);
   vertical-align: -.05em;
 }
-[data-theme="dark"] [data-mode="pinpoint"] :is(.crew .person, .roster span, .standings span)::before { outline: 1px solid #ffffff80; }
+[data-theme="dark"] [data-mode="pinpoint"] :is(.crew .person, .roster span)::before { border-color: color-mix(in srgb, var(--seat) 40%, white); }
 [data-mode="pinpoint"] .roster span:not(.done)::before { background: none; }
 [data-mode="pinpoint"] .tick { display: none; }
 [data-mode="pinpoint"] .crew .person { align-items: baseline; }
 .shared[data-mode="pinpoint"] .crew:has(.person:nth-child(7)) .person { margin: 0 .8em 0 0; }
-.pin-scale {
-  margin: 1em auto;
-  text-align: center;
-  font-weight: 800;
-}
-.poles {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1em;
-  text-align: left;
-  line-height: 1.2;
-}
-.poles span { max-width: 48%; }
-.poles span:last-child { text-align: right; }
-.poles em {
-  display: block;
-  font-style: normal;
-  font-size: .8em;
-  color: #564f68;
-}
-.pin-scale .rail {
-  margin: .5em 20px .6em;
-  position: relative;
-  height: 1.7em;
-  border-radius: 2em;
-  background:
-    repeating-linear-gradient(90deg, #14243d33 0 2px, transparent 2px 10%),
-    #a5e0d3;
-}
-.pin-scale .rail:has(output) { margin-top: 3.2em; }
-.pin-scale i, .pin-scale #dial {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.pin-scale i {
-  left: var(--pos);
-  width: .4em;
-  height: 2.5em;
-  margin-left: -.2em;
-  border-radius: 1em;
-  background: #14243d;
-  box-shadow: 0 0 0 3px white;
-}
-/* A label pointing at --pos. It stays on the scale near either end. */
-.pin-flag {
-  position: absolute;
-  bottom: calc(100% + .65em);
-  left: clamp(3em, var(--pos), 100% - 3em);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  background: #14243d;
-  color: white;
-  border-radius: .5em;
-  padding: .2em .6em;
-}
-.rail .pin-flag { left: clamp(3.6em, var(--pos), 100% - 3.6em); }
-.pin-flag b { font-size: 1.3em; }
-.pin-scale #dial {
-  appearance: none;
-  left: -20px;
-  width: calc(100% + 40px);
-  height: 56px;
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  margin: 0;
-  padding: 0;
-  box-shadow: none;
-}
-.pin-scale #dial::-webkit-slider-thumb {
-  appearance: none;
-  background: #14243d;
-  border: 4px solid white;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-}
-.pin-scale #dial::-moz-range-thumb {
-  background: #14243d;
-  border: 4px solid white;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-}
-.pin-scale #dial:focus-visible {
-  outline: 3px solid #2351c1;
-  border-radius: 2em;
-}
-.pin-scale button { margin-top: 1.5em; }
 .pin-options {
   display: flex;
   flex-wrap: wrap;
 }
 .pin-options button { flex: 1 0 auto; }
-.pin-board {
-  --names: 24%;
-  --values: 3.6em;
-  margin: .4em 0;
-}
-.pin-board .poles { padding: 0 var(--values) 0 var(--names); }
-.pin-field {
-  position: relative;
-  isolation: isolate;
-  padding-top: 2.7em;
-}
-/* One target band runs behind every lane, so guesses compare at a glance. */
-.pin-band {
-  position: absolute;
-  z-index: -1;
-  inset: 2.7em var(--values) 0 var(--names);
-  background:
-    repeating-linear-gradient(90deg, #172a461f 0 1px, transparent 1px 10%),
-    #18263e0d;
-  border-radius: .4em;
-}
-.pin-band .pin-flag { bottom: calc(100% + .45em); }
-.pin-zones {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(to right,
-    transparent calc(var(--pos) - 20%),
-    var(--outer) calc(var(--pos) - 20%) calc(var(--pos) - 10%),
-    var(--middle) calc(var(--pos) - 10%) calc(var(--pos) - 5%),
-    var(--near) calc(var(--pos) - 5%) calc(var(--pos) + 5%),
-    var(--middle) calc(var(--pos) + 5%) calc(var(--pos) + 10%),
-    var(--outer) calc(var(--pos) + 10%) calc(var(--pos) + 20%),
-    transparent calc(var(--pos) + 20%));
-}
-.pin-zones::after {
-  content: "";
-  position: absolute;
-  inset: -.5em auto 0 var(--pos);
-  width: 3px;
-  background: #14243d;
-  transform: translateX(-50%);
-}
-.pin-lane {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--names) 1fr var(--values);
-  align-items: center;
-  min-height: 1.65em;
-  padding: .12em 0;
-  line-height: 1.15;
-}
-.pin-lane + .pin-lane { border-top: 1px solid #18263e1f; }
-.pin-lane b { text-align: left; padding: 0 .6em; overflow-wrap: anywhere; }
-.pin-lane > span { text-align: right; padding-right: .5em; font-variant-numeric: tabular-nums; }
-.pin-lane.best::before {
-  content: "";
-  position: absolute;
-  inset: 1px 0;
-  border: 2px solid #14243d;
-  border-radius: .4em;
-}
-.pin-track { container-type: inline-size; position: relative; height: 1.35em; }
-.pin-mark {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 1.15em;
-  height: 1.15em;
-  border-radius: 50%;
-  background: var(--seat);
-  border: 3px solid white;
-}
-.pin-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .4em .8em;
-  margin-top: .7em;
-}
-.pin-burst {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.pin-burst i {
-  position: absolute;
-  left: var(--pos);
-  top: 50%;
-  width: 70%;
-  aspect-ratio: 1;
-  margin: -35% 0 0 -35%;
-  border: .35em solid white;
-  border-radius: 50%;
-  opacity: 0;
-}
-.pin-highlight { font: italic 1000 1.15em/1.2 system-ui; }
-.pin-bullseye .pin-highlight { font-size: 1.7em; letter-spacing: -.03em; }
-.pin-key { display: flex; gap: .9em; font-size: .8em; }
-.pin-key span::before {
-  content: "";
-  display: inline-block;
-  width: .8em;
-  height: .8em;
-  margin-right: .35em;
-  background: var(--near);
-}
-.pin-key span:nth-child(2)::before { background: var(--middle); }
-.pin-key span:last-child::before { background: var(--outer); }
 .pin-you {
   display: flex;
   align-items: center;
@@ -317,48 +109,12 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
 .pin-you b[data-points="2"] { background: radial-gradient(closest-side, var(--middle) 72%, var(--outer) 73%); }
 .pin-you b[data-points="1"] { background: var(--outer); }
 .pin-you b[data-points="0"] { background: none; border: 3px dashed; color: inherit; opacity: .6; }
-/* The winner's dart in the bull. */
-.pin-target {
-  display: inline-block;
-  position: relative;
-  width: 1.5em;
-  aspect-ratio: 1;
-  margin-right: .3em;
-  border-radius: 50%;
-  vertical-align: -.35em;
-  background: radial-gradient(closest-side, var(--near) 36%, var(--middle) 37% 67%, var(--outer) 68%);
-}
-.pin-target::after {
-  content: "";
-  position: absolute;
-  inset: 34%;
-  border: .06em solid white;
-  border-radius: 50%;
-  background: var(--seat, #14243d);
-}
-.pin-suspense { display: none; }
 @media (min-width: 851px) {
-  .shared[data-mode="pinpoint"] .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 32%);
-  }
-  .shared[data-mode="pinpoint"] .split > .result { grid-area: 1 / 1; }
-  .shared[data-mode="pinpoint"] .split > :is(.side, .pin-suspense) { grid-area: 1 / 2; }
-  .shared .pin-stage .pin-suspense {
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    font-weight: 800;
-    font-size: 1.2em;
-  }
-  .shared .pin-scale:not(.pin-board) .poles { font-size: 1.45em; }
-  .shared .pin-scale:not(.pin-board) .rail { height: 2.6em; }
-  .shared .pin-field:not(:has(> :nth-child(9))) .pin-lane { min-height: 2.2em; }
   /* Small rooms have space for larger lobby text. */
   .shared[data-mode="pinpoint"] .lobby .panel:last-child:not(:has(.person:nth-child(7))) {
     font-size: clamp(18px, 2.7vh, 58px);
   }
   .shared[data-mode="pinpoint"] .lobby .panel:not(:has(.person:nth-child(7))) .pin-options button { flex-basis: 28%; }
-  .shared[data-mode="pinpoint"] .standings div { gap: .3em; }
 }
 
 .pin-timers {
@@ -389,146 +145,363 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
 }
 .pin-next { --beat: none; }
 .pin-next #clock.urgent { color: inherit; }
+[data-mode="pinpoint"] .pin-next { max-width: 58%; }
 
 .pin-label {
   margin: .6em 0 .3em;
   text-align: left;
   font-weight: 800;
 }
-.pin-adjust {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .5em;
+[data-theme="dark"] body[data-mode="pinpoint"] {
+  --rim: #021413;
+  --face: #11534f;
+  --band: #0c403d;
+  --line: #f8f5ff;
 }
-.pin-adjust + .poles { margin-top: 1em; }
-.pin-adjust output { font-size: 1em; }
-.pin-adjust b {
-  display: block;
-  font: 900 2.4em/1.15 system-ui;
+
+/* A round is one dartboard. There is no card: the board's rings carry on
+   across the whole screen, behind everything else. */
+[data-mode="pinpoint"]:has(.pin-round) > .backdrop { display: none; }
+[data-mode="pinpoint"]:has(.pin-round) header { position: relative; z-index: 1; }
+html[data-theme] body[data-mode="pinpoint"] #room .pin-round {
+  isolation: isolate;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+body[data-mode="pinpoint"] #room .pin-round h2 { margin: .3em 0; text-wrap: balance; }
+.pin-round .row { flex-wrap: wrap; justify-content: space-between; gap: .2em 1.4em; }
+.pin-round .row > :last-child { margin-left: 0; }
+#room .pin-round .row small { padding: 0; }
+.pin-round .row > * { white-space: nowrap; }
+#room .pin-round #hurry { text-align: left; }
+.pin-round :is(.note, .place) { margin: 0; }
+.pin-round .place { margin-bottom: .8em; }
+.pin-dial {
+  position: relative;
+  width: var(--dial);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+  container-type: inline-size;
+}
+.pin-dial::before, .pin-dial::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 calc(var(--dial) * .14) #8ae7d6,
+    0 0 0 calc(var(--dial) * .36) #5ed8c0,
+    0 0 0 calc(var(--dial) * .62) #72e0cb,
+    0 0 0 calc(var(--dial) * .92) #5ed8c0,
+    0 0 0 calc(var(--dial) * 1.26) #72e0cb;
+}
+[data-theme="dark"] .pin-dial::before {
+  box-shadow:
+    0 0 0 calc(var(--dial) * .14) #0e4643,
+    0 0 0 calc(var(--dial) * .36) #08312f,
+    0 0 0 calc(var(--dial) * .62) #0c3d3a,
+    0 0 0 calc(var(--dial) * .92) #08312f,
+    0 0 0 calc(var(--dial) * 1.26) #0c3d3a;
+}
+/* The same rings lit up, for a bullseye and for the winner. */
+.pin-dial::after {
+  display: none;
+  box-shadow:
+    0 0 0 calc(var(--dial) * .14) #ff7a68,
+    0 0 0 calc(var(--dial) * .36) #ffb057,
+    0 0 0 calc(var(--dial) * .62) #ffe08a;
+}
+[data-theme="dark"] .pin-dial::after {
+  box-shadow:
+    0 0 0 calc(var(--dial) * .14) #a8362b,
+    0 0 0 calc(var(--dial) * .36) #8a4a14,
+    0 0 0 calc(var(--dial) * .62) #54300f;
+}
+:is(.pin-bullseye, .pin-end) .pin-dial::after { display: block; }
+
+/* The winner’s dart flies in from off the board, and off a phone. */
+.pin-dial svg { display: block; width: 100%; overflow: visible; }
+html:has(.pin-round) { overflow-x: clip; }
+.pin-dial text {
+  font: 800 9px system-ui;
+  text-anchor: middle;
   font-variant-numeric: tabular-nums;
 }
-body[data-mode="pinpoint"] #room .pin-adjust button {
-  width: 48px;
-  height: 48px;
+.pin-rim { fill: var(--rim); }
+.pin-face { fill: var(--face); }
+.pin-ring { fill: var(--band); }
+.pin-bull { fill: var(--rim); }
+.pin-numbers { fill: #fff8dc; }
+.pin-ticks {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-dasharray: .16 .84;
+  stroke-dashoffset: .08;
+  opacity: .45;
+}
+.pin-tens {
+  stroke-width: 6;
+  stroke-dasharray: .4 9.6;
+  stroke-dashoffset: .2;
+  opacity: 1;
+}
+.pin-outer { fill: var(--outer); }
+.pin-middle { fill: var(--middle); }
+.pin-near { fill: var(--near); }
+.pin-needle {
+  fill: #14243d;
+  stroke: #fffaf0;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform: rotate(var(--turn));
+}
+.pin-own { transform: rotate(var(--turn)); }
+.pin-own, .pin-champ {
+  fill: var(--seat);
+  stroke: white;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.pin-steel { fill: #8a97a8; }
+.pin-shaft path {
+  stroke: white;
+  stroke-width: 4.4;
+  stroke-linecap: round;
+}
+.pin-shaft path + path {
+  stroke: var(--seat);
+  stroke-width: 2.4;
+}
+.pin-head {
+  fill: var(--seat);
+  stroke: white;
+  stroke-width: 1.4;
+}
+.pin-mark text { font-weight: 900; font-size: inherit; fill: white; }
+.pin-best { fill: #14243d; stroke: white; stroke-width: .8; }
+[data-theme="dark"] .pin-needle { fill: #fff8dc; stroke: #021413; }
+.pin-burst circle {
+  fill: none;
+  stroke: white;
+  stroke-width: 5;
+  opacity: 0;
+}
+.pin-crown circle { fill: var(--outer); }
+.pin-crown circle:nth-child(2) { fill: var(--middle); }
+.pin-crown circle:nth-child(3) { fill: var(--near); }
+.pin-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+  color: #fff8dc;
+  font: 700 3.6cqw/1 system-ui;
+}
+.pin-hub b {
+  font: italic 1000 13cqw/1 system-ui;
+  letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+}
+.pin-hub:not(output) b { font-size: 16cqw; }
+
+/* Turn the board itself. The range input covers it for keyboards and screen
+   readers, and shows its focus on the rim. */
+.pin-dial:has(#dial) {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pin-dial:has(#dial):active { cursor: grabbing; }
+.pin-round #dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  background: white;
-  font-size: 1.5em;
+  opacity: 0;
+  pointer-events: none;
 }
-.pin-scale :is(#clueReady, #lockPin) {
+.pin-dial:has(#dial:focus-visible) {
+  outline: 4px solid #2351c1;
+  outline-offset: 3px;
+}
+[data-theme="dark"] .pin-dial:has(#dial:focus-visible) { outline-color: #80e3ff; }
+
+.pin-round .poles {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.pin-round .poles span { max-width: 47%; text-wrap: balance; }
+.pin-round .poles span:last-child { text-align: right; }
+.pin-round .poles em {
+  display: block;
+  font: italic 1000 1.25em/1 system-ui;
+}
+.pin-adjust {
+  display: flex;
+  gap: 10px;
+}
+.pin-adjust #lockPin { flex: 1; }
+body[data-mode="pinpoint"] #room .pin-adjust [data-step] {
+  width: 56px;
+  padding: 0;
+  background: white;
+  font-size: 1.6em;
+  line-height: 1;
+}
+.pin-round :is(#lockPin, #clueReady) {
   width: 100%;
   min-height: 54px;
-  margin-top: 1.1em;
 }
-[data-mode="pinpoint"] .pin-next { max-width: 58%; }
-[data-mode="pinpoint"] .round .note:empty { display: none; }
-@media (max-width: 650px) {
-  .pin-next { font-size: .8em; }
-  /* Names sit above full-width tracks, so they never break mid-word. */
-  .pin-board { --names: 0px; --values: 0px; }
-  .pin-board .pin-lane { grid-template-columns: 1fr auto; padding: .25em 0; }
-  .pin-board .pin-lane { row-gap: .15em; }
-  .pin-board .pin-lane > :is(b, span) {
-    justify-self: start;
-    margin: 0 .3em;
-    padding: .05em .4em;
-    background: #fffef9;
-    border-radius: .35em;
+.pin-round #clueReady { margin: 10px 0 6px; }
+
+/* Things that take each other's place share a cell. */
+.pin-swap, .pin-title { display: grid; grid-template-columns: minmax(0, 1fr); }
+:is(.pin-swap, .pin-title) > * { grid-area: 1 / 1; min-width: 0; }
+.pin-round .pin-last { margin: 0 0 .4em; font-weight: 800; }
+.pin-token {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.95em;
+  height: 1.95em;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--seat);
+  color: white;
+  white-space: nowrap;
+  font: 900 .82em/1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.pin-token.pin-full { font-size: .68em; width: 2.35em; height: 2.35em; letter-spacing: -.04em; }
+/* The guide’s own target. */
+.pin-guide {
+  background: radial-gradient(closest-side, var(--near) 34%, var(--middle) 36% 66%, var(--outer) 68%);
+}
+.pin-round :is(.pin-calls, .standings) > div {
+  display: grid;
+  grid-template-columns: 1.3em auto minmax(0, 1fr) auto 1.6em 1.5em;
+  align-items: center;
+  gap: .4em;
+  padding: .07em .3em;
+  line-height: 1.1;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.pin-round .pin-calls > div { grid-template-columns: auto minmax(0, 1fr) auto; }
+.pin-round .pin-calls span:last-child, .pin-round .standings span { overflow-wrap: anywhere; }
+.pin-round :is(.pin-calls, .standings) small {
+  font: 700 .8em/1.1 system-ui;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.pin-round .standings i { min-width: 0; }
+.pin-round .standings .gain {
+  grid-column: 5;
+  margin: 0;
+  text-align: right;
+  font: italic 1000 1em system-ui;
+}
+.pin-round .standings b { grid-column: 6; min-width: 0; margin: 0; padding: 0; text-align: right; }
+
+.pin-round {
+  --bars: 305px;
+  --dial: min(92vw, 400px, calc(var(--visible, 100vh) - var(--bars)));
+  display: grid;
+  gap: 8px;
+}
+/* The header takes a second row on a phone that hosts, and on tiny ones. */
+body:has(header #music:not([hidden])) .pin-round { --bars: 345px; }
+@media (max-width: 360px) { .pin-round { --bars: 345px; } }
+/* Beside the board on a wide screen, so Lock in never needs a scroll. */
+@media (min-width: 540px) and (max-height: 535px), (min-width: 851px) {
+  body[data-mode] .pin-round {
+    --dial: min(46vw, 400px, calc(var(--visible, 100vh) - 88px));
+    grid-template: auto 1fr / auto minmax(0, 1fr);
+    gap: 4px 20px;
   }
-  .pin-board .pin-track { grid-area: 2 / 1 / auto / -1; }
-  .pin-foot { justify-content: center; }
-  [data-mode="pinpoint"] .split:has(.pin-board) { display: flex; flex-direction: column; }
-  [data-mode="pinpoint"] .round:has(.winner) .side { order: -1; }
-  [data-mode="pinpoint"] .round .pin-scale { margin: .65em auto; }
+  .pin-round .pin-scale { grid-area: 1 / 1 / 3; width: var(--dial); }
 }
-/* Keep Lock in on screen when a phone is held sideways. */
 @media (min-width: 540px) and (max-height: 535px) {
-  body[data-mode="pinpoint"]:not(.shared) #room .round:has(#dial) h2 { display: none; }
-  .round .pin-scale:has(#dial) { margin: .4em 0; }
-  .pin-adjust + .poles { margin-top: .3em; }
-  .pin-scale #lockPin { margin-top: .7em; }
+  body[data-mode="pinpoint"]:not(.shared) #room .pin-round h2 { font-size: 20px; }
+  .pin-round .note { font-size: 15px; }
 }
-
-/* Pinpoint: lighten lines drawn straight on the dark panel. */
-[data-theme="dark"] .poles em {
-  color: #d5cfea;
-}
-[data-theme="dark"] .pin-band {
-  background:
-    repeating-linear-gradient(90deg, #ffffff24 0 1px, transparent 1px 10%),
-    #ffffff12;
-}
-[data-theme="dark"] .pin-lane + .pin-lane {
-  border-color: #ffffff24;
-}
-[data-theme="dark"] .pin-lane.best::before {
-  border-color: white;
-}
-[data-theme="dark"] .pin-flag {
-  background: #f8f5ff;
-  color: #18162a;
-}
-@media (max-width: 650px) {
-  [data-theme="dark"] .pin-board .pin-lane > :is(b, span) {
-    background: var(--night);
+@media (min-width: 851px) {
+  .shared[data-mode="pinpoint"]:has(.pin-round) :is(header, main) { width: 92%; }
+  body.shared[data-mode] .pin-round {
+    --dial: min(79vh, 48vw);
+    gap: 0 3vw;
   }
+  body.shared[data-mode="pinpoint"] #room .pin-round:not(.pin-stage) h2 { font-size: 2.5em; }
+  body.shared[data-mode="pinpoint"] #room .pin-end:not(:has(.standings > :nth-child(9))) h2 { font-size: 2.4em; }
+  body.shared .pin-round .pin-info .standings { grid-template-columns: minmax(0, 1fr); }
+  .shared .pin-round :is(.pin-calls, .standings):not(:has(> :nth-child(7))) { font-size: 1.25em; }
+  .shared .pin-round .pin-scale { align-self: center; }
+  /* The corners under the board are free. */
+  .shared .pin-round .poles { font-size: min(3.4vh, 2.2vw); margin: -4.5vh -1vw 0; }
 }
 
-/* playReveal() sets the times. Everything after --target waits for the band. */
-[data-mode="pinpoint"] > .backdrop i {
-  animation: pin-ripple .7s calc((5 - var(--ring)) * -60ms + 240ms) cubic-bezier(.2, .8, .3, 1) backwards;
-}
-[data-mode="pinpoint"]:has(.pin-stage :is(.pin-bullseye, .pin-target)) > .backdrop i {
-  animation:
-    pin-ripple .7s calc((5 - var(--ring)) * -60ms + 240ms) cubic-bezier(.2, .8, .3, 1) backwards,
-    pin-heat .5s calc(var(--scores) - var(--elapsed) + (var(--ring) - 1) * 110ms) backwards;
-}
+/* playReveal() sets the times. Nothing that depends on the target shows
+   before --land, when the needle stops on it. */
+.pin-dial::before { animation: pin-ripple .7s var(--since) cubic-bezier(.2, .8, .3, 1) backwards; }
 .pin-stage {
-  --win-at: calc(var(--scores) - var(--elapsed));
+  --win-at: calc(var(--crown) - var(--elapsed));
   --fly: cubic-bezier(.2, 1.3, .5, 1);
+  --land-at: calc(var(--land) - var(--elapsed));
+  --scores-at: calc(var(--scores) - var(--elapsed));
+  --crown-at: calc(var(--crown) - var(--elapsed));
 }
-.pin-stage .pin-lane {
-  animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
+.pin-stage :is(.pin-shaft, .pin-mark) {
+  animation: pin-drop .32s calc(500ms + var(--drop) * var(--step) - var(--elapsed)) cubic-bezier(.5, 0, .8, .5) backwards;
 }
-.pin-stage .pin-mark {
-  animation: pin-slide .7s calc(var(--entry) - var(--elapsed)) var(--fly) backwards;
+.pin-stage .pin-call {
+  animation: pin-call .25s calc(700ms + var(--drop) * var(--step) - var(--elapsed)) backwards;
 }
-.pin-stage .pin-zones {
-  transform-origin: var(--pos) 50%;
-  animation: pin-bloom .5s calc(var(--target) - var(--elapsed)) var(--fly) backwards;
-}
-.pin-stage .pin-burst i {
-  animation: pin-burst .9s calc(var(--target) - var(--elapsed)) ease-out;
-}
-.pin-burst i:nth-child(2) { animation-delay: calc(var(--target) - var(--elapsed) + 130ms) !important; }
-.pin-burst i:nth-child(3) { animation-delay: calc(var(--target) - var(--elapsed) + 260ms) !important; }
-.pin-stage :is(.pin-flag, .pin-key) {
-  animation: pin-light .35s calc(var(--target) - var(--elapsed)) backwards;
-}
-.pin-stage :is(.pin-highlight, .side, .place, .pin-you, #next, #again),
-.pin-stage .pin-lane.best::before {
-  animation: pin-light .35s calc(var(--scores) - var(--elapsed)) backwards;
-}
-.pin-stage .pin-you b {
-  animation: pin-stick .45s calc(var(--scores) - var(--elapsed)) var(--fly) backwards;
-}
+.pin-stage .pin-needle { animation: pin-sweep 1.8s calc(var(--land-at) - 1.8s) backwards; }
+.pin-stage .pin-zones { animation: pin-open .4s var(--land-at) var(--fly) backwards; }
+.pin-stage .pin-burst circle { animation: pin-burst .8s var(--land-at) ease-out; }
+.pin-burst circle:nth-child(2) { animation-delay: calc(var(--land-at) + 130ms) !important; }
+.pin-burst circle:nth-child(3) { animation-delay: calc(var(--land-at) + 260ms) !important; }
+.pin-stage output.pin-hub { animation: pin-pop .4s var(--land-at) var(--fly) backwards; }
+.pin-stage .pin-hub.pin-hush { animation: pin-hush .01s var(--land-at) both; }
+.pin-stage :is(.pin-calls, .pin-tease) { animation: pin-hush .15s var(--scores-at) both; }
+.pin-stage :is(.side, .pin-highlight) { animation: pin-light .35s var(--scores-at) backwards; }
+.pin-stage .pin-best { animation: pin-pop .4s var(--scores-at) var(--fly) backwards; }
+.pin-stage .pin-you b { animation: pin-stick .45s var(--scores-at) var(--fly) backwards; }
+.pin-bullseye .pin-dial::after { animation: pin-heat .6s var(--scores-at) backwards; }
+.pin-end:not(.pin-bullseye) .pin-dial::after { animation: pin-heat .6s var(--crown-at) backwards; }
 .pin-stage .winner { --win: pin-win; }
-.pin-stage .pin-target::after {
-  animation: pin-land .45s calc(var(--scores) - var(--elapsed) + .45s) cubic-bezier(.5, 0, .9, .6) backwards;
-}
-.pin-stage .pin-suspense {
-  animation: pin-light .2s calc(var(--scores) - var(--elapsed)) reverse both;
+.pin-stage .pin-last { animation: pin-light .35s var(--crown-at) backwards; }
+.pin-end .pin-highlight { animation: pin-light .35s var(--scores-at) backwards, pin-hush .15s var(--crown-at) forwards; }
+.pin-stage #again { animation: pin-light .35s var(--crown-at) backwards; }
+.pin-end output.pin-hub { animation: pin-pop .4s var(--land-at) var(--fly) backwards, pin-hush .15s var(--crown-at) forwards; }
+.pin-crown circle { animation: pin-open .45s var(--crown-at) var(--fly) backwards; }
+.pin-crown circle:nth-child(2) { animation-delay: calc(var(--crown-at) + 90ms); }
+.pin-crown circle:nth-child(3) { animation-delay: calc(var(--crown-at) + 180ms); }
+.pin-champ {
+  animation: pin-throw .35s calc(var(--crown-at) + 650ms + var(--drop) * 120ms) cubic-bezier(.5, 0, .9, .6) backwards;
 }
 @keyframes pin-enter {
-  from { opacity: 0; clip-path: circle(0 at 78% 100%); }
-  to { clip-path: circle(150% at 78% 100%); }
+  from { opacity: 0; }
 }
 @keyframes pin-ripple {
   from { opacity: 0; transform: scale(.7); }
-}
-@keyframes pin-heat {
-  from { background: var(--cool); }
 }
 /* In from above, like a dart. */
 @keyframes pin-stick {
@@ -539,24 +512,46 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
   from { visibility: hidden; opacity: 0; }
   to { visibility: visible; opacity: 1; }
 }
-@keyframes pin-arrive {
-  from { opacity: 0; transform: translateX(-1.5em); }
+@keyframes pin-hush {
+  from { visibility: visible; }
+  to { visibility: hidden; opacity: 0; }
 }
-@keyframes pin-slide {
-  from { transform: translate(calc(-50% + var(--from) * 1cqw), -50%); }
+@keyframes pin-drop {
+  from { opacity: 0; transform: scale(2.6); }
+  30% { opacity: 1; }
 }
-@keyframes pin-bloom {
-  from { visibility: hidden; transform: scaleX(0); }
+@keyframes pin-call {
+  from { visibility: hidden; opacity: 0; transform: translateX(-1em); }
   to { visibility: visible; }
 }
+/* Up to 100, back past the start, then slowing onto the answer. */
+@keyframes pin-sweep {
+  0% { visibility: hidden; opacity: 0; transform: rotate(-135deg); animation-timing-function: ease-in-out; }
+  1% { visibility: visible; opacity: 1; }
+  38% { opacity: 1; transform: rotate(135deg); animation-timing-function: ease-in-out; }
+  68% { transform: rotate(-135deg); animation-timing-function: cubic-bezier(.3, .3, .3, 1); }
+  100% { visibility: visible; }
+}
+@keyframes pin-open {
+  from { visibility: hidden; transform: scale(0); }
+  to { visibility: visible; }
+}
+@keyframes pin-pop {
+  from { visibility: hidden; opacity: 0; transform: scale(.4); }
+  to { visibility: visible; }
+}
+@keyframes pin-heat {
+  from { opacity: 0; }
+}
 @keyframes pin-burst {
-  from { opacity: .95; transform: scale(0); }
+  from { opacity: .95; transform: scale(.3); }
   to { opacity: 0; transform: none; }
 }
 @keyframes pin-win {
   from { visibility: hidden; opacity: 0; transform: translateX(-1em); }
   to { visibility: visible; }
 }
-@keyframes pin-land {
-  from { opacity: 0; transform: translateY(-1.6em) scale(1.6); }
+@keyframes pin-throw {
+  from { visibility: hidden; opacity: 0; transform: translate(45px, -45px) scale(1.7); }
+  to { visibility: visible; }
 }

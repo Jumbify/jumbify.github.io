@@ -95,6 +95,36 @@ const assert = require("node:assert/strict");
             await b.click('[data-step="-1"]');
             assert.equal(await b.inputValue("#dial"), "0");
             assert(await b.isDisabled('[data-step="-1"]'));
+            // Every number answers to the arrow keys.
+            await b.focus("#dial");
+            for (let n = 1; n <= 100; n++) {
+              await b.keyboard.press("ArrowRight");
+              assert.equal(await b.innerText("#lockPin"), "Lock in " + n);
+            }
+            // Turning the board: each number can be reached, neither end jumps
+            // across the gap, and the page stays still.
+            const { x, y, width } = await b.locator(".pin-dial").boundingBox();
+            const point = (n, r = 0.42) => {
+              const a = ((n * 2.7 - 135) * Math.PI) / 180;
+              return [x + width / 2 + Math.sin(a) * width * r, y + width / 2 - Math.cos(a) * width * r];
+            };
+            await b.mouse.move(...point(20));
+            await b.mouse.down();
+            for (let n = 20; n <= 100; n++) {
+              await b.mouse.move(...point(n));
+              assert.equal(await b.inputValue("#dial"), String(n));
+            }
+            for (const n of [108, 116, -10, 5]) await b.mouse.move(...point(n));
+            assert.equal(await b.inputValue("#dial"), "100");
+            await b.mouse.up();
+            await b.mouse.move(...point(50));
+            assert.equal(await b.inputValue("#dial"), "100");
+            await b.mouse.click(x + width / 2, y + width / 2);
+            assert.equal(await b.inputValue("#dial"), "100", "the middle has no direction");
+            await b.mouse.click(...point(0));
+            assert.equal(await b.inputValue("#dial"), "0");
+            assert.equal(await b.evaluate(() => scrollY), 0);
+            assert.equal(await b.locator(".pin-dial").evaluate((d) => getComputedStyle(d).touchAction), "none");
           }
           await b.fill("#dial", String(parseInt(target)));
           await a.fill("#dial", "0");
@@ -106,9 +136,7 @@ const assert = require("node:assert/strict");
           await tv.waitForSelector('[data-phase="report"]');
           assert.equal(await tv.isVisible(".pin-scale output"), false);
           assert.equal(await tv.isVisible(".standings"), false);
-          // The outline on the closest guess would give away the target.
-          assert.equal(await tv.locator(".pin-lane.best").first().evaluate(
-            (lane) => getComputedStyle(lane, "::before").visibility), "hidden");
+          assert.equal(await tv.isVisible(".pin-best"), false);
           assert.match(await b.locator(".pin-you").textContent(), /\+3.*Bullseye/);
           await phones[0].waitForSelector(".gain");
           assert.equal(await phones[0].locator(".pin-stage").count(), 1);

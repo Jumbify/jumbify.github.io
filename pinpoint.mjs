@@ -225,12 +225,24 @@ export function advance(s) {
     points[guide] = Math.round(
       points.reduce((a, b) => a + b, 0) / Math.max(1, eligible),
     );
-    s.pin.revealedAt = Date.now();
     s.players.forEach((p, i) => (p.score += points[i]));
   } else s.pin.skipped = true;
+  s.pin.revealedAt = Date.now();
   s.phase = "report";
-  // Allow the staged reveal to finish before moving on. Skips have no animation.
-  s.until = s.round === s.rounds ? null : Date.now() + (s.pin.skipped ? 4000 : 9000);
+  // Leave time to read the standings after the staged reveal.
+  s.until =
+    s.round === s.rounds
+      ? null
+      : Date.now() + (s.pin.skipped ? 4000 : beats(s.pin).scores + duration(s, 5500));
+}
+
+// The reveal: a dart every `step` ms, then the needle lands, then the scores.
+function beats({ guesses, skipped }) {
+  if (skipped) return { step: 0, land: 0, scores: 0 };
+  const darts = Object.keys(guesses).length;
+  const step = darts ? Math.min(450, 3000 / darts) : 0;
+  const land = 2600 + darts * step;
+  return { step, land, scores: land + 700 };
 }
 
 export function submit(s, me, value) {
@@ -262,26 +274,13 @@ export function view(s, me) {
     return {
       ...common,
       target,
-      autoNext: s.until != null,
-      marks: Object.values(guesses),
       guesses,
       points,
       skipped,
+      beats: beats(s.pin),
       elapsed: Date.now() - (s.pin.revealedAt ?? 0),
       prompt: skipped ? "Clue timed out" : name + "’s reveal",
       note: skipped ? "Round skipped. No points awarded." : "",
-      rows: skipped
-        ? []
-        : s.players.map((p, i) => [
-            p.name,
-            (i === guide
-              ? "Guide"
-              : i in guesses
-                ? guesses[i] + "%"
-                : "Missed") +
-              " · +" +
-              points[i],
-          ]),
     };
   if (me === guide) common.target = target;
   if (s.phase === "write")
