@@ -43,3 +43,41 @@ test("no false awards on timeout, ties share places and prizes", () => {
   for (const a of awards(group).slice(0, 2))
     assert.deepEqual(a.names, ["Red", "Blue"]);
 });
+
+test("comeback bonuses use the gap before scoring and respect both caps", () => {
+  for (const [gap, artistBonus, guessBonus] of [
+    [0, 0, 0],
+    [149, 0, 0],
+    [150, 25, 25],
+    [299, 25, 25],
+    [300, 50, 50],
+    [450, 50, 75],
+    [600, 50, 100],
+    [1200, 50, 100],
+  ]) {
+    const group = players();
+    const [leader, artist, guesser] = group;
+    leader.score = gap;
+    recordTurn(group, artist, guesser, 200, 1200);
+    assert.deepEqual(
+      group.map((p) => p.score),
+      [gap, 100 + artistBonus, 200 + guessBonus],
+    );
+    assert.equal(artist.stats.art, 100);
+    recordTurn(group, artist, null, 0);
+    assert(group.every((p) => p.stats.bonus === 0 && p.stats.gain === 0));
+  }
+});
+
+test("a spoken solve can put a trailing player ahead and the bonus then switches sides", () => {
+  const group = players();
+  const [red, blue, green] = group;
+  red.score = 150;
+  recordTurn(group, red, blue, 300, null);
+  assert.equal(blue.score, 325);
+  assert.equal(red.score, 300);
+  assert.equal(red.stats.bonus, 0);
+  recordTurn(group, blue, green, 100, 900);
+  assert.equal(blue.stats.bonus, 0);
+  assert.equal(green.stats.bonus, 50);
+});
