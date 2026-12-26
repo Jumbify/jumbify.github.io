@@ -226,7 +226,7 @@ Double Agent draws from the easy and medium word packs. The Handler and hidden A
 
 Pinpoint defaults to Classic (48 scales) and one turn each. Hosts can pick Family, Friends, Couples or After Dark (24 scales each), and one or two turns per player. Each match uses distinct scales.
 
-Pinpoint gives the guide 45 seconds to say a clue aloud and tap Clue given. A missed clue skips the round. Everyone else has 25 seconds to lock in a private guess on a 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Each guess appears on a separate named line before the target, scoring bands and standings appear. Reduced motion shows the full result immediately. Scales and scoring live in pinpoint.mjs.
+Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and has 45 seconds to say an example aloud. Tapping Clue given starts a fresh 25-second guessing timer. A missed clue skips the round. Everyone else has 25 seconds to lock in a private guess on a single-color 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Each guess appears on a separate named line before the target, scoring bands and standings appear. Reduced motion shows the full result immediately. Scales and scoring live in pinpoint.mjs.
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”

@@ -1,4 +1,4 @@
-import { pinReveal, playReveal } from "./pinpoint.js";
+import { pinReveal, pinTimers, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 export const games = {
@@ -268,8 +268,9 @@ export function renderRound(room, g, send, escape) {
     : end
       ? '<button id="again">Play again</button>'
       : '<button id="next">Next round</button>';
+  const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
- <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : '<span id="clock"></span>'}</div>
+ <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : timer}</div>
  <h2 class="${end && reveal ? "pin-winner" : ""}">${end ? heading : escape(g.prompt)}</h2>
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">

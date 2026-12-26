@@ -266,11 +266,13 @@ export function view(s, me) {
       ...common,
       locked: me !== guide,
       prompt:
-        me === guide ? "Give a clue out loud" : name + " is giving a clue",
+        me === guide
+          ? `If “${ends[0]}” is 0 and “${ends[1]}” is 100, what gets a score of ${target}?`
+          : name + " is giving a clue",
       note:
         me === guide
-          ? "Describe something at your target. No numbers or directions!"
-          : "Listen for the clue, then guess on your phone.",
+          ? "Say your example out loud without numbers or directions. Then tap Clue given."
+          : "Listen for the clue. Your 25 seconds start when the guide taps Clue given.",
     };
   return {
     ...common,

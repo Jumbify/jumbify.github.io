@@ -1,3 +1,12 @@
+export function pinTimers(phase) {
+  const clue = phase === "write";
+  const clock = '<span id="clock" role="timer"></span>';
+  return `<div class="pin-timers">
+    <div aria-current="${clue ? "step" : "false"}">Clue ${clue ? clock : "<span>Done</span>"}</div>
+    <div aria-current="${clue ? "false" : "step"}">Guess ${clue ? "<span>Waiting</span>" : clock}</div>
+  </div>`;
+}
+
 export function pinSettings(g, send) {
   const panel = document.getElementById("settings");
   for (const [key, title, options] of [

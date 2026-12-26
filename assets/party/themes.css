@@ -315,7 +315,7 @@ body[data-mode="pinpoint"] {
   border-radius: 2em;
   background:
     repeating-linear-gradient(90deg, #172a4655 0 2px, transparent 2px 10%),
-    linear-gradient(90deg, #218eab, #5ed8c0, #ffdc73, #ff9e46, #f45d52);
+    #9cc9fa;
   box-shadow: 0 0 0 2px #18263e;
 }
 .pin-scale i, .pin-scale #dial {
@@ -373,7 +373,12 @@ body[data-mode="pinpoint"] {
   flex-wrap: wrap;
 }
 .pin-options button { flex: 1 0 auto; }
-.pin-board { margin: .4em 0; }
+.pin-board {
+  --near: #699fea;
+  --middle: #a0c7f7;
+  --outer: #d1e5ff;
+  margin: .4em 0;
+}
 .pin-board .poles { margin-bottom: .45em; }
 .pin-lane {
   display: grid;
@@ -396,11 +401,11 @@ body[data-mode="pinpoint"] {
   inset: 0;
   background: linear-gradient(to right,
     transparent calc(var(--pos) - 20%),
-    #ffdb98 calc(var(--pos) - 20%) calc(var(--pos) - 10%),
-    #97dfef calc(var(--pos) - 10%) calc(var(--pos) - 5%),
-    #75e7b5 calc(var(--pos) - 5%) calc(var(--pos) + 5%),
-    #97dfef calc(var(--pos) + 5%) calc(var(--pos) + 10%),
-    #ffdb98 calc(var(--pos) + 10%) calc(var(--pos) + 20%),
+    var(--outer) calc(var(--pos) - 20%) calc(var(--pos) - 10%),
+    var(--middle) calc(var(--pos) - 10%) calc(var(--pos) - 5%),
+    var(--near) calc(var(--pos) - 5%) calc(var(--pos) + 5%),
+    var(--middle) calc(var(--pos) + 5%) calc(var(--pos) + 10%),
+    var(--outer) calc(var(--pos) + 10%) calc(var(--pos) + 20%),
     transparent calc(var(--pos) + 20%));
 }
 .pin-zones::after {
@@ -424,9 +429,9 @@ body[data-mode="pinpoint"] {
 }
 .pin-board output { display: block; margin: .35em 0; }
 .pin-key { display: flex; justify-content: center; gap: .5em; font-size: .85em; }
-.pin-key span { background: #75e7b5; border-radius: .5em; padding: .25em .5em; }
-.pin-key span:nth-child(2) { background: #97dfef; }
-.pin-key span:last-child { background: #ffdb98; }
+.pin-key span { background: var(--near); border-radius: .5em; padding: .25em .5em; }
+.pin-key span:nth-child(2) { background: var(--middle); }
+.pin-key span:last-child { background: var(--outer); }
 .pin-gain { font-style: normal; font-weight: 800; margin-left: auto; }
 .standings .pin-gain + b { margin-left: 0; min-width: 2em; text-align: right; }
 @media (prefers-reduced-motion: no-preference) {
@@ -520,4 +525,36 @@ body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
     gap: .3em;
     padding: .15em .4em;
   }
+}
+
+.pin-timers {
+  margin-left: auto;
+  display: flex;
+  gap: .5em;
+  font-weight: 800;
+}
+.pin-timers > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55em;
+  border-radius: .8em;
+  background: #211a420d;
+  padding: .3em .55em;
+}
+.pin-timers [aria-current="step"] {
+  background: #ffedcc;
+  box-shadow: inset 0 0 0 2px #bf6913;
+}
+.pin-timers span:not(#clock) {
+  color: #564f68;
+  font-size: .85em;
+}
+@media (max-width: 650px) {
+  .round .row:has(.pin-timers) { flex-wrap: wrap; }
+  .pin-timers {
+    width: 100%;
+    font-size: 14px;
+  }
+  .pin-timers > div { flex: 1; gap: .25em; }
 }
