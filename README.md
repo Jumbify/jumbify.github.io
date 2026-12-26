@@ -36,6 +36,9 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
+Use the moon or sun in the header to switch themes. The initial theme follows
+the device preference. Each browser remembers its choice across all ten games.
+
 For Xbox Edge, open /partygames and enable Game controls if prompted.
 Use the D-pad or left stick to highlight a control, A to select and B to
 close a dialog. Players still join by phone. The console name triggers

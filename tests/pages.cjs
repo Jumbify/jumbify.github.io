@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
     const tv = await browser.newPage({
       viewport: { width: 1280, height: 720 },
     });
+    await tv.emulateMedia({ colorScheme: "light" });
     const hub = process.argv[2] + "/partygames";
     const errors = [];
     tv.setDefaultTimeout(8000);
@@ -23,6 +24,9 @@ const assert = require("node:assert/strict");
       "mind-meld",
     ]) {
       await tv.goto(hub);
+      const toggle = tv.getByRole("button", { name: "Dark mode" });
+      assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+      await toggle.click();
       const url = hub + "/" + slug;
       const link = tv.locator('h2 a[href="/partygames/' + slug + '"]');
       const name = await link.textContent();
@@ -30,7 +34,9 @@ const assert = require("node:assert/strict");
       await tv.waitForURL(url);
       assert.equal(await tv.locator("article:visible").count(), 1);
       assert.equal(await tv.innerText("h1"), name);
+      assert.equal(await toggle.getAttribute("aria-pressed"), "true");
       await tv.setViewportSize({ width: 320, height: 600 });
+      assert(await toggle.isVisible());
       assert(
         await tv.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -43,6 +49,13 @@ const assert = require("node:assert/strict");
       assert(tv.url().startsWith(url + "?room="));
       await tv.reload();
       await tv.waitForSelector("#qr canvas");
+      assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+      const panel = tv.locator(".lobby .panel").last();
+      const background = () => panel.evaluate(el => getComputedStyle(el).backgroundColor);
+      const dark = await background();
+      await toggle.press("Enter");
+      assert.notEqual(await background(), dark, slug);
+      assert.equal(await toggle.getAttribute("aria-pressed"), "false");
       console.log(slug, "passed");
     }
     const phones = [];
