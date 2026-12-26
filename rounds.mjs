@@ -1,9 +1,11 @@
+import * as pinpoint from "./pinpoint.mjs";
 import { advance as advanceSignal } from "./signal.mjs";
 import * as punch from "./punch.mjs";
 import * as bluff from "./bluff.mjs";
 import * as social from "./social.mjs";
 
 export const modes = {
+  pinpoint: { engine: pinpoint, max: 12 },
   likely: { engine: social, max: 16, rounds: 8 },
   punch: { engine: punch, max: 10, rounds: 2 },
   meld: { engine: social, max: 12, rounds: 6 },
@@ -26,7 +28,10 @@ export function roundView(s, players, me) {
     players = players.map((p) => ({ ...p, score: 0 }));
   // The TV shows who has answered. Punchline and Bluff Bowl votes stay
   // anonymous, since a locked seat there would give away an author.
-  const open = phase === "write" || (mode === "likely" && phase === "vote");
+  const open =
+    mode === "pinpoint"
+      ? phase === "vote"
+      : phase === "write" || (mode === "likely" && phase === "vote");
   if (me === -1 && open)
     details.done = players.map((_, i) => modes[mode].engine.view(s, i).locked);
   return {

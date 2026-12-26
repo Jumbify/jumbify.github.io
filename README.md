@@ -46,7 +46,7 @@ simulate the controller. Verify Edge input and live gameplay separately on hardw
 Open /partygames on the shared screen. Select a game title to share its
 page, or choose Host game to start immediately. The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
-/partygames/punchline, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
+/partygames/punchline, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
@@ -191,8 +191,11 @@ Play again returns to the lobby with scores cleared.
 | --- | --- | --- | --- |
 | Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count with at least two votes per winner. Scores stay hidden until the end. |
 | Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. Saved drafts play at timeout. An unopposed answer earns half the available votes, rounded up. |
+| Pinpoint | 3–12 | One per player | Guesses within 5, 10 or 20 marks earn 3, 2 or 1 point. The guide earns the rounded average, including misses. |
 | Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Matches ignore spacing, punctuation, accents, articles, case and common plurals. |
 | Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. |
+
+Pinpoint gives the guide 45 seconds to say a clue aloud and tap Clue given. A missed clue skips the round. Everyone else has 25 seconds to lock in a private guess on a 0–100 scale. Only the guide sees the target until the reveal. Scales and scoring live in pinpoint.mjs.
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”
@@ -204,6 +207,6 @@ Round handling lives in rounds.mjs. Most Likely prompts and awards are in awards
 comedy prompts in punch.mjs, and trivia with sources and answer aliases
 in bluff.mjs and trivia-extra.mjs. Run `node --test tests/*.test.mjs` for rules, permissions
 and privacy. Run `node tests/rounds.cjs http://localhost:8787` with
-Playwright and Chromium for all four matches, phone reloads and rematches.
+Playwright and Chromium for all five matches, phone reloads and rematches.
 
 The build generates a same-host sitemap and robots.txt, game metadata from the public cards and a read-only catalog fallback. Run `node build.mjs && node --test tests/discovery.test.mjs` when changing public URLs.

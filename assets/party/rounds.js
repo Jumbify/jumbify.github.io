@@ -1,5 +1,13 @@
 import { wordKey } from "./words.js";
 export const games = {
+  pinpoint: {
+    name: "Pinpoint",
+    rules: [
+      "Each player guides once. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 45 seconds or the round is skipped.",
+      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 25 seconds to slide and lock in a guess.",
+      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. Missed guesses earn zero. The guide earns the group’s average, rounded to the nearest point. Highest total wins.",
+    ],
+  },
   likely: {
     name: "Most Likely",
     rules: [
@@ -133,6 +141,23 @@ export function choosePack(g, send) {
     panel.querySelector(".packlist").append(button);
   }
 }
+function pinScale(g, escape) {
+  const guessing = g.phase === "vote" && !g.host && !g.locked;
+  const value = g.target ?? g.guess ?? (guessing ? 50 : null);
+  const label = g.target != null ? "Target" : guessing ? "Your guess" : "Locked";
+  const controls = guessing
+    ? '<input id="dial" type="range" aria-label="Your guess" min="0" max="100" value="50">'
+    : value != null ? '<i></i>' : "";
+  const marks = (g.marks || []).map(n =>
+    `<span class="pin-mark" style="left:${n}%"></span>`).join("");
+  return `<div class="pin-scale" style="--pos:${value ?? 50}%">
+    ${value == null ? "" : `<output for="dial">${label} · <b>${value}%</b></output>`}
+    <div class="rail">${marks}${controls}</div>
+    <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
+    ${guessing ? '<button id="lockPin">Lock in</button>' : g.phase === "write" && g.me === g.guide ? '<button id="clueReady">Clue given</button>' : ""}
+  </div>`;
+}
+
 export function renderRound(room, g, send, escape) {
   const {
     players,
@@ -214,6 +239,7 @@ export function renderRound(room, g, send, escape) {
         .join("") +
       "<button>Lock in</button></form>";
   }
+  if (mode === "pinpoint") content = pinScale(g, escape) + content;
   if (g.rows) content += rows(g.rows, g.highlight);
   const heading =
     winners.length === 1
@@ -241,11 +267,21 @@ export function renderRound(room, g, send, escape) {
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end ? "" : table}
  </div>
- ${!host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
+ ${mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
  ${!host && report ? "<p>Waiting for the host…</p>" : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
+  const readyButton = room.querySelector("#clueReady");
+  if (readyButton) readyButton.onclick = () => send({ type: "submit", value: "ready" });
+  const dial = room.querySelector("#dial");
+  if (dial) {
+    dial.oninput = () => {
+      room.querySelector("output b").textContent = dial.value + "%";
+    };
+    room.querySelector("#lockPin").onclick = () =>
+      send({ type: "submit", value: dial.valueAsNumber });
+  }
   const form = room.querySelector("form");
   if (form && mode === "punch") {
     const inputs = [...form.querySelectorAll("input")];
