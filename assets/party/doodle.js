@@ -56,3 +56,26 @@ export function awards(players) {
   );
   return results;
 }
+
+export const cheers = [
+  ["👏", "Applause"],
+  ["😂", "Too funny"],
+  ["🔥", "On fire"],
+  ["💜", "Love it"],
+];
+
+export function addCheer(state, seat, message) {
+  if (
+    state.phase !== "reveal" ||
+    message.round !== state.round ||
+    message.turn !== state.turn ||
+    !state.players[seat] ||
+    !Number.isInteger(message.choice) ||
+    !cheers[message.choice] ||
+    state.cheers?.[seat] != null
+  )
+    return false;
+  state.cheers ??= {};
+  state.cheers[seat] = message.choice;
+  return true;
+}

@@ -1,4 +1,4 @@
-import { rank, awards, artistPoints, comebackBonus } from "./doodle.js";
+import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
 import { music } from "./music.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
@@ -112,6 +112,11 @@ function enter(id, token, name) {
       }
       if (data.ink) {
         append(data.ink);
+        return;
+      }
+      if (data.reaction != null) {
+        game.cheers = data.cheers;
+        renderCheers(data.reaction);
         return;
       }
       if (!data.phase) {
@@ -296,6 +301,73 @@ function enterCards(selector, stagger = 0) {
         easing: "ease-out",
       },
     );
+  });
+}
+
+const pencil = `<g transform="rotate(-35)" stroke="#211a42" stroke-width="2.2" stroke-linejoin="round">
+        <path fill="#ffdb47" d="M0 0L12 -8H43Q48 -8 48 -3V3Q48 8 43 8H12Z"/>
+        <path fill="#ff86ad" d="M38 -8H43Q48 -8 48 -3V3Q48 8 43 8H38Z"/>
+        <path fill="#ffeacb" d="M0 0L12 -8V8Z"/><path d="M0 0L5 -3V3Z"/>
+        <path d="M20 -3v2m10 -2v2m-8 3q3 5 6 0" fill="none" stroke-linecap="round"/>
+      </g>`;
+
+function waitingPencil() {
+  const path =
+    "M12 48 Q29 6 48 40 T84 38 C104 3 124 47 98 51 S96 7 126 32 S163 64 180 29";
+  return `<svg class="dd-sketch" viewBox="0 0 225 66" aria-hidden="true">
+    <path d="${path}" pathLength="1" fill="none" stroke="#7442cf" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(${reducedMotion.matches ? "180 29" : "0 0"})">
+      ${reducedMotion.matches ? "" : `<animateMotion path="${path}" additive="replace" dur="2s" fill="freeze"/>`}
+      ${pencil}
+    </g>
+  </svg>`;
+}
+
+function renderCheers(incoming) {
+  const bar = $("dd-cheers");
+  if (!bar) return;
+  const votes = game.cheers || {};
+  if (!bar.children.length) {
+    cheers.forEach(([icon], choice) => {
+      const item = document.createElement(game.host ? "span" : "button");
+      item.textContent = icon;
+      item.append(document.createElement("b"));
+      if (!game.host)
+        item.onclick = () => send({ type: "cheer", round: game.round, choice });
+      bar.append(item);
+    });
+  }
+  Array.from(bar.children).forEach((item, choice) => {
+    const count = Object.values(votes).filter((v) => v === choice).length;
+    item.lastChild.textContent = count || "";
+    item.setAttribute("aria-label", cheers[choice][1] + " · " + count);
+    if (!game.host) {
+      item.disabled = votes[game.me] != null;
+      item.setAttribute("aria-pressed", votes[game.me] === choice);
+    }
+    if (incoming !== choice || reducedMotion.matches) return;
+    const pop = document.createElement("span");
+    pop.className = "dd-float";
+    pop.textContent = cheers[choice][0];
+    pop.setAttribute("aria-hidden", "true");
+    const rect = item.getBoundingClientRect();
+    pop.style.left = rect.left + rect.width / 2 + "px";
+    pop.style.top = rect.top + "px";
+    room.append(pop);
+    pop
+      .animate(
+        [
+          { transform: "translate(-50%,0) scale(.4)", opacity: 0 },
+          {
+            transform: "translate(-50%,-65%) rotate(-12deg)",
+            opacity: 1,
+            offset: 0.3,
+          },
+          { transform: "translate(-50%,-170%) rotate(12deg)", opacity: 0 },
+        ],
+        1050,
+      )
+      .finished.then(() => pop.remove());
   });
 }
 
@@ -614,6 +686,7 @@ function render() {
       scores(players, true) +
       reset +
       "</div>";
+    if (!artist) $("options").innerHTML = waitingPencil();
     game.choices?.forEach((word, index) => {
       const b = document.createElement("button");
       const { label, points } = game.levels[index];
@@ -711,6 +784,17 @@ function render() {
         '<div id="feed"></div><div id="scores"></div>' +
         reset +
         "</div></div>";
+      if (!drawing) {
+        const bar = document.createElement("div");
+        bar.id = "dd-cheers";
+        bar.setAttribute("role", "group");
+        bar.setAttribute(
+          "aria-label",
+          host ? "Reactions" : "React to this drawing",
+        );
+        if (host) $("feed").parentNode.prepend(bar);
+        else $("hint").after(bar);
+      }
       if ($("tools")) tools();
       if ($("guess"))
         $("guess").onsubmit = (e) => {
@@ -752,6 +836,7 @@ function render() {
       $("clock").style.setProperty("--elapsed", game.remaining - 60000 + "ms");
     }
     room.classList.toggle("dd-solved", !!winner);
+    if (!drawing) renderCheers();
     if (changed && winner) animateReveal(players);
   }
   if (changed) {
@@ -788,7 +873,42 @@ function paint({ color, size, points }) {
   for (let i = 0; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
   c.stroke();
 }
+function followStroke({ points, color, begin }) {
+  const board = $("board");
+  let pen = $("dd-pen");
+  if (color === eraser || reducedMotion.matches) {
+    pen?.remove();
+    return;
+  }
+  if (!pen) {
+    board.insertAdjacentHTML(
+      "afterend",
+      `<svg id="dd-pen" viewBox="0 -36 50 44" aria-hidden="true">${pencil}</svg>`,
+    );
+    pen = $("dd-pen");
+    pen.animate(
+      [{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }],
+      { id: "dd-rest", duration: 550, fill: "both" },
+    );
+  }
+  const x =
+    board.offsetLeft +
+    board.clientLeft +
+    (board.clientWidth * points.at(-2)) / board.width;
+  const y =
+    board.offsetTop +
+    board.clientTop +
+    (board.clientHeight * points.at(-1)) / board.height;
+  pen.style.transition = begin ? "none" : "transform 35ms linear";
+  pen.style.transform = `translate(${x}px, ${y}px) translateY(-81.82%)`;
+  const fade = pen.getAnimations().find((a) => a.id === "dd-rest");
+  if (fade) {
+    fade.currentTime = 0;
+    fade.play();
+  }
+}
 function append(line) {
+  if (game.host && game.phase === "draw") followStroke(line);
   const prev = game.lines.at(-1);
   if (!prev || line.begin) {
     game.lines.push(line);
