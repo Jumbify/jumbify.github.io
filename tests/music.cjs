@@ -40,6 +40,47 @@ const assert = require("node:assert/strict");
       await tv.waitForFunction(
         () => songs[0]?.loop && songs[0].context.state === "running",
       );
+      // Compare short energy windows so encoder delays of a few samples
+      // cannot hide a duplicated first half.
+      const { duration, correlation } = await tv.evaluate(() => {
+        const buffer = songs[0].buffer;
+        const data = buffer.getChannelData(0);
+        const half = Math.floor(data.length / 2);
+        const width = Math.round(buffer.sampleRate / 20);
+        let first = 0,
+          second = 0,
+          product = 0;
+        for (let i = 0; i + width <= half; i += width) {
+          let a = 0,
+            b = 0;
+          for (let j = i; j < i + width; j++) {
+            a += data[j] ** 2;
+            b += data[j + half] ** 2;
+          }
+          first += a * a;
+          second += b * b;
+          product += a * b;
+        }
+        return {
+          duration: buffer.duration,
+          correlation: product / Math.sqrt(first * second),
+        };
+      });
+      const bpm = {
+        create: 120,
+        knockout: 128,
+        "short-fuse": 128,
+        signal: 112,
+        agent: 112,
+        likely: 116,
+        punch: 120,
+        meld: 108,
+        pinpoint: 108,
+        bluff: 124,
+      };
+      const seconds = (64 * 4 * 60) / bpm[id];
+      assert.ok(Math.abs(duration - seconds) < 0.05, id + " needs 64 bars");
+      assert.ok(correlation < 0.95, id + " repeats the first half");
       await phone.goto(tv.url());
       await phone.fill("#name", "Jazz");
       await phone.click("#join button");
@@ -71,7 +112,9 @@ const assert = require("node:assert/strict");
         pinpoint: "meld",
         agent: "signal",
       };
-      assert.deepEqual(requests, [`/assets/party/music/${expected[id] || id}.mp3`]);
+      assert.deepEqual(requests, [
+        `/assets/party/music/${expected[id] || id}.mp3`,
+      ]);
       await tv.click("#music");
       await tv.waitForFunction(() => songs[0]?.context.state === "running");
       await tv.close();
