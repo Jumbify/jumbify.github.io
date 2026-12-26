@@ -46,14 +46,27 @@ the hint, and standard gamepad input also works without that name.
 Run `node tests/controller.cjs http://localhost:8787` with Playwright to
 simulate the controller. Verify Edge input and live gameplay separately on hardware.
 
-Open /partygames on the shared screen. Select a game title to share its
-page, or choose Host game to start immediately. The build generates
+Open /partygames and select a title to share its page. All ten games offer two ways to host.
+
+- **Big screen** creates a dedicated display on a TV or laptop. Everyone joins from a phone.
+- **Phones only** asks for your nickname and counts you as a player. Share the QR code,
+  room code or copied link. Your phone controls settings, starts the game and
+  advances rounds while showing only your own private information. Keep this
+  tab open. Reloading it restores your seat and controls, but a nickname alone
+  cannot restore host access after you close it.
+
+Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions.
+With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
+for all ten phone lobbies and starts. Use the same URL with `tests/phone-rounds.cjs`
+for voting through replay and `tests/knockout-phones.cjs` for arena play.
+
+The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
 /partygames/punchline, /partygames/double-agent, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
-A player who closed their tab reclaims the seat, even mid-game, by joining
+A guest who closed their tab reclaims the seat, even mid-game, by joining
 with the same nickname. Seats that are still connected can't be taken.
 
 When any connected player is new to a game, Start plays a shared 18-second
@@ -69,7 +82,7 @@ section. The full track runs for 2:00 to 2:22 before repeating. Music continues
 across rounds, pauses in hidden tabs and resumes on return. If the browser
 blocks autoplay, click or press a key. The Music toggle remembers the
 host's choice across games. Short Fuse shares the Knockout music. Those two games have separate effects controls. Pinpoint uses the Mind Meld track and Double Agent uses the Signal Lost track.
-Player phones do not download or play the music.
+Guest phones do not download or play the music.
 
 The scores in `assets/party/music/` are original Sound-generated instrumentals
 trimmed and crossfaded to the beat, mixed to about −24 LUFS. Run
@@ -111,7 +124,7 @@ Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
 
 ### Short Fuse
 
-Host on a shared screen and join with 3–12 phones. Each player starts with
+Play with 3–12 phones. Each player starts with
 three lives. The holder taps the ink color, sorts numbers, hits targets,
 spots an odd emoji or repeats a pattern, then chooses another player.
 Ink colors have matching symbols. A wrong tap locks input for 750 ms or
@@ -133,7 +146,9 @@ wrong answers, interrupted taps and small phone layouts.
 
 ### Knockout
 
-Host on a TV browser or laptop. Keep that tab visible. Two to eight phones
+Keep the host tab visible. In Phones only, the creator’s phone runs the
+simulation and sends arena snapshots to the other players up to 25 times per
+second. All phones show the arena alongside their controls. Two to eight phones
 steer with the stick and dash with a second touch. The ring shrinks after
 four seconds. A player is out when their center crosses the rim. Last
 survivor gets a point, with no point for a simultaneous wipeout. First to
@@ -155,7 +170,7 @@ restarts the current round and keeps completed scores.
   use the room WebSocket. Direct connections can share network address
   information between the controller and host. Use trusted rooms.
 - `arcade.mjs` routes messages by authenticated seat, outside the storage
-  write path. The TV is trusted to simulate play and report winners.
+  write path. The hosting device is trusted to simulate play and report winners.
   Only the host can advance a match. Cloudflare keeps scores, membership
   and phase changes. `assets/party/arena.js` contains Knockout physics,
   and `assets/party/knockout.js` handles the display, sound and controllers.
@@ -182,7 +197,7 @@ known ratings and estimating unfamiliar words by length and word count.
 
 An eight-second rules intro names the first artist and counts down from three.
 A pencil sketches while the artist chooses a prompt and tracks live strokes
-on the TV. During each six-second reveal, each player can send one reaction
+on each screen. During each six-second reveal, each player can send one reaction
 from their phone, even after a timeout. Reaction counts appear on all screens
 and clear with the next drawing. They never change scores or the timer.
 The TV ranks players by score. Each reveal shows points earned and position
@@ -240,7 +255,7 @@ Run `node --test tests/signal.test.mjs` for rules and privacy checks and
 
 ### Shared round games
 
-Choose a game on the TV and scan the room QR code with at least three
+Share the room link or QR code and join with the required number of
 phones. The server runs the timers, seals submissions, computes scores
 and sends each device its own view. The host advances between rounds except in Pinpoint.
 Play again returns to the lobby with scores cleared.

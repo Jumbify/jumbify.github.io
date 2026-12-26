@@ -91,7 +91,7 @@ const finger = trace(66, 65, 0.92);
 
 const draw = scene(
   "doodle-dash-draw",
-  "An artist picks Pineapple and draws it on a phone while the drawing appears live on the TV.",
+  "An artist picks Pineapple and draws it on a phone while the drawing appears live for everyone.",
   `<rect x="24" y="10" width="176" height="220" rx="20" fill="#1b1740" stroke="#ff4675" stroke-width="4"/>
 <g opacity="0">${animate("opacity", [1, 1, 0, 0], [0, 1.9, 2.1, DUR])}
 ${text(112, 37, 18, "#fff", "Pick a word")}
@@ -184,7 +184,7 @@ ${[
 export default [
   {
     title: "Draw on your phone",
-    text: "Pick a word. Your drawing goes live on TV. No letters or numbers.",
+    text: "Pick a word. Everyone sees your drawing live. No letters or numbers.",
     art: draw,
   },
   {

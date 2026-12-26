@@ -88,7 +88,7 @@ export function enhanceAgent(g, content, escape) {
   if (reported(g)) return report(g, escape);
   if (g.phase !== "vote") return content;
   return g.locked && !g.host
-    ? `<div class="envelope" style="${since("sealed")}"><p>Vote sealed.</p><p>Watch the TV for the reveal.</p></div>`
+    ? `<div class="envelope" style="${since("sealed")}"><p>Vote sealed.</p><p>Waiting for the remaining votes…</p></div>`
     : suspects(g, escape);
 }
 

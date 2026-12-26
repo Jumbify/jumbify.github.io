@@ -63,7 +63,10 @@ export function receiver() {
   };
 }
 
-export function realtime({ host, players, turn }, send, onPath = () => {}) {
+export function realtime({ host, players, turn, me, owner }, send, onPath = () => {}) {
+  // A playing host reads its own stick locally, without a round trip.
+  host ||= owner;
+  let localPress = false;
   const slots = players.map(receiver),
     peers = new Map();
   let closed = false,
@@ -155,7 +158,12 @@ export function realtime({ host, players, turn }, send, onPath = () => {}) {
           ?.pc.setRemoteDescription({ type: "answer", sdp: m.sdp })
           .catch(() => {});
     },
-    read: (i) => slots[i].read(),
+    read(i) {
+      if (!owner || i !== me) return slots[i].read();
+      const pressed = localPress;
+      localPress = false;
+      return { x, y, pressed };
+    },
     move(a, b) {
       x = a;
       y = b;
@@ -167,6 +175,7 @@ export function realtime({ host, players, turn }, send, onPath = () => {}) {
       }
     },
     press() {
+      if (owner) localPress = true;
       action++;
       transmit();
     },

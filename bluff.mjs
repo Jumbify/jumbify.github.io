@@ -339,7 +339,7 @@ export function view(s, me) {
       me in votes && !info.disabled.length && me in entries
         ? "You wrote the truth! Your vote counts automatically."
         : me in votes
-          ? "Vote locked. Watch the TV!"
+          ? "Vote locked. Waiting for the reveal."
           : "Find the truth for 2 points. You can’t pick your own bluff.";
   } else if (s.phase === "report") {
     // Lead with the truth, then the bluffs that fooled the most people.

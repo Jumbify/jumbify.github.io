@@ -1,0 +1,66 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const errors = [];
+    const phones = await Promise.all(
+      [{ width: 320, height: 568 }, { width: 640, height: 320 }].map(
+        (viewport) => browser.newPage({ viewport, hasTouch: true }),
+      ),
+    );
+    for (const phone of phones) {
+      phone.setDefaultTimeout(12000);
+      phone.on("pageerror", (error) => errors.push(error.message));
+    }
+    const [owner, guest] = phones;
+    await owner.goto(process.argv[2] + "/partygames/knockout");
+    await owner.click("article:visible .phones-only");
+    await owner.fill("#hostName", "Berry");
+    await owner.click("#hostForm button:first-child");
+    await owner.waitForSelector("#start");
+    await guest.goto(owner.url());
+    await guest.fill("#name", "Sky");
+    await guest.click("#join button");
+    await owner.click("#start");
+    await owner.click("#skipTutorial");
+    for (let round = 1; round <= 2; round++) {
+      for (const phone of phones) {
+        await phone.waitForSelector(".ko-handheld canvas");
+        const layout = await phone.evaluate(() =>
+          [".ko-handheld canvas", "#dash", "#stick"].map((selector) => {
+            const rect = document.querySelector(selector).getBoundingClientRect();
+            return rect.bottom <= innerHeight + 1 && rect.top >= 0 &&
+              rect.right <= innerWidth + 1 && rect.left >= -1 && rect.width > 50;
+          }),
+        );
+        assert(layout.every(Boolean), JSON.stringify(layout));
+      }
+      // Each player takes a turn steering out of the ring.
+      const player = phones[round - 1];
+      const box = await player.locator("#stick").boundingBox();
+      const angle = round * 0.61 + (round - 1) * Math.PI;
+      await player.mouse.move(
+        box.x + box.width * (0.5 + 0.4 * Math.cos(angle)),
+        box.y + box.height * (0.5 + 0.4 * Math.sin(angle)),
+      );
+      await player.mouse.down();
+      await Promise.all(phones.map((p) => p.waitForSelector("#dash:enabled")));
+      await player.tap("#dash");
+      for (const phone of phones) {
+        await phone.waitForSelector(".ko-results");
+        assert.match(await phone.innerText(".ko-results h2"), phone === player ? /Sky|Berry/ : /You/);
+      }
+      await player.mouse.up();
+    }
+    await owner.waitForSelector(".ko-handheld #reset");
+    assert.equal(await guest.locator("#reset").count(), 0);
+    owner.once("dialog", (dialog) => dialog.accept());
+    await owner.click("#reset");
+    await owner.waitForSelector("#start");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();

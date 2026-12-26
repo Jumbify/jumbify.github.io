@@ -30,10 +30,13 @@ const assert = require("node:assert/strict");
     await press(13);
     await tv.waitForSelector(".controls button:first-child:focus");
     await press(15);
+    await tv.waitForSelector(".phones-only:focus");
+    await press(15);
     await press(0);
     await tv.waitForSelector("dialog[open]");
     await press(1);
     assert.equal(await tv.locator("dialog[open]").count(), 0);
+    await press("left");
     await press("left");
     await tv.waitForSelector(".controls button:first-child:focus");
     for (const button of await tv

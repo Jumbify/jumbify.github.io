@@ -208,6 +208,9 @@ body[data-phase="revealPair"] .round .answers b {
 }
 
 /* Phones */
+body:not(.shared) #room :is(.round, .report) > .row:has(#next, #again) {
+  flex-wrap: wrap;
+}
 body:not(.shared) .compact:not(:has(.play)) {
   max-width: 700px;
 }

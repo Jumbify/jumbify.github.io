@@ -55,7 +55,7 @@ function playMusic() {
 const sharedTracks = { pinpoint: "meld", agent: "signal" };
 
 export function music(game) {
-  const name = game?.host
+  const name = game?.host || game?.owner
     ? game.arcade || game.fuse
       ? "knockout"
       : game.signal

@@ -6,7 +6,7 @@
     <title>Party Games · Jumbify</title>
     <meta
       name="description"
-      content="Host a party game on a TV or laptop. Everyone joins from a phone."
+      content="Play party games on phones alone or with a shared TV or laptop."
     />
     <link rel="icon" href="/assets/party/spark.svg" />
     <link rel="stylesheet" href="/assets/party/style.css" />
@@ -53,7 +53,7 @@
         <div class="intro">
           <div>
             <h1>Party Games</h1>
-            <p>Host on a TV or laptop. Join from your phone.</p>
+            <p>Host with a shared screen or play entirely on phones.</p>
             <p id="controllerHint" hidden>Use Game controls in Edge. D-pad or left stick to move · A to select · B to close a dialog</p>
           </div>
           <form id="join">
@@ -92,7 +92,7 @@
                 arena. Last one standing takes the round.
               </p>
               <div class="controls">
-                <button id="knockout" data-host>Host game</button
+                <button id="knockout" data-host>Big screen</button
                 ><button id="koRules">How to play</button>
               </div>
             </div>
@@ -112,7 +112,7 @@
                 Type a guess or call it out.
               </p>
               <div class="controls">
-                <button id="create">Host game</button
+                <button id="create">Big screen</button
                 ><button id="rules">How to play</button>
               </div>
             </div>
@@ -131,7 +131,7 @@
                 down to three. Give a clue, then find the fake.
               </p>
               <div class="controls">
-                <button id="signal">Host game</button
+                <button id="signal">Big screen</button
                 ><button id="signalRules">How to play</button>
               </div>
             </div>
@@ -146,7 +146,7 @@
                 who wins the award.
               </p>
               <div class="controls">
-                <button id="likely" data-host>Host game</button
+                <button id="likely" data-host>Big screen</button
                 ><button data-rules="likely">How to play</button>
               </div>
             </div>
@@ -163,7 +163,7 @@
                 the funnier one.
               </p>
               <div class="controls">
-                <button id="punch" data-host>Host game</button
+                <button id="punch" data-host>Big screen</button
                 ><button data-rules="punch">How to play</button>
               </div>
             </div>
@@ -175,7 +175,7 @@
               <div class="meta">4–12 players · 3 rounds</div>
               <p>Ask the Handler yes or no questions to uncover a secret word. One of you already knows it and wants you to fail.</p>
               <div class="controls">
-                <button id="agent" data-host>Host game</button>
+                <button id="agent" data-host>Big screen</button>
                 <button data-rules="agent">How to play</button>
               </div>
             </div>
@@ -187,7 +187,7 @@
               <div class="meta">3–12 players · 1–2 turns each</div>
               <p>How dangerous is gas station sushi? Give a clue for a secret spot on a scale and see where your friends land.</p>
               <div class="controls">
-                <button id="pinpoint" data-host>Host game</button>
+                <button id="pinpoint" data-host>Big screen</button>
                 <button data-rules="pinpoint">How to play</button>
               </div>
             </div>
@@ -204,7 +204,7 @@
                 somebody, so don’t get clever.
               </p>
               <div class="controls">
-                <button id="meld" data-host>Host game</button
+                <button id="meld" data-host>Big screen</button
                 ><button data-rules="meld">How to play</button>
               </div>
             </div>
@@ -221,7 +221,7 @@
                 real one and by fooling your friends.
               </p>
               <div class="controls">
-                <button id="bluff" data-host>Host game</button
+                <button id="bluff" data-host>Big screen</button
                 ><button data-rules="bluff">How to play</button>
               </div>
             </div>
@@ -239,7 +239,7 @@
                 bomb next. Still holding it when it blows? Lose a life.
               </p>
               <div class="controls">
-                <button id="short-fuse" data-host>Host game</button
+                <button id="short-fuse" data-host>Big screen</button
                 ><button id="fuseRules">How to play</button>
               </div>
             </div>
@@ -367,7 +367,7 @@
     <dialog id="koHelp">
       <h2>Knockout</h2>
       <p>
-        Put every phone on the same Wi-Fi as the TV for the quickest controls.
+        Keep all devices on the same Wi-Fi for the quickest controls.
       </p>
       <p>
         Find your number and color. Drag the left stick to steer, then tap Dash
@@ -380,7 +380,7 @@
         knockouts score nothing.
       </p>
       <p>
-        Keep the host screen open. Refreshing it restarts the current round.
+        Keep the host’s game open, including in Phones only mode. Refreshing it restarts the current round.
       </p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
@@ -396,6 +396,19 @@
         drop out. Go offline for 12 seconds and you’re out.
         Last player standing wins.</p>
       <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="phoneHost" aria-labelledby="hostTitle">
+      <form id="hostForm">
+        <h2 id="hostTitle"></h2>
+        <p>You’ll play and run the room from this phone. Everyone else joins on their own phone.</p>
+        <label>Your nickname
+          <input id="hostName" maxlength="16" required pattern=".*\S.*" autocomplete="nickname" autofocus />
+        </label>
+        <div class="row">
+          <button>Create room</button>
+          <button type="button" id="cancelHost" class="quiet">Cancel</button>
+        </div>
+      </form>
     </dialog>
   </body>
 </html>
