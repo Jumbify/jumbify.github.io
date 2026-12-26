@@ -186,7 +186,7 @@ export function start(s) {
     points: s.players.map(() => 0),
   };
   s.phase = "write";
-  s.until = Date.now() + 45000;
+  s.until = Date.now() + 60000;
 }
 
 export function advance(s) {
@@ -216,7 +216,7 @@ export function submit(s, me, value) {
   if (s.phase === "write") {
     if (me !== guide || value !== "ready") return false;
     s.phase = "vote";
-    s.until = Date.now() + 25000;
+    s.until = Date.now() + 45000;
   } else {
     if (
       me === guide ||
@@ -272,7 +272,7 @@ export function view(s, me) {
       note:
         me === guide
           ? "Say your example out loud without numbers or directions. Then tap Clue given."
-          : "Listen for the clue. Your 25 seconds start when the guide taps Clue given.",
+          : "Listen for the clue. Your 45 seconds start when the guide taps Clue given.",
     };
   return {
     ...common,
