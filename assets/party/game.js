@@ -227,6 +227,9 @@ function fit() {
   if (!panel) return;
   panel.style.fontSize = "";
   if (innerWidth < 851) return;
+  // Rows on the move can pass below the screen. They must not shrink the type.
+  const list = panel.querySelector(".standings");
+  if (list) list.style.overflow = "clip";
   let low = 12,
     high = innerHeight / 24;
   for (let i = 0; i < 8; i++) {
@@ -236,6 +239,7 @@ function fit() {
     else high = size;
   }
   panel.style.fontSize = low + "px";
+  if (list) list.style.overflow = "";
 }
 window.addEventListener("resize", fit);
 document.fonts?.addEventListener("loadingdone", fit);
@@ -551,6 +555,8 @@ function render() {
   motion.scene(phase + round + turn, players, phase === "lobby");
   draw();
   motion.settle(room);
+  // The scoreboard measures its rows, so the type must be its final size.
+  fit();
   const list = room.querySelector(".standings");
   // Pinpoint waits for its target. Other games start once the result has landed,
   // and one with a longer reveal sets game.tallyAt while it draws.

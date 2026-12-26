@@ -2,7 +2,7 @@
 
 Each game has one idea, carried from the lobby to the winner. Put the fun where the room is watching: reveals, scoring, near misses and wins. Keep reading, typing, drawing and guessing screens calm. When fun and usefulness clash, usefulness wins.
 
-Pinpoint is finished and is the example to copy (`assets/party/pinpoint.css`). The other nine have their palette, backdrop and lobby art. Their play, reveal and winner moments below are the plan.
+All ten are built. Pinpoint (`assets/party/pinpoint.css`) is the simplest example to copy for a new game.
 
 ## The ten worlds
 

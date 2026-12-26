@@ -156,6 +156,8 @@ body.fuse[data-phase] #room .sf-hero h2 {
   font: 400 clamp(32px, 10vw, 46px)/0.98 Bangers, Impact, sans-serif;
   letter-spacing: 0.04em;
   mask: linear-gradient(#000 0 47%, #0000 47% 51.5%, #000 51.5%) 0 0 / 100% 1lh;
+  /* The mask would trim letters that lean out of the box. */
+  padding: 0 0.12em;
 }
 #room .sf .sf-hero :is(h2, p) {
   margin: 0.15em 0 0;
@@ -598,7 +600,7 @@ html body.fuse[data-phase] #room .sf:has(.sf-grid, .sf-pass) {
   body.fuse.shared[data-phase] #room > .panel .sf-hero h2 {
     font-size: 3.4em;
     line-height: 0.98;
-    margin: 0.1em 0 0.05em;
+    margin: 0.1em -0.12em 0.05em;
   }
   body.fuse.shared[data-phase="survivor"] #room > .panel .sf-hero h2 {
     font-size: 5em;
