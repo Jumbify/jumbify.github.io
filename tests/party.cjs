@@ -133,9 +133,9 @@ const { chromium } = require("playwright"),
       assert.deepEqual(
         await artist.locator("#options button div").allTextContents(),
         [
-          "Guesser +100 · Artist +50",
-          "Guesser +200 · Artist +100",
-          "Guesser +300 · Artist +150",
+          "Guesser +100 · Artist +75",
+          "Guesser +200 · Artist +150",
+          "Guesser +300 · Artist +225",
         ],
       );
       const index = artist === a ? 2 : 1;
@@ -260,8 +260,10 @@ const { chromium } = require("playwright"),
         "dd-star",
       );
       assert.equal(await animation(b, ".dd-solved .play", "::before"), "none");
-      if (artist === b)
-        assert.match(await tv.innerText("#hint"), /Fox \+225 .*\+25 comeback/);
+      assert.equal(
+        await tv.innerText("#hint"),
+        artist === a ? "Bear +300 · Fox +225" : "Fox +200 · Bear +150",
+      );
       console.log("scored");
     }
     await tv.waitForSelector('[data-phase="countdown"] #dd-count');
@@ -274,8 +276,8 @@ const { chromium } = require("playwright"),
     assert.match(await tv.innerText(".dd-prizes"), /Best Artist/);
     assert.match(await tv.innerText(".dd-prizes"), /Fastest Guesser/);
     assert.deepEqual(await tv.locator(".person b").allTextContents(), [
-      "400",
-      "375",
+      "450",
+      "425",
     ]);
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");

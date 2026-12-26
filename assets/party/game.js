@@ -1,4 +1,4 @@
-import { rank, awards, comebackBonus } from "./doodle.js";
+import { rank, awards, artistPoints, comebackBonus } from "./doodle.js";
 import { music } from "./music.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
@@ -577,7 +577,7 @@ function render() {
           ? `<small>Doodle Dash · How to play</small>
         <h2>${escape(players[0].name)} draws first!</h2>
         <p>Pick a word. Draw it in 60 seconds.</p>
-        <p>Type your guess or call it out. First correct guess earns 100–300 points. Artists earn half. Behind? Both can earn comeback bonuses!</p>`
+        <p>Type your guess or call it out. First correct guess earns 100–300 points. Artists earn 75% of the base points. Behind? Both can earn comeback bonuses!</p>`
           : "<small>That’s a wrap!</small><h2>Final scores in…</h2>"
       }
       <strong id="dd-count" aria-live="polite"></strong>${reset}</div>`;
@@ -621,7 +621,7 @@ function render() {
       info.textContent = label;
       const score = document.createElement("div");
       score.textContent =
-        "Guesser +" + points + " · Artist +" + (points / 2 + bonus);
+        "Guesser +" + points + " · Artist +" + (artistPoints(points) + bonus);
       const prompt = document.createElement("b");
       prompt.textContent = word;
       b.append(info, prompt, score);
@@ -735,7 +735,7 @@ function render() {
           points,
         ) +
         " · " +
-        earned(players[turn], points / 2);
+        earned(players[turn], artistPoints(points));
     } else {
       $("hint").textContent =
         drawing && !artist && game.hint ? "Hint  " + game.hint : "";

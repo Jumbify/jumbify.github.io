@@ -161,9 +161,9 @@ scores and awards.
 Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
 automatically at timeout. Guessers have 60 seconds and get a first-letter
 hint halfway through. The first correct guess earns 100, 200 or 300 points.
-The artist earns 50, 100 or 150 respectively. On a solve, each scorer gets
+The artist earns 75, 150 or 225 respectively. On a solve, each scorer gets
 25 extra points per full 150 points behind the pre-turn leader, capped at
-100 for the guesser and 50 for the artist. Best Artist uses base points.
+100 for the guesser and 75 for the artist. Best Artist uses base points.
 Erase removes ink with its own remembered width (initially Huge). Pick any
 color to resume drawing at the previous pen width. Undo also reverses erasing.
 
