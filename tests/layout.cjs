@@ -96,7 +96,15 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await fits(tv, phones, "Pinpoint results");
     await Promise.all([tv, ...phones].map(p => p.close()));
 
+    // Without the art giving way, Start fell off a full lobby.
+    for (const [game, count] of [["likely", 16], ["punch", 8], ["signal", 10]]) {
+      [tv, phones] = await room(game, count);
+      await fits(tv, phones, game + " lobby");
+      await Promise.all([tv, ...phones].map((p) => p.close()));
+    }
+
     [tv, phones] = await room("bluff", 12);
+    await fits(tv, phones, "Bluff Bowl lobby");
     await tv.click("#start");
     await tv.click("#skipTutorial");
     await Promise.all(phones.map((p) => p.waitForSelector(".round input")));

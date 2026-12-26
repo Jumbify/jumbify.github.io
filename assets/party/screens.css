@@ -66,6 +66,13 @@ body[data-phase] #room .crew .person {
   max-width: calc(36vh * 1.64);
   margin-bottom: 1em;
 }
+/* Start must stay on screen when the room is full. */
+.shared .lobby:not(:has(#settings > div)):has(.person:nth-child(8)) .lobby-head .cover {
+  max-width: calc(22vh * 1.64);
+}
+body.shared[data-phase] #room .lobby .crew:has(.person:nth-child(8)) .person {
+  margin-bottom: 0;
+}
 .joined .lobby-head {
   display: block;
 }
