@@ -1,4 +1,4 @@
-import { pinReveal, pinTimers, playReveal } from "./pinpoint.js";
+import { bindGuess, pinGuess, pinReveal, pinTimers, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 export const games = {
@@ -146,13 +146,13 @@ export function choosePack(g, send) {
 }
 function pinScale(g, escape) {
   const guessing = g.phase === "vote" && !g.host && !g.locked;
-  const value = g.target ?? g.guess ?? (guessing ? 50 : null);
-  const label = g.target != null ? "Target" : guessing ? "Your guess" : "Locked";
+  const value = g.target ?? g.guess;
+  const label = g.target != null ? "Target" : "Locked";
   const controls = guessing
     ? '<input id="dial" type="range" aria-label="Your guess" min="0" max="100" value="50">'
     : value != null ? '<i></i>' : "";
   return `<div class="pin-scale" style="--pos:${value ?? 50}%">
-    ${value == null ? "" : `<output for="dial">${label} · <b>${value}%</b></output>`}
+    ${guessing ? pinGuess() : value == null ? "" : `<output>${label} · <b>${value}%</b></output>`}
     <div class="rail">${controls}</div>
     <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
     ${guessing ? '<button id="lockPin">Lock in</button>' : g.phase === "write" && g.me === g.guide ? '<button id="clueReady">Clue given</button>' : ""}
@@ -259,7 +259,13 @@ export function renderRound(room, g, send, escape) {
     ? `<div class="award"><b class="outcome">🏆 ${escape(g.outcome)}</b><strong>${escape(g.award || "")}</strong></div>`
     : "";
   const lastRound = mode !== "punch";
-  const result = `${outcome}<p class="note">${escape(g.note || "")}</p>${content}`;
+  const pin = mode === "pinpoint";
+  const title = end ? heading : pin && g.guess != null ? "You’re locked in!" : escape(g.prompt);
+  const pinNote = !pin || phase !== "vote" ? "" : g.host
+    ? "Move the slider on your phone, then lock in your guess."
+    : g.guess != null ? "Watch the TV for the reveal." : "";
+  const nextGuide = g.autoNext ? players[round % players.length] : null;
+  const result = `${outcome}<p class="note">${escape(g.note || pinNote)}</p>${content}`;
   const table = scores
     ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me)}</div>`
     : "";
@@ -269,12 +275,12 @@ export function renderRound(room, g, send, escape) {
       ? '<button id="again">Play again</button>'
       : '<button id="next">Next round</button>';
   const resultControl = g.autoNext
-    ? '<span class="pin-next">Next round in <span id="clock" role="timer"></span></span>'
+    ? `<span class="pin-next">${nextGuide === players[g.me] ? "You give the next clue" : "Up next · " + escape(nextGuide.name)} <span id="clock" role="timer"></span></span>`
     : button;
   const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
- <h2 class="${end && reveal ? "pin-winner" : ""}">${end ? heading : escape(g.prompt)}</h2>
+ <h2 class="${end && reveal ? "pin-winner" : ""}">${pin && end && best ? "🏆 " : ""}${title}</h2>
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
   ${end && !reveal ? table : ""}
@@ -293,14 +299,7 @@ export function renderRound(room, g, send, escape) {
     };
   const readyButton = room.querySelector("#clueReady");
   if (readyButton) readyButton.onclick = () => send({ type: "submit", value: "ready" });
-  const dial = room.querySelector("#dial");
-  if (dial) {
-    dial.oninput = () => {
-      room.querySelector("output b").textContent = dial.value + "%";
-    };
-    room.querySelector("#lockPin").onclick = () =>
-      send({ type: "submit", value: dial.valueAsNumber });
-  }
+  if (room.querySelector("#dial")) bindGuess(room, send);
   const form = room.querySelector("form");
   if (form && mode === "punch") {
     const inputs = [...form.querySelectorAll("input")];

@@ -394,3 +394,34 @@ test("Pinpoint advances timed results once and holds the final standings", (t) =
   assert(send(-1, "reset"));
   assert.equal(s.phase, "lobby");
 });
+
+test("Pinpoint scales have two distinct endpoints and no reversed duplicates", () => {
+  const seen = new Set();
+  for (const bank of Object.values(modes.pinpoint.engine.packs)) {
+    for (const pair of bank) {
+      const ends = pair.split("|").map(s => s.trim().toLowerCase());
+      assert.equal(ends.length, 2);
+      assert(ends.every(Boolean));
+      assert.notEqual(ends[0], ends[1]);
+      const key = ends.sort().join("|");
+      assert(!seen.has(key), pair);
+      seen.add(key);
+    }
+  }
+  assert.equal(seen.size, 144);
+});
+
+test("Pinpoint highlights ties and handles an empty round", async () => {
+  const { pinReveal } = await import("../assets/party/pinpoint.js");
+  const { s, send, play, view } = setup("pinpoint");
+  send(-1, "start");
+  s.pin.target = 42;
+  play(0, "ready");
+  play(1, 41);
+  play(2, 43);
+  assert.match(pinReveal(view(), String), /Closest · 2 players · 1 away/);
+  timeout(s);
+  play(1, "ready");
+  timeout(s);
+  assert.match(pinReveal(view(), String), /No guesses this round/);
+});

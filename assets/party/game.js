@@ -585,7 +585,9 @@ function render() {
         ? ""
         : "<h2>You’re in, " +
           escape(players[me].name) +
-          "!</h2><p>Waiting for the host to start.</p>") +
+          (game.mode === "pinpoint"
+            ? "!</h2><p>Take turns giving clues. When you’re the guide, keep your number secret. Everyone else guesses on their phone.</p>"
+            : "!</h2><p>Waiting for the host to start.</p>")) +
       (host ? "<h2>" : "<h3>") +
       active +
       " of " +
@@ -605,6 +607,8 @@ function render() {
               ? "Beat the challenge and pass the bomb!"
               : game.arcade
                 ? "Drag to steer. Tap Dash to bump rivals."
+                : game.mode === "pinpoint"
+                  ? "One player gives a clue. Everyone else guesses the secret number."
                 : game.mode
                   ? "Keep your phone private."
                   : game.signal
