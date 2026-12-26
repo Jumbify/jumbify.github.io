@@ -112,11 +112,31 @@ const { chromium } = require("playwright"),
     );
     await tv.click("#edit button");
     await tv.getByText("4 prompts", { exact: true }).waitFor();
+    for (const page of [tv, b]) {
+      await page.evaluate(() => {
+        // Sample at insertion so short animations can finish before assertions.
+        window.motion = [];
+        new MutationObserver(() => {
+          const sweep = document.querySelector(".dd-sweep");
+          if (sweep) window.motion.push(getComputedStyle(sweep).pointerEvents);
+          const scores = document.querySelector("#scores");
+          const animations = scores?.getAnimations({ subtree: true });
+          if (animations?.some((a) => a.id === "dd-rerank")) {
+            window.motion.push("rerank");
+            window.initialScores = [...scores.querySelectorAll("b")].map(
+              (total) => total.textContent,
+            );
+          }
+        }).observe(document.querySelector("#room"), { childList: true });
+      });
+    }
     await tv.click("#start");
     for (const page of pages) {
       await page.waitForSelector("#dd-count");
       assert.match(await page.innerText("#room"), /draws first/);
     }
+    assert.deepEqual(await tv.evaluate(() => window.motion), ["none"]);
+    assert.deepEqual(await b.evaluate(() => window.motion), []);
     const played = new Set();
     for (const [artist, guesser] of [
       [a, b],
@@ -297,6 +317,18 @@ const { chromium } = require("playwright"),
         await tv.innerText("#hint"),
         artist === a ? "Bear +300 · Fox +225" : "Fox +200 · Bear +150",
       );
+      if (artist === a) {
+        assert(await tv.evaluate(() => window.motion.includes("rerank")));
+        assert.deepEqual(await tv.evaluate(() => window.initialScores), ["0", "0"]);
+        assert.equal(await b.locator(".dd-tally").count(), 0);
+        assert.deepEqual(await b.locator("#scores b").allTextContents(), ["300", "225"]);
+        await tv.waitForFunction(() => {
+          const scores = document.querySelector("#scores");
+          return scores.querySelector("b").textContent === "300" &&
+            scores.querySelector(".dd-score:has(.dd-move) i").textContent === "2";
+        });
+        assert.deepEqual(await tv.locator("#scores b").allTextContents(), ["300", "225"]);
+      }
       await tv.waitForSelector("#dd-cheers");
       assert.equal(await tv.locator("#dd-cheers button").count(), 0);
       await Promise.all(
