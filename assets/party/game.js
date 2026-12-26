@@ -583,6 +583,7 @@ function draw() {
   body.classList.toggle("signal", !!game.signal);
   body.classList.toggle("arcade", !!game.arcade);
   body.classList.toggle("fuse", !!game.fuse);
+  if (game.mode) body.dataset.mode = game.mode;
   if (changed && previousPhase && !body.classList.contains("doodle"))
     motion.change();
   if (phase === "tutorial") {
@@ -604,7 +605,6 @@ function draw() {
   }
   stopFuse();
   const minimum = game.min ?? (game.fuse ? 3 : game.signal ? 4 : 2);
-  if (game.mode) body.dataset.mode = game.mode;
   if (game.mode && phase !== "lobby") {
     renderRound(room, game, send, escape);
     tick();

@@ -65,6 +65,8 @@ Only things you can press look raised. Avoid pills, badges and boxes around plai
 | Totals and rank changes | `tally()` counts up, then slides rows from the old order to the new |
 | Winner | `--win` keyframes for `.winner`, `--win-at` for the delay |
 
+The how-to-play demo is the exception. It keeps its own dark screen on top of the game’s backdrop, because its artwork is drawn for one.
+
 Players have a color in `--seat` on lobby names, rosters and standings.
 
 A room redraws whenever anything changes, so a beat must never start again. Every screen carries `--since`, a negative delay equal to its age. Write `animation: name 400ms calc(200ms + var(--since)) backwards` and redraws carry on where they were, while a reload shows the finished result.
