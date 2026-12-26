@@ -72,6 +72,10 @@ for (const button of hosts) {
     $("hostForm").dataset.game = button.id;
     $("phoneHost").showModal();
   };
+  if (button.id === "party") {
+    button.insertAdjacentHTML("afterbegin", '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>');
+    phone.insertAdjacentHTML("afterbegin", '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>');
+  }
   button.after(phone);
 }
 $("cancelHost").onclick = () => $("phoneHost").close();
@@ -102,6 +106,15 @@ async function createRoom(id, name = "") {
     for (const button of buttons) button.disabled = false;
   }
 }
+$("code").oninput = () => {
+  const input = $("code");
+  const value = input.value.toUpperCase().replace(/[^A-Z2-9]/g, "");
+  if (input.value !== value) {
+    const caret = input.selectionStart;
+    input.value = value;
+    input.setSelectionRange(caret, caret);
+  }
+};
 $("join").onsubmit = (e) => {
   e.preventDefault();
   enter(
@@ -217,7 +230,7 @@ function enter(id, token, name) {
       motion.leave();
       home.hidden = false;
       $("library").hidden = false;
-      $("partyHost").hidden = false;
+      home.classList.remove("invited");
       room.hidden = true;
       status.textContent =
         e.reason || "Room unavailable. Check the code and connection.";
@@ -239,7 +252,7 @@ if (/^[A-Z2-9]{5}$/.test(initial)) {
   if (saved) accessReady.then(() => enter(initial, saved.token, saved.name));
   else {
     $("library").hidden = true;
-    $("partyHost").hidden = true;
+    home.classList.add("invited");
     $("name").focus();
   }
 }
@@ -462,6 +475,15 @@ function renderCheers(incoming) {
   });
 }
 
+function partyCrew(players, me) {
+  if (!players.length) return '<p>Share the code to get everyone in.</p>';
+  return players.map((p, i) =>
+    `<div class="person" style="${motion.seat(i)};${motion.since(p.name)}">
+      <span class="face" aria-hidden="true"></span><span>${escape(p.name)}${i === me ? " (you)" : ""}${p.online ? "" : " (offline)"}</span>
+    </div>`
+  ).join("");
+}
+
 function scores(players, ranked = false, changes = false) {
   const order = ranked
     ? [...players].sort((a, b) => b.score - a.score)
@@ -627,6 +649,7 @@ function draw() {
   );
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
+  room.classList.toggle("party-room", !!game.party);
   body.classList.toggle("signal", !!game.signal);
   body.classList.toggle("arcade", !!game.arcade);
   body.classList.toggle("fuse", !!game.fuse);
@@ -665,6 +688,7 @@ function draw() {
     return;
   }
   if (phase === "lobby") {
+    const focusedPick = document.activeElement?.dataset.pick;
     const name = game.party ? "Party lobby" : game.fuse
       ? "Short Fuse"
       : game.arcade
@@ -687,10 +711,11 @@ function draw() {
         : "") +
       (host
         ? '<div class="panel"><h2>Scan to join</h2><div id="qr"></div>jumbify.com/partygames<strong>' +
-          code +
-          "</strong></div>"
+          code + "</strong>" +
+          (game.party ? '<button id="invite" class="quiet">Copy link</button>' : "") + "</div>"
         : "") +
       '<div class="panel"><div class="lobby-head">' +
+      (game.party && !manages ? '<img class="buddy" src="/assets/party/buddy.svg" alt="">' : "") +
       (game.owner || game.party ? "" : cover()) +
       "<div>" +
       (manages
@@ -701,7 +726,7 @@ function draw() {
           code +
           "</small><h2>You’re in, " +
           escape(players[me].name) +
-          (game.party ? "!</h2><p>Waiting for the host to choose a game.</p>" : game.mode === "pinpoint"
+          (game.party ? '!</h2><p class="waiting">Your host is picking a game…</p><p>Keep this tab open. You’ll join automatically.</p>' : game.mode === "pinpoint"
             ? "!</h2><p>Everyone takes a turn as the guide. When it’s yours, don’t show anyone your number.</p>"
             : "!</h2><p>Waiting for the host to start.</p>")) +
       (manages && !game.party ? '<button id="changeGame" class="quiet">Change game</button>' : "") +
@@ -709,8 +734,8 @@ function draw() {
       active +
       " of " +
       (game.max ?? 10) +
-      ' players</h3><div class="crew">' +
-      scores(players) +
+      ' players</h3><div class="crew" aria-live="polite">' +
+      (game.party ? partyCrew(players, me) : scores(players)) +
       "</div></div></div>" +
       (manages
         ? game.party ? '<h3>Choose a game</h3><div id="gameChoices"></div>' :
@@ -718,7 +743,7 @@ function draw() {
           (active < minimum ? "disabled" : "") +
           ">Start game</button><p>" +
           (active < minimum
-            ? "Waiting for " + minimum + " players."
+            ? "Waiting for " + (minimum - active) + (minimum - active === 1 ? " more player." : " more players.")
             : game.fuse
               ? "Beat the challenge, pass the bomb."
               : game.arcade
@@ -734,7 +759,7 @@ function draw() {
         : "") +
       "</div></div>";
     if (manages) {
-      if (game.owner) {
+      if ($("invite")) {
         $("invite").onclick = async (event) => {
           const button = event.currentTarget;
           try {
@@ -763,12 +788,16 @@ function draw() {
           const button = document.createElement("button");
           button.dataset.pick = id;
           button.disabled = game.seats > max;
-          button.textContent = card.querySelector("h2 a").textContent;
+          const label = document.createElement("span");
+          label.textContent = card.querySelector("h2 a").textContent;
+          button.append(label);
           const count = document.createElement("small");
-          count.textContent = min + "–" + max + " players";
-          button.append(count);
+          count.textContent = button.disabled ? "Max " + max + " players"
+            : min + "–" + max + " players" + (active >= min ? " · Ready" : "");
+          label.append(count);
           button.onclick = () => send({ type: "selectGame", game: id });
           $("gameChoices").append(button);
+          if (focusedPick === id) button.focus({ preventScroll: true });
         }
         return;
       }

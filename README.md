@@ -82,7 +82,11 @@ the hint, and standard gamepad input also works without that name.
 Run `node tests/controller.cjs http://localhost:8787` with Playwright to
 simulate the controller. Verify Edge input and live gameplay separately on hardware.
 
-Open /partygames and host a party before picking a game. Everyone joins once.
+Open /partygames and choose **Host a party** before picking a game. Everyone
+joins once. Scan the QR code or use **Copy link** to share a prefilled join
+form. Guests can also enter the code and a nickname under **Join a party**.
+The lobby marks games with enough players as ready and disables games that
+cannot fit the group.
 The host can choose any game that fits the group, adjust settings and start.
 Use **Change game** during setup to return to the party with the same code and
 players. After a match, **Play again** opens setup. Switching games clears

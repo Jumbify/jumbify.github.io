@@ -17,6 +17,16 @@ const assert = require("node:assert/strict");
         page.setDefaultTimeout(5000);
       }
       await host.goto(hub);
+      for (const [width, height] of [[320, 568], [568, 320], [1024, 768]]) {
+        await guest.setViewportSize({ width, height });
+        await guest.goto(hub);
+        const box = await guest.locator("#join").boundingBox();
+        assert(box.y + box.height <= height, "Join fits at width " + width);
+        assert(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await guest.setViewportSize(mobile);
+      await guest.fill("#code", "ab2cd");
+      assert.equal(await guest.inputValue("#code"), "AB2CD");
       if (phones) {
         await host.click("#partyHost .phones-only");
         await host.fill("#hostName", "Taylor");
@@ -24,11 +34,21 @@ const assert = require("node:assert/strict");
       } else await host.click("#party");
       await host.waitForSelector("#gameChoices button");
       const invite = host.url();
+      await host.focus('[data-pick="likely"]');
       await guest.goto(invite);
+      await guest.waitForSelector("#name:focus");
+      assert(await guest.isHidden("#partyHost"));
+      assert(await guest.isHidden("#library"));
+      assert.equal(await guest.inputValue("#code"), new URL(invite).searchParams.get("room"));
       await guest.fill("#name", "Casey");
       await guest.click("#join button");
       await guest.waitForSelector("#room .person");
       assert.equal(await guest.locator("#gameChoices").count(), 0);
+      assert.match(await guest.innerText(".crew"), /Casey \(you\)/);
+      await host.waitForSelector(".crew .person", { state: "visible" });
+      await host.getByText("Casey", { exact: true }).waitFor();
+      assert(await host.isVisible('[data-pick="likely"]:focus'));
+      assert(await host.isVisible("#invite"));
       await host.reload();
       await host.waitForSelector("#gameChoices button");
       assert.equal(await host.locator("#gameChoices button").count(), 10);
