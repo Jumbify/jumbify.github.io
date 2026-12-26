@@ -156,18 +156,18 @@ const reveal = scene(
 
 export default [
   {
-    title: "Give a clue",
-    text: "The guide sees the target. Pretty spicy? Say “jalapeño!” No numbers allowed.",
+    title: "Only the guide sees 80",
+    text: "Give a clue out loud without saying the number. On this scale, try “jalapeño.”",
     art: clue,
   },
   {
-    title: "Slide to your guess",
-    text: "Everyone else slides to where the clue belongs on the scale, then locks in.",
+    title: "How hot is a jalapeño?",
+    text: "Everyone else slides to the spot they think the guide meant, then taps Lock in.",
     art: guess,
   },
   {
-    title: "Closer means more points",
-    text: "Within 5, 10 or 20 earns 3, 2 or 1. The guide earns the rounded average.",
+    title: "Two marks off",
+    text: "78 is close enough for all 3 points. The guide gets the group’s average, rounded.",
     art: reveal,
   },
 ];

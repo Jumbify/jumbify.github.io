@@ -183,18 +183,18 @@ ${[
 
 export default [
   {
-    title: "Pick a word and draw it",
-    text: "Pineapple! Draw it on your phone. Everyone sees it on TV. No letters or numbers!",
+    title: "Draw on your phone",
+    text: "Pick a word. Your drawing goes live on TV. No letters or numbers.",
     art: draw,
   },
   {
     title: "Type it or shout it",
-    text: "First correct guess wins. If it’s spoken, the artist taps “Someone got it.”",
+    text: "Zoe called it first. The artist taps “Someone got it” and picks Zoe.",
     art: guess,
   },
   {
     title: "Harder words pay more",
-    text: "The first correct guesser and the artist both score. Highest total wins!",
+    text: "Pineapple was a medium word. Zoe gets 200 points and the artist gets 150.",
     art: score,
   },
 ];

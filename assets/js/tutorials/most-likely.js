@@ -173,18 +173,18 @@ ${card(380, "Zoe", false, 0.58)}`,
 
 export default [
   {
-    title: "Who fits the question?",
-    text: "Who could win a dance battle in flip-flops? Picture your friends. Pick one.",
+    title: "Picture the dance battle",
+    text: "Who in this room could pull that off in flip-flops?",
     art: question,
   },
   {
-    title: "Vote in secret",
-    text: "Tap one name on your phone before time runs out. You can even pick yourself.",
+    title: "Cast a secret vote",
+    text: "Tap a name on your phone. You can vote for yourself.",
     art: ballot,
   },
   {
-    title: "Match the favorite",
-    text: "Leo wins! Back a top pick with at least two votes and you score a point.",
+    title: "Did you pick Leo?",
+    text: "Leo got the most votes. If you picked him, you get a point.",
     art: award,
   },
 ];

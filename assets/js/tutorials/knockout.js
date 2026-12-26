@@ -376,18 +376,18 @@ ${pip(78, "")}${pip(136, "")}${pip(
 
 export default [
   {
-    title: "Steer, then dash",
-    text: "Drag the stick on your phone to move. Tap Dash to charge, then let it refill.",
+    title: "Steer with your thumb",
+    text: "Drag the stick on your phone. Watch the TV to see where you’re going.",
     art: steer,
   },
   {
-    title: "Bump rivals off",
-    text: "Dash into other players to knock them over the edge of the ring on the TV.",
+    title: "Dash into a rival",
+    text: "Aim for someone near the edge and tap Dash. Give it a moment to recharge.",
     art: bump,
   },
   {
-    title: "Be the last one in",
-    text: "Last one in wins the round. Take 3 rounds or lead after 7 to win the match!",
+    title: "The ring keeps shrinking",
+    text: "Last one in takes the round. First to 3 wins, or whoever leads after 7 rounds.",
     art: survive,
   },
 ];

@@ -185,18 +185,18 @@ const vote = scene(
 
 export default [
   {
-    title: "Find your signal",
-    text: "The crew sees CRAB. The interceptor sees three words and has to bluff.",
+    title: "Check your phone",
+    text: "The crew sees “crab.” The interceptor sees three words and has to bluff.",
     art: roles,
   },
   {
     title: "Send a one-word clue",
-    text: "Prove you know it without giving it away. You can't use a word on the board.",
+    text: "“Claw” might convince the crew you know the word. It might also help the interceptor.",
     art: transmit,
   },
   {
-    title: "Vote and decode",
-    text: "Crew vote for the interceptor, who guesses the word. Catch or decode to score!",
+    title: "Who’s bluffing?",
+    text: "The crew votes on who’s bluffing. The interceptor tries to pick the crew’s word.",
     art: vote,
   },
 ];

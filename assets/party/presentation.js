@@ -33,12 +33,12 @@ export async function present(room, game, send, deadline) {
   room.innerHTML = `<div id="lesson">
     <div class="lesson-name"></div>
     <div class="lesson-progress" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="lesson-scene" aria-live="polite">Get ready…</div>
-    <button id="skipTutorial">Skip for everyone »</button>
+    <div class="lesson-scene" aria-live="polite">Loading…</div>
+    <button id="skipTutorial">Skip for everyone</button>
   </div>`;
   const scene = room.querySelector(".lesson-scene");
   room.querySelector(".lesson-name").textContent =
-    "How to play  ·  " + gameLink(game).textContent;
+    "How to play " + gameLink(game).textContent;
   room.querySelector("button").onclick = () => send({ type: "skipTutorial" });
   let slides;
   try {

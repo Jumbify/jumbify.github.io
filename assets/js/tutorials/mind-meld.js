@@ -71,7 +71,7 @@ const match = scene(
 const crowd = COLORS.map((color, i) => {
   const from = [-86, -36, 36, 86][i];
   const drift = move("translate", `${from} 0;${from} 0;0 0;0 0`, "0;.18;.38;1");
-  const answer = `<text y="62" font-size="24" fill="#fff" opacity="0">${animate("opacity", "1;1;0;0", "0;.28;.36;1")}Pizza</text>`;
+  const answer = `<text y="62" font-size="24" fill="#fff" opacity="0">${animate("opacity", "1;1;0;0", "0;.28;.36;1")}Cheese</text>`;
   return `<g transform="translate(${150 + i * 60} 118)"><g>${drift}${face(color, 34)}${answer}</g></g>`;
 }).join("");
 const confetti = [
@@ -90,24 +90,24 @@ const confetti = [
 
 const full = scene(
   "mm3",
-  "All four players say pizza. Three points for matches plus one bonus point makes four each.",
+  "All four players say cheese. Three points for matches plus one bonus point makes four each.",
   `<ellipse cx="240" cy="118" rx="150" ry="58" fill="#8a4df0" opacity=".45">${animate("rx", "0;0;150;138;150", "0;.36;.48;.74;1")}${animate("ry", "0;0;58;50;58", "0;.36;.48;.74;1")}</ellipse>${confetti}${crowd}${pop(240, 44, 0.4, pill(236, 50, MINT, 32, "FULL MELD!"))}${pop(100, 200, 0.52, pill(152, 44, "#d9cffa", 23, "+3 matches"))}${pop(252, 200, 0.62, pill(126, 44, PINK, 23, "+1 bonus"))}${pop(393, 200, 0.72, pill(130, 44, GOLD, 25, "= 4 each"))}`,
 );
 
 export default [
   {
-    title: "Think like the room",
-    text: "Pizza toppings! Secretly type what you think everyone else will say.",
+    title: "Name a pizza topping",
+    text: "Keep it to yourself. Type the answer you think the others will give.",
     art: prompt,
   },
   {
-    title: "Match to score",
-    text: "Three cheeses, one lonely olive. Score a point for each friend you match.",
+    title: "Three of you said cheese",
+    text: "You get a point for each person you match. Nobody else said olives.",
     art: match,
   },
   {
-    title: "Go for a full meld",
-    text: "If everyone matches, you each get a bonus point. Most points after 6 rounds wins!",
+    title: "What if everyone agrees?",
+    text: "That’s a full meld. Everyone gets a bonus point on top of their matches.",
     art: full,
   },
 ];
