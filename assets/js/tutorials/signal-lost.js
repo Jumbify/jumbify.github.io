@@ -195,7 +195,7 @@ export default [
     art: transmit,
   },
   {
-    title: "Who’s bluffing?",
+    title: "“Swim” narrows it down.",
     text: "The crew votes on who’s bluffing. The interceptor tries to pick the crew’s word.",
     art: vote,
   },

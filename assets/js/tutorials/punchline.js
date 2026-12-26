@@ -130,7 +130,7 @@ export default [
     art: vote,
   },
   {
-    title: "Two votes for Mia",
+    title: "“Snack Butler” it is",
     text: "Each vote earns a point. Whoever has the most after two rounds wins.",
     art: score,
   },
