@@ -81,3 +81,17 @@ test("a spoken solve can put a trailing player ahead and the bonus then switches
   assert.equal(blue.stats.bonus, 0);
   assert.equal(red.stats.bonus, 25);
 });
+
+test("early, post-hint, last-second and spoken solves pay the same", () => {
+  for (const points of [100, 200, 300]) {
+    for (const elapsed of [1, 30001, 59999, null]) {
+      const group = players();
+      const [leader, artist, guesser] = group;
+      leader.score = 600;
+      recordTurn(group, artist, guesser, points, elapsed);
+      assert.equal(artist.score, points * 0.75 + 75);
+      assert.equal(guesser.score, points + 100);
+      assert.equal(guesser.stats.time, elapsed ?? undefined);
+    }
+  }
+});

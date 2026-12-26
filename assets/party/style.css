@@ -161,6 +161,12 @@ strong {
   margin: auto;
   object-fit: contain;
 }
+#room:has(#board.draw),
+#board.draw {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 #board.draw {
   touch-action: none;
   cursor: crosshair;
