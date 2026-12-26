@@ -53,16 +53,31 @@ const assert = require("node:assert/strict");
     await tv.click("#start");
     await tv.click("#skipTutorial");
     const handlers = new Set();
+    let stripWidth;
     for (let round = 1; round <= 3; round++) {
       await Promise.all(phones.map((p) => p.waitForSelector(".dossier")));
       const roles = await Promise.all(
         phones.map((p) => p.textContent(".dossier")),
       );
-      const guide = phones[roles.findIndex((t) => t.startsWith("Handler"))];
+      const guide = phones[roles.findIndex((t) => t.startsWith("Secret word"))];
       handlers.add(guide);
       const spy = roles.findIndex((t) => t.includes("Agent ·"));
       const analyst = phones[roles.findIndex((t) => t.includes("Analyst"))];
-      const word = (await guide.innerText(".dossier")).split(" · ")[1];
+      const word = await guide.textContent(".dossier strong");
+      // Every phone starts covered, the Handler's too.
+      for (const p of phones) assert(await p.locator(".dossier strong").isHidden());
+      const strip = () => tv.evaluate(() => {
+        const el = document.querySelector(".strip");
+        return [el.offsetWidth / document.querySelector(".round").clientWidth, el.querySelector(".under").textContent];
+      });
+      const leaked = () => tv.evaluate((w) => new RegExp(`\\b${w}\\b`, "i").test(document.querySelector("#room").textContent), word);
+      await tv.setViewportSize({ width: 1280, height: 720 });
+      const [width, under] = await strip();
+      // Every round's strip is the same, whatever the word.
+      stripWidth ??= width;
+      assert(Math.abs(width - stripWidth) < 0.01);
+      assert.equal(under, "");
+      assert(!(await leaked()));
       assert(roles[spy].includes("Agent · " + word));
       assert.equal(await tv.locator(".dossier").count(), 0);
       // Apart from its words, an Agent's phone must match an Analyst's.
@@ -71,19 +86,36 @@ const assert = require("node:assert/strict");
         copy.replaceChildren(copy.querySelector("#room"));
         const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
         while (walk.nextNode()) walk.currentNode.data = "";
-        return copy.outerHTML.replace(/--(since|age): *-?[\d.]+m?s/g, "");
+        return copy.outerHTML.replace(/--(since|age|left|letters): *-?[\d.]+(m?s)?/g, "");
       });
       assert((await outline(phones[spy])) === (await outline(analyst)), "an Agent's phone differs from an Analyst's");
       if (round === 1) {
         await analyst.reload();
         await analyst.click(".dossier summary");
         assert.equal(await analyst.innerText(".dossier strong"), "Analyst");
+        const spots = () => guide.evaluate(() =>
+          [...document.querySelectorAll(".replies button")].map((b) => Math.round(b.getBoundingClientRect().top + scrollY)));
+        await guide.click('button[data-reply="Yes"]', { trial: true });
+        const start = await spots();
+        await guide.evaluate(() => (window.yes = document.querySelector('[data-reply="Yes"]')));
+        await guide.click(".dossier summary");
         for (let i = 1; i <= 12; i++) {
           await guide.click('button[data-reply="Yes"]');
           await guide.waitForSelector(".tape span:nth-child(" + i + ")");
+          // The same buttons in the same place, through the last answer.
+          assert.deepEqual(await spots(), start);
+          assert(await guide.evaluate(() => window.yes === document.querySelector('[data-reply="Yes"]')));
+          assert(await guide.locator(".dossier strong").isVisible());
           if (i < 12)
             assert.equal(await guide.evaluate(() => document.activeElement.dataset.reply), "Yes");
+          if (i === 5 || i === 6) {
+            await tv.waitForSelector(".tape span:nth-child(" + i + ")");
+            assert.equal((await strip())[1], i === 5 ? "" : word[0].toUpperCase());
+            assert.equal((await strip())[0], width);
+          }
         }
+        assert(await guide.isDisabled('button[data-reply="Yes"]'));
+        assert(!(await leaked()));
         await tv.waitForSelector(".tape span:nth-child(12)");
         // An answer is typed on the same page. It must not turn a new one.
         assert.equal(await tv.evaluate(() => document.querySelector(".round").getAnimations().length), 0);
@@ -94,6 +126,14 @@ const assert = require("node:assert/strict");
       }
       await guide.click('button[data-reply="solved"]');
       await tv.waitForSelector('[data-phase="vote"]');
+      assert.equal(await tv.textContent(".strip .under"), word);
+      // The word stays taped over until the page has turned.
+      assert.equal(await tv.evaluate(() => {
+        const [peel] = document.querySelector(".cover-up").getAnimations();
+        peel.currentTime = 0;
+        const x = new DOMMatrix(getComputedStyle(peel.effect.target).transform).e;
+        return x;
+      }), 0);
       if (round === 1) await fits();
       const before = round === 1 ? null : await tv.evaluate(() => window.totals);
       await Promise.all(
@@ -107,10 +147,11 @@ const assert = require("node:assert/strict");
       // Nothing shows before its beat: the name, the verdict or a new score.
       const early = await tv.evaluate(() => ({
         bar: new DOMMatrix(getComputedStyle(document.querySelector(".agent-name span"), "::after").transform).e,
+        photo: new DOMMatrix(getComputedStyle(document.querySelector(".culprit .photo"), "::after").transform).e,
         stamp: getComputedStyle(document.querySelector(".stamp")).opacity,
         totals: [...document.querySelectorAll(".standings > div")].map((r) => r.querySelector("span").textContent + r.querySelector("b").textContent).sort(),
       }));
-      assert.deepEqual([early.bar, early.stamp], [0, "0"]);
+      assert.deepEqual([early.bar, early.photo, early.stamp], [0, 0, "0"]);
       if (before) assert.deepEqual(early.totals, before);
       else assert(early.totals.every((t) => t.endsWith("0")));
       await tv.waitForFunction(() => getComputedStyle(document.querySelector(".stamp")).opacity === "1");

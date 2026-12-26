@@ -168,133 +168,190 @@ body[data-mode="agent"] #room #pace button[aria-pressed="true"] { background: #2
   background: color-mix(in oklab, var(--seat), #fff 55%);
 }
 
-/* Black bars */
-.bar,
-.agent-name span::after,
-.roles li::after {
-  background: var(--bar);
-}
-.bar {
-  display: inline-block;
-  width: 4.6em;
-  height: 1.15em;
-  vertical-align: -.2em;
-}
-
-/* Private role */
-.dossier {
-  margin: .8em 0;
-  text-align: center;
-  font-weight: 700;
-  color: var(--type);
-  background: color-mix(in srgb, var(--folder), var(--page) 30%);
-  border: 1px solid var(--fold);
-}
-[data-theme="dark"] .dossier { background: #23241a; }
-.dossier.known { padding: .8em; }
-.dossier.known b,
-.dossier strong { font-size: 1.4em; line-height: 1.2; }
-.dossier summary {
+/* The secret word lies under one strip of black tape, always the full width of
+   the page. It peels back over the first letter, then off the word. */
+.strip-name { display: block; margin-bottom: .3em; }
+.strip {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: .6em;
-  min-height: 52px;
-  padding: .5em .85em;
-  cursor: pointer;
-  list-style: none;
+  height: 2.9em;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--folder), var(--page) 45%);
 }
-.dossier summary::-webkit-details-marker { display: none; }
-.dossier summary::after {
-  content: "";
-  width: .5em;
-  height: .5em;
-  border: solid;
-  border-width: 0 3px 3px 0;
-  transform: translateY(-25%) rotate(45deg);
-}
-.dossier[open] summary::after { transform: translateY(25%) rotate(225deg); }
-.dossier summary:focus-visible { outline-offset: -5px; }
-.dossier > strong { position: relative; margin: 0 .5em; padding: .15em; overflow: hidden; }
-.dossier:not([open])::after {
-  content: "";
-  display: block;
-  height: 1.5em;
-  margin: 0 1em 1em;
-  background: var(--bar);
-}
-.dossier > strong::after {
-  content: "";
+.strip .under { width: 1.5em; font-size: 2em; line-height: 1; text-align: center; }
+.cover-up {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 700;
+  color: #fff3d6;
   background: var(--bar);
-  transform: translateX(105%);
 }
-/* The bar slides off when you tap, not when the page redraws. */
-.dossier[open]:not([data-kept]) > strong::after { animation: agent-unbar .32s cubic-bezier(.5, 0, .3, 1); }
-.dossier > p { margin: 0; padding: .35em .85em .9em; font-weight: 500; }
+.cover-up span { font-size: 1.25em; }
+/* The lifted end of the tape, showing its pale back. */
+.strip:is(.peeled, .off) .cover-up::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: .7em;
+  background: linear-gradient(90deg, #8d8059, #d9cda4 55%, #6f6444);
+  box-shadow: .15em 0 .35em #0009;
+}
+/* It runs on past the page, so peeling never bares the far end. */
+.strip.peeled .cover-up { inset: 0 -4em 0 3em; padding-right: 4em; }
+.strip.fresh .cover-up { animation: agent-peel .55s calc(120ms + var(--since)) cubic-bezier(.6, 0, .25, 1) backwards; }
+.word-was { container-type: inline-size; }
+.strip.off .under { width: 100%; font-size: min(2em, calc(88cqw / (var(--letters) * .68))); }
+.strip.off .cover-up { transform: translateX(105%); animation: agent-unbar .8s calc(450ms + var(--since)) cubic-bezier(.6, 0, .25, 1) backwards; }
 
-/* Handler controls. Solved ends the round, so it sits apart from the answers. */
+/* Time crosses out the rule under the clock. */
+body[data-mode="agent"] #room .round > .row { position: relative; }
+.time {
+  position: absolute;
+  inset: auto 0 -.2em;
+  height: .4em;
+  background: var(--bar);
+  transform-origin: 0 50%;
+  animation: agent-time var(--allowed) calc(var(--left) - var(--allowed)) linear both;
+}
+[data-theme="dark"] .time { background: #f6eed8; }
+/* For the last half minute, bars close in from both sides behind the page. */
+[data-mode="agent"]:is([data-phase="write"], [data-phase="vote"]) > .backdrop::before,
+[data-mode="agent"]:is([data-phase="write"], [data-phase="vote"]) > .backdrop::after {
+  --b: linear-gradient(var(--bar), var(--bar));
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 26vw;
+  background:
+    var(--b) 0 13% / 70% 7%, var(--b) 0 27% / 100% 7%, var(--b) 0 42% / 58% 7%,
+    var(--b) 0 57% / 88% 7%, var(--b) 0 71% / 66% 7%, var(--b) 0 87% / 100% 7%;
+  background-repeat: no-repeat;
+  animation: agent-close-in 30s calc(var(--left, 99s) - 30s) linear both;
+}
+[data-mode="agent"]:is([data-phase="write"], [data-phase="vote"]) > .backdrop::after { inset: 0 0 0 auto; scale: -1; }
+
+/* Private role. The tape is the button, and the card keeps one size, so
+   opening it moves nothing below. */
+.dossier {
+  position: relative;
+  height: 6.9em;
+  margin: .8em 0 1em;
+  container-type: inline-size;
+  color: var(--type);
+  background: color-mix(in srgb, var(--folder), var(--page) 30%);
+  border-radius: 6px;
+  box-shadow: 0 4px var(--fold);
+  clip-path: inset(0 0 -4px);
+}
+.dossier:not([open]) { box-shadow: 0 4px #8d8059; }
+.dossier:has(+ .replies) { height: 5em; margin-top: 0; }
+.dossier summary {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  color: #fff3d6;
+}
+.dossier summary::-webkit-details-marker { display: none; }
+.dossier summary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--bar);
+}
+.dossier[open] summary::before { transform: translateX(105%); animation: agent-unbar .3s cubic-bezier(.5, 0, .3, 1); }
+.dossier summary span:last-child,
+.dossier[open] summary span:first-child { display: none; }
+.dossier[open] summary { place-items: end center; padding-bottom: .4em; color: var(--type); }
+.dossier[open] summary span:last-child { display: inline; font-size: .8em; text-decoration: underline; }
+.dossier summary:focus-visible { outline-offset: -5px; outline-color: currentColor; }
+.dossier > div { height: 100%; display: grid; align-content: start; justify-items: center; padding: .6em .6em 0; text-align: center; }
+.dossier strong { font-size: min(1.5em, calc(92cqw / (var(--letters) * .68))); line-height: 1.3; }
+.dossier p { margin: .15em 0 0; font-size: .92em; line-height: 1.3; }
+
+/* Handler controls. Solved ends the round, so it sits apart from the answers.
+   They come before anything that can change height. */
 .replies {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 8px;
-  margin: .8em 0;
+  margin: 0 0 1em;
 }
-.replies button { min-height: 60px; padding: .4em .2em; font-size: 1.15em; text-transform: uppercase; }
-.replies [data-reply="solved"] { grid-column: 1 / -1; min-height: 52px; margin-top: 8px; }
+.replies button { min-height: 88px; padding: .4em 0; font-size: min(1.2em, 4.9vw); white-space: nowrap; text-transform: uppercase; }
+.replies [data-reply="solved"] { grid-column: 1 / -1; min-height: 58px; margin-top: 10px; }
 body[data-mode="agent"] #room .replies button[data-reply="Yes"] { background: #b9ecd0; }
 body[data-mode="agent"] #room .replies button[data-reply="No"] { background: #ffc3b5; }
 body[data-mode="agent"] #room .replies button[data-reply="solved"] { background: #ffc865; }
+body[data-mode="agent"] #room .replies button:active { transform: translateY(3px); }
 .replies [data-reply="solved"]::before { content: "✓ " / ""; }
+[data-mode="agent"] .result:has(.replies) { display: flex; flex-direction: column; }
+[data-mode="agent"] .result:has(.replies) .note { order: 1; min-height: 3em; margin: 0; }
+[data-mode="agent"] .result:has(.replies) .wire { order: 2; }
 
-/* The transcript. Two rows of six: the first row earns the first letter. */
+/* The transcript: the latest answer stamped big, beside all twelve. */
 .wire { container-type: inline-size; margin: .8em 0 0; }
-.signal-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .35em 1em;
-  min-height: 2.6em;
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: .8em;
+  margin-top: .8em;
 }
-.signal-line strong { font-size: 1.45em; line-height: 1.2; }
-.wire :is([data-last="Yes"], [data-reply="Yes"]) { color: var(--green); }
-.wire :is([data-last="No"], [data-reply="No"]) { color: var(--red); }
-.wire :is([data-last="Maybe"], [data-reply="Maybe"]) { color: var(--amber); }
-.clue { display: flex; align-items: center; gap: .5em; font-weight: 700; }
-.clue b { font-size: 1.9em; line-height: 1.1; }
-.clue b + .bar { margin-left: -.35em; }
+.ink {
+  display: block;
+  width: max-content;
+  padding: .04em .22em 0;
+  border: .1em solid;
+  rotate: var(--tilt);
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  mask: var(--rough) center / cover;
+}
+.wire [data-reply="Yes"] { color: var(--green); }
+.wire [data-reply="No"] { color: var(--red); }
+.wire [data-reply="Maybe"] { color: var(--amber); }
+.latest { display: grid; place-items: center; align-content: center; gap: 1em; text-align: center; }
+.latest > strong { font-size: min(1.5em, 8cqw); line-height: 1.2; }
+.latest > .ink { font-size: 15cqw; line-height: 1.15; }
+.latest > .ink[data-reply="Maybe"] { font-size: 9cqw; }
+.latest small { white-space: nowrap; }
 .tape {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: .5em .7em;
-  margin: .6em 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   counter-reset: answer;
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
 }
 .tape :is(span, i) {
   counter-increment: answer;
+  position: relative;
   display: grid;
   place-items: center;
-  align-content: end;
   min-height: 2.5em;
-  border-bottom: 2px solid var(--line);
-  font-size: clamp(10.5px, 4.3cqw, 1em);
+  border: solid var(--line);
+  border-width: 0 1px 1px 0;
   font-style: normal;
-  font-weight: 700;
-  line-height: 1.35;
 }
 .tape :is(span, i)::before {
   content: counter(answer) / "";
-  justify-self: start;
+  position: absolute;
+  left: .3em;
+  top: .1em;
   font-size: .62em;
-  font-weight: 500;
-  color: var(--type);
   opacity: .75;
 }
-[data-mode="agent"].shared .tape span { text-transform: uppercase; }
-.tape span { border-color: currentColor; }
-.wire .count { text-align: center; font-size: .9em; }
+.tape .ink { padding: 0; border: 0; font-size: 4.7cqw; }
+.tape .ink[data-reply="Maybe"] { font-size: 4cqw; }
 
 /* The suspects */
 [data-mode="agent"] .picks { gap: 12px; }
@@ -322,6 +379,7 @@ body[data-mode="agent"] #room .picks > * {
   align-content: end;
   justify-items: center;
   min-height: 11.5em;
+  margin-top: 1em;
   padding: 0 1em 1em;
   text-align: center;
   font-weight: 700;
@@ -336,18 +394,41 @@ body[data-mode="agent"] #room .picks > * {
 [data-mode="agent"] #room .envelope p { margin: 0; }
 [data-mode="agent"] #room .envelope p:first-child { font-size: 1.35em; }
 
-/* The report. The name's bar goes first, then the verdict is stamped, then the
-   roles are declassified and the standings move (scores in agent.js). */
+/* The report. The bar slides off the name and photo, then the verdict is
+   stamped, then the word and the standings follow (scores in agent.js). */
 .case {
   --name-at: calc(900ms + var(--since));
   --stamp-at: calc(1700ms + var(--since));
-  --roles-at: calc(2150ms + var(--since));
-  --scores-at: calc(2500ms + var(--since));
+  --rest-at: calc(2150ms + var(--since));
   position: relative;
   container-type: inline-size;
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 0 1em;
+  align-items: start;
   margin-top: .8em;
 }
-body[data-mode="agent"] #room .round .case .agent-name { margin: 0; font-size: 1em; line-height: 1.2; }
+.culprit { grid-row: 2 / 4; margin: .5em 0 0 .3em; padding: .5em .5em 1.4em; background: #fffdf6; box-shadow: 0 .12em .4em #0005; rotate: -2deg; }
+.culprit .photo { position: relative; display: grid; place-items: end center; aspect-ratio: .92; overflow: hidden; background: color-mix(in srgb, var(--seat) 26%, #f3e6c8); }
+.culprit .photo::before { content: ""; width: 94%; height: 88%; background: var(--seat); mask: var(--mug) center bottom / contain no-repeat; }
+.culprit .photo::after,
+.agent-name span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bar);
+  transform: translateX(105%);
+  animation: agent-unbar .5s var(--name-at) cubic-bezier(.6, 0, .25, 1) backwards;
+}
+/* Caught, cell bars drop over the photo. Escaped, the Agent slips out of it. */
+.cell {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 9%, #17140d 9% 14%, transparent 14% 19.25%);
+  animation: agent-bars .3s calc(400ms + var(--stamp-at)) cubic-bezier(.5, 0, .9, .6) backwards;
+}
+.escaped .culprit .photo::before { transform: translateX(120%); animation: agent-slip .6s calc(500ms + var(--stamp-at)) cubic-bezier(.5, 0, .8, .5) backwards; }
+body[data-mode="agent"] #room .round .case .agent-name { grid-column: 1 / -1; margin: 0; font-size: 1em; line-height: 1.2; }
 .agent-name small { display: block; font-size: 1.05em; text-transform: none; }
 .agent-name span {
   display: block;
@@ -358,31 +439,17 @@ body[data-mode="agent"] #room .round .case .agent-name { margin: 0; font-size: 1
   font-size: min(3.2em, calc(96cqw / (var(--longest) * 1.03)));
   white-space: nowrap;
 }
-.agent-name span::after,
-.roles li::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(105%);
-  animation: agent-unbar .5s var(--name-at) cubic-bezier(.6, 0, .25, 1) backwards;
-}
-.finding {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5em 1em;
-  min-height: 4.2em;
-}
-[data-mode="agent"] #room .finding p { margin: 0; animation: agent-type .3s var(--roles-at) backwards; }
 .stamp {
-  flex: none;
-  margin-right: .3em;
+  justify-self: center;
+  z-index: 1;
+  margin: .3em 0 .3em -.35em;
+  white-space: nowrap;
   padding: .02em .3em 0;
   border: .13em solid;
   outline: .05em solid;
   outline-offset: .06em;
-  rotate: -8deg;
-  font-size: 2.3em;
+  rotate: -7deg;
+  font-size: 12cqw;
   font-weight: 700;
   line-height: 1.25;
   text-transform: uppercase;
@@ -390,23 +457,9 @@ body[data-mode="agent"] #room .round .case .agent-name { margin: 0; font-size: 1
   mask: var(--rough) center / cover;
   animation: agent-stamp .3s var(--stamp-at) cubic-bezier(.5, 0, .9, .6) backwards;
 }
-.stamp.caught { color: var(--green); }
-.roles { margin: .5em 0 0; padding: 0; list-style: none; column-gap: 1.6em; }
-.roles:has(:nth-child(7)) { columns: 2; }
-.roles li {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: .5em;
-  padding: .22em 0;
-  break-inside: avoid;
-  overflow: hidden;
-}
-.roles b { min-width: 0; overflow-wrap: anywhere; }
-.roles li::before { content: ""; order: 1; flex: 1; min-width: .6em; border-bottom: 2px dotted var(--line); }
-.roles span { order: 2; flex: none; }
-.roles .spy { color: var(--red); font-weight: 700; }
-.roles li::after { inset: .2em 0; animation-duration: .34s; animation-delay: calc(var(--roles-at) + var(--row) * 45ms); }
+.caught .stamp { color: var(--green); }
+.escaped .stamp { font-size: 10.2cqw; }
+[data-mode="agent"] #room .finding { margin: 0; line-height: 1.4; animation: agent-type .3s var(--rest-at) backwards; }
 [data-mode="agent"] .round:has(.case) .place { animation: agent-type .3s calc(2500ms + var(--since)) backwards; }
 [data-mode="agent"] .standings span { display: flex; align-items: baseline; }
 [data-mode="agent"] .standings .lead { font-weight: inherit; }
@@ -461,30 +514,50 @@ body[data-mode="agent"] #room .round .flap .winner {
 @media (max-width: 850px) {
   [data-mode="agent"] .split:has(.case) { display: flex; flex-direction: column; gap: 1em; }
   [data-mode="agent"] .split:has(.case) .result { order: -1; }
-  .finding { flex-wrap: wrap; justify-content: end; }
-  .finding p { flex: 1 0 100%; }
   .case.closed { min-height: 17em; }
   .flap { align-content: start; padding-top: 4em; }
 }
 @media (max-width: 480px) {
-  .tape { gap: 4px; }
+  [data-mode="agent"] #room > .panel::before { left: 76%; }
   [data-mode="agent"] > .backdrop i:is(:nth-child(3), :nth-child(4)) { width: 92vw; }
-  .roles:has(:nth-child(7)) { columns: 1; }
 }
 @media (min-width: 540px) and (max-height: 535px) {
-  body[data-mode="agent"]:not(.shared) #room .round h2,
-  [data-mode="agent"]:not(.shared) .round .note,
-  [data-mode="agent"]:not(.shared) :is(.dossier, .replies) { margin: 8px 0; }
-  [data-mode="agent"]:not(.shared) .dossier.known { padding-block: .4em; }
-  [data-mode="agent"]:not(.shared) .replies:has(> :nth-child(4)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  body[data-mode="agent"]:not(.shared) #room .round h2 { margin: 8px 0; }
+  /* Private role and buttons on the left, the transcript on the right. */
+  [data-mode="agent"]:not(.shared) .result:has(.wire) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 0 18px;
+    align-items: start;
   }
-  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"] { grid-column: auto / -1; margin: 0 0 0 12px; }
-  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"]:only-child { grid-column: 1 / -1; margin: 0; }
+  [data-mode="agent"]:not(.shared) .result > .wire { grid-area: 1 / 2 / 4; margin: 0; }
+  [data-mode="agent"]:not(.shared) .result:has(.wire) .note { margin: 0 0 8px; min-height: 0; }
+  [data-mode="agent"]:not(.shared) .dossier { margin: 0 0 10px; }
+  [data-mode="agent"]:not(.shared) .replies button { min-height: 64px; }
+  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"] { min-height: 48px; margin-top: 4px; }
 }
 @media (min-width: 851px) {
-  .shared .tape :is(span, i) { font-size: 1.35em; min-height: 2.2em; }
-  .shared .signal-line strong { font-size: 1.7em; }
+  body[data-mode="agent"].shared[data-phase] #room > .panel #clock { font-size: 2em; line-height: 1; }
+  body[data-mode="agent"].shared[data-phase] #room > .panel:has(.wire) h2 { font-size: 1.6em; }
+  .shared .strip { height: 3.4em; }
+  .shared .cover-up span { font-size: 1.6em; }
+  .shared .strip .under { font-size: 2.6em; }
+  .shared .strip.peeled .cover-up { left: 3.9em; }
+  body.shared[data-mode="agent"] #room > .panel .strip-name { font-size: .85em; }
+  .shared .word-was { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.5em; align-items: end; margin: .7em 0 .9em; }
+  body.shared[data-mode="agent"][data-phase] #room > .panel .word-was h2 { grid-row: 1 / 3; margin: 0; }
+  .shared .strip.off { height: 2.7em; container-type: inline-size; }
+  .shared .strip.off .under { font-size: min(2em, calc(88cqw / (var(--letters) * .68))); }
+  .shared .tape { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shared .tape :is(span, i) { min-height: 3em; }
+  .shared .tape .ink { padding: .04em .22em 0; border: .1em solid; font-size: 1.4em; }
+  .shared .tape .ink[data-reply="Maybe"] { font-size: 1.02em; }
+  .shared .latest > strong { font-size: 2em; }
+  .shared .latest > .ink { font-size: 5em; }
+  .shared .latest > .ink[data-reply="Maybe"] { font-size: 3.3em; }
+  body.shared[data-mode="agent"] #room > .panel .latest small { font-size: .9em; }
+  body.shared[data-mode="agent"] #room > .panel .note { font-size: .92em; }
   /* Photos on the page, not buttons in a list. */
   .shared[data-mode="agent"] .picks { grid-template-columns: repeat(auto-fit, minmax(6.6em, 1fr)); gap: .8em; }
   body[data-mode="agent"].shared #room .picks > div {
@@ -497,12 +570,13 @@ body[data-mode="agent"] #room .round .flap .winner {
     line-height: 1.15;
   }
   .shared[data-mode="agent"] .picks:has(> :nth-child(8)) { grid-template-columns: repeat(6, 1fr); }
+  .shared .picks span { font-size: .86em; overflow-wrap: anywhere; }
+  .shared[data-mode="agent"] .picks:has(> :nth-child(8)) span { font-size: .76em; }
   .shared .picks > :nth-child(odd) { rotate: -1.6deg; }
   .shared .picks > :nth-child(3n + 2) { rotate: 1.8deg; }
   .shared .picks .photo { width: 100%; aspect-ratio: 1.5; }
   .shared .picks .photo::before { width: 100%; height: 88%; }
-  .shared .picks span { font-size: .86em; overflow-wrap: anywhere; }
-  .shared[data-mode="agent"] .split:has(.case) { grid-template-columns: minmax(0, 1fr) 15em; gap: 2em; }
+  .shared[data-mode="agent"] .split:has(.case) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2em; }
   .shared[data-mode="agent"] .split:has(.standings > :nth-child(7)) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   /* The swinging cover may not count as page height, or a redraw mid-swing
      would pick smaller type. The padding leaves room for the paper clip. */
@@ -535,15 +609,14 @@ body[data-mode="agent"] #room .round .flap .winner {
 [data-mode="agent"] > .backdrop i:nth-child(4) { animation: agent-tuck-left .5s 60ms ease-out backwards; }
 /* Each answer is a new turn. Type it on the same page instead of turning it. */
 [data-mode="agent"][data-phase="write"]:has(.tape span) {
-  --enter: none;
   > .wipe { display: none; }
   > .backdrop i { animation: none; }
 }
-.wire [data-last],
-.tape span:has(+ i),
-.tape span:last-child,
-.clue.fresh b { animation: agent-type .22s var(--since) backwards; }
-.clue.fresh .bar { animation: agent-peel .4s var(--since) cubic-bezier(.6, 0, .25, 1) backwards; }
+.latest > .ink { animation: agent-stamp .26s var(--since) cubic-bezier(.5, 0, .9, .6) backwards; }
+.latest small { animation: agent-type .2s calc(200ms + var(--since)) backwards; }
+.tape span:has(+ i) .ink,
+.tape span:last-child .ink { animation: agent-stamp .2s calc(300ms + var(--since)) backwards; }
+.page { animation: agent-thud .22s calc(200ms + var(--since)); }
 
 @keyframes agent-hold { from { opacity: 1; } }
 @keyframes agent-file {
@@ -553,9 +626,12 @@ body[data-mode="agent"] #room .round .flap .winner {
   from { transform: none; }
   to { transform: translateX(105%); }
 }
-@keyframes agent-peel {
-  from { transform: translateX(-1.9em); }
-}
+@keyframes agent-peel { from { transform: translateX(-3.9em); } }
+@keyframes agent-time { from { transform: scaleX(0); } }
+@keyframes agent-close-in { from { transform: translateX(-101%); } }
+@keyframes agent-thud { 30% { transform: translateY(-.14em) rotate(-.25deg); } }
+@keyframes agent-bars { from { transform: translateY(-110%); } }
+@keyframes agent-slip { from { transform: none; } 25% { transform: translateX(-12%); } }
 /* Struck onto the page like a key. */
 @keyframes agent-type {
   from { opacity: 0; transform: translateY(-.25em); }

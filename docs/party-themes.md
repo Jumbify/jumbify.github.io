@@ -13,7 +13,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.css`) is the simplest exampl
 | Signal Lost | A radio picking up a spy | Steel `#b9cbd6` / midnight `#071127`, scanlines | Wide caps, monospace words | Thin lines, square corners | Waveform | Static, then tune in |
 | Most Likely | A silly awards night | Bubblegum `#ffacd4` / berry `#2a0f21`, candy stripes | Lobster | Ribbons, scallops | Award sash | Sash unrolls across the name |
 | Punchline | A comedy club | Velvet `#f3a596` / `#3a0617`, curtain folds | Bangers in marquee caps | Bulb borders | Curtain and microphone | Curtain parts, spotlight lands |
-| Double Agent | A spy’s case file | Manila `#e6cf9c` / olive black `#1d1f14`, folder flap | Typewriter (`ui-monospace`, Courier) | Paper, clips, black bars | Case file | Stamp thumps down, bar slides off a name |
+| Double Agent | An interrogation, typed into a spy’s case file | Manila `#e6cf9c` / olive black `#1d1f14`, folder flap. Black bars close in from the sides for the last 30 seconds | Typewriter (`ui-monospace`, Courier) | Paper, clips, black bars | Case file | Stamp thumps down, black tape peels back |
 | Pinpoint | A dartboard | Teal `#5ed8c0` / petrol `#08312f`, target | Italic 1000 `system-ui` | Circles only | Bullseye and darts | Rings ripple out, darts land |
 | Mind Meld | Two minds becoming one | Violet `#c4b2ff` / purple `#2a1057`, mint and pink glow | Georgia italic | Soft blobs that overlap | Two heads | Two shapes drift together and merge |
 | Bluff Bowl | Trivia as a big match | Turf `#9bd67a` / `#16350f`, yard lines | Georgia caps | Double rules, pennants | Trophy in sunglasses | Scoreboard tiles flip |
@@ -28,7 +28,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.css`) is the simplest exampl
 | Signal Lost | Done: static clears to show the interceptor. The waveform spikes if caught and flatlines if they escape | Done: every line locks to one clean wave under the name |
 | Most Likely | Done: a sash unrolls over the pick, then the award title | Done: the sash goes on the winner’s name with a crown |
 | Punchline | Done: lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Done: curtain call, the curtain parts on the name |
-| Double Agent | Done: a black bar slides off the Agent’s name, then CAUGHT or ESCAPED is stamped | Done: the file closes and the winner’s name is stamped on the cover |
+| Double Agent | Done: tape peels off the word’s first letter, then off the word. A black bar slides off the Agent’s name and photo, CAUGHT or ESCAPED is stamped, and cell bars drop or the Agent slips out of the photo | Done: the file closes and the winner’s name is stamped on the cover |
 | Pinpoint | Done: darts slide in, the band opens with ripples, a bullseye lights the whole board | Done: the winner’s dart drops into the bull |
 | Mind Meld | Done: matching answers drift together and fuse. A full meld merges the backdrop too | Done: the two heads merge around the name |
 | Bluff Bowl | Done: bluffs flip over one by one, the truth last | Done: the trophy drops in and its sunglasses slide on |
@@ -41,7 +41,7 @@ Compared in pairs after redrawing all ten in both appearances. No two share a do
 - **Rings belong to Pinpoint.** Signal Lost’s cover has a radar, but its screens use scanlines and a waveform.
 - **Rays belong to Doodle Dash**, slanted stripes to Most Likely. Knockout uses a single slant and Short Fuse uses heat, not the rays on their covers.
 - **Purple belongs to Mind Meld.** Doodle Dash’s dark page is ink navy. Knockout keeps an indigo arena floor and headings, on a lime or black page.
-- **Stamps:** Doodle Dash stamps points in ink. Double Agent’s is one large rubber stamp for the verdict.
+- **Stamps:** Doodle Dash stamps points in ink. Double Agent’s are bordered rubber stamps, for the Handler’s answers and the verdict.
 - **Bangers** is shared by Doodle Dash, Knockout, Punchline and Short Fuse, as on their covers. Tell them apart by treatment: offset ink, plain and huge, marquee caps, stencil.
 
 ## Where things go

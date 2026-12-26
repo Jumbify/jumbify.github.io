@@ -262,6 +262,8 @@ test("Double Agent limits word access and Handler actions, then seals votes", ()
   for (const seat of [-1, ...others]) {
     assert.equal(view(seat).secret, undefined);
     assert.equal(view(seat).hint, null);
+    // Not under any other name either.
+    assert(!Object.values(view(seat)).includes(word));
     assert(!play(seat, "solved"));
   }
   assert.equal(view(handler).secret, word);
@@ -272,7 +274,10 @@ test("Double Agent limits word access and Handler actions, then seals votes", ()
   for (let i = 0; i < 6; i++) assert(play(handler, "Maybe"));
   assert(!send(handler, "submit", { turn, value: "Yes" }));
   assert.equal(view().hint, word[0].toUpperCase());
+  assert.equal(view().answer, undefined);
   assert(play(handler, "solved"));
+  assert.equal(view().answer, word);
+  assert(!JSON.stringify(view()).includes("caught"));
   for (const invalid of [handler, others[0], "1", 1.1, -1, 4])
     assert(!play(others[0], invalid));
   assert(play(others[0], spy));

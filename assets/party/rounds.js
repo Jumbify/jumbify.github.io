@@ -3,7 +3,7 @@ import { enhancePunch } from "./punch.js";
 import { enhanceMeld, playMeld } from "./meld.js";
 import { enhanceBluff } from "./bluff.js";
 import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
-import { agentGame, enhanceAgent, playAgent, renderBrief } from "./agent.js";
+import { agentGame, enhanceAgent, playAgent, renderBrief, updateBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 import { gains, seat, since } from "./motion.js";
 export const games = {
@@ -182,6 +182,7 @@ export function renderRound(room, g, send, escape) {
   const end = report && round === rounds;
   const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
   if (reveal && room.querySelector(`.pin-stage[data-turn="${turn}"]`)) return;
+  if (mode === "agent" && updateBrief(room, g, escape)) return;
   // The TV ticks off names instead.
   const progress = total && !report && !g.done ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
@@ -250,7 +251,7 @@ export function renderRound(room, g, send, escape) {
       "<button>Lock in</button></form>";
   }
   if (mode === "agent" && phase === "write")
-    content = renderBrief(g, escape, room.querySelector(".dossier[open]"));
+    content = renderBrief(g, escape);
   if (reveal) content = pinReveal(g, escape);
   else {
     if (mode === "pinpoint") content = pinScale(g, escape) + content;
@@ -289,14 +290,12 @@ export function renderRound(room, g, send, escape) {
     ? `<span class="pin-next">${nextGuide === players[g.me] ? "You give the next clue" : "Up next · " + escape(nextGuide.name)} <span id="clock" role="timer"></span></span>`
     : button;
   const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
-  const reply = mode === "agent" && phase === "write" &&
-    document.activeElement?.closest(".replies button")?.dataset.reply;
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
  <h2 class="${end ? "winner" : ""}">${end && pin ? `<i class="pin-target" style="${winners.length === 1 ? seat(players.indexOf(winners[0])) : ""}" aria-hidden="true"></i>` : ""}${title}</h2>
  ${reveal && !host ? pinYou(g) : ""}
  ${scores && !host ? place(players, g.me, end) : ""}
- <div class="${table && (g.rows || outcome) ? "split" : ""}">
+ <div class="${table && (g.rows || outcome || g.answer) ? "split" : ""}">
   ${end && !reveal ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end && !reveal ? "" : table}
@@ -310,12 +309,8 @@ export function renderRound(room, g, send, escape) {
   if (reveal) playReveal(room, g);
   if (mode === "agent") playAgent(room, g);
   if (mode === "meld") playMeld(room, g);
-  if (reply)
-    room.querySelector(`button[data-reply="${reply}"]`)?.focus({ preventScroll: true });
   for (const b of room.querySelectorAll("button[data-reply]"))
-    b.onclick = () => {
-      send({ type: "submit", value: b.dataset.reply, turn });
-    };
+    b.onclick = () => send({ type: "submit", value: b.dataset.reply });
   const readyButton = room.querySelector("#clueReady");
   if (readyButton) readyButton.onclick = () => send({ type: "submit", value: "ready" });
   if (room.querySelector("#dial")) bindGuess(room, send);

@@ -90,30 +90,19 @@ export function view(s, me) {
       };
     return {
       prompt: s.players[a.spy].name + " was the Agent",
-      note:
-        (a.caught ? "Caught" : "Escaped") +
-        " · " +
-        a.word +
-        (a.solved ? " solved" : " unsolved"),
+      answer: a.word,
+      solved: a.solved,
+      caught: a.caught,
+      handler: a.handler,
       highlight: [a.spy],
-      rows: s.players.map((p, i) => [
-        p.name,
-        (i === a.spy ? "Agent" : i === a.handler ? "Handler" : "Analyst") +
-          " · +" +
-          a.points[i],
-      ]),
     };
   }
   if (s.phase === "vote")
     return {
       prompt: "Who was the Agent?",
-      note:
-        (a.solved ? "Solved" : "Time’s up") +
-        " · " +
-        a.word +
-        " · " +
-        handler +
-        " was the Handler.",
+      answer: a.word,
+      solved: a.solved,
+      allowed: duration(s, 30000),
       choices: s.players.map((p) => p.name),
       disabled: [me, a.handler],
       locked: me in a.votes,
@@ -124,14 +113,20 @@ export function view(s, me) {
   const spy = me === a.spy;
   return {
     prompt:
-      a.answers.length === 12 ? "Final guesses!" : handler + " is the Handler",
+      a.answers.length === 12
+        ? "Final guesses!"
+        : control
+          ? "You’re the Handler"
+          : handler + " is the Handler",
     note: a.answers.length === 12
       ? control
         ? "Tap Solved if someone guesses the word."
         : "Say your final guesses out loud before time runs out."
       : control
-      ? "Answer spoken questions with the buttons. Mark a correct guess immediately."
+      ? "Tap your answer to each question. Tap Solved as soon as someone says the word."
       : "Ask yes or no questions out loud. One Agent knows the word and wants you to miss it.",
+    handler: a.handler,
+    allowed: duration(s, 90000),
     answers: a.answers,
     hint: a.answers.length >= 6 ? a.word[0].toUpperCase() : null,
     locked: !control,
