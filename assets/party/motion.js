@@ -118,15 +118,15 @@ export function tally(list, players, won, elapsed = age()) {
     row.classList.add("tally");
     row.style.setProperty("--tally", -Math.round(elapsed) + "ms");
     if (moved) place.textContent = old;
-    function count() {
+    function count(time) {
       if (!row.isConnected) return;
-      const now = performance.now() - start;
+      const now = time - start;
       const left = Math.min(1, Math.max(0, 1 - now / 600));
       if (won[i])
         total.textContent = players[i].score - Math.round(won[i] * left ** 2);
       if (moved && now >= 800) place.textContent = final;
       if (now < (moved ? 800 : 600)) requestAnimationFrame(count);
     }
-    count();
+    count(start + elapsed);
   });
 }

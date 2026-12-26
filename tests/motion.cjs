@@ -115,6 +115,7 @@ const base = process.argv[2] + "/partygames";
       phones.push(phone);
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await phones[0].click("#clueReady");
     const backdrop = () => tv.evaluate(() => [...document.querySelectorAll(".backdrop i")].map(
       (ring) => getComputedStyle(ring).backgroundColor));
