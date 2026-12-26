@@ -52,13 +52,15 @@ function playMusic() {
   } catch {}
 }
 
+const sharedTracks = { pinpoint: "meld", agent: "signal" };
+
 export function music(game) {
   const name = game?.host
     ? game.arcade || game.fuse
       ? "knockout"
       : game.signal
         ? "signal"
-        : game.mode || "doodle"
+        : sharedTracks[game.mode] || game.mode || "doodle"
     : null;
   if (!name || !window.AudioContext) {
     control?.remove();
