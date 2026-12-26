@@ -174,6 +174,34 @@ const { chromium } = require("playwright"),
           .getImageData(0, 0, 800, 600)
           .data.some(Boolean);
       await tv.waitForFunction(ink);
+      const center = async (page, painted) =>
+        page.waitForFunction((expected) => {
+          const board = document.querySelector("#board");
+          return (
+            board &&
+            board.getContext("2d").getImageData(400, 300, 1, 1).data[3] > 0 ===
+              expected
+          );
+        }, painted);
+      const box = await artist.locator("#board").boundingBox();
+      const tap = () =>
+        artist.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await tap();
+      await center(tv, true);
+      await artist.getByRole("button", { name: "Eraser" }).click();
+      await artist.waitForSelector('[aria-label="30 px"][aria-pressed=true]');
+      await tap();
+      for (const page of pages) await center(page, false);
+      await guesser.reload();
+      await guesser.waitForSelector("#guess");
+      await guesser.waitForFunction(ink);
+      await center(guesser, false);
+      await artist.click("text=undo");
+      for (const page of pages) await center(page, true);
+      await artist.getByRole("button", { name: "Ink", exact: true }).click();
+      await artist.waitForSelector('[aria-label="6 px"][aria-pressed=true]');
+      await artist.click("text=undo");
+      await center(tv, false);
       await artist.click("text=undo");
       await tv.waitForFunction(
         () =>
@@ -216,6 +244,8 @@ const { chromium } = require("playwright"),
         .filter({ hasText: /got it/ })
         .first()
         .waitFor({ state: "visible" });
+      if (artist === b)
+        assert.match(await tv.innerText("#hint"), /Fox \+225 .*\+25 comeback/);
       console.log("scored");
     }
     await tv.waitForSelector('[data-phase="countdown"] #dd-count');
@@ -229,7 +259,7 @@ const { chromium } = require("playwright"),
     assert.match(await tv.innerText(".dd-prizes"), /Fastest Guesser/);
     assert.deepEqual(await tv.locator(".person b").allTextContents(), [
       "400",
-      "350",
+      "375",
     ]);
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");

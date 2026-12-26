@@ -1,4 +1,4 @@
-import { rank, awards } from "./doodle.js";
+import { rank, awards, comebackBonus } from "./doodle.js";
 import { music } from "./music.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
@@ -16,6 +16,8 @@ const $ = (id) => document.getElementById(id);
 const home = $("home"),
   room = $("room"),
   status = $("status");
+// Slot 6 is also used by saved strokes and older clients.
+const eraser = 6;
 const colors = [
   "#211a42",
   "#ed315c",
@@ -532,7 +534,7 @@ function render() {
           ? `<small>Doodle Dash · How to play</small>
         <h2>${escape(players[0].name)} draws first!</h2>
         <p>Pick a word. Draw it in 60 seconds.</p>
-        <p>Type your guess or call it out. First correct guess wins 100–300 points. The artist earns half!</p>`
+        <p>Type your guess or call it out. First correct guess earns 100–300 points. Artists earn half. Behind? Both can earn comeback bonuses!</p>`
           : "<small>That’s a wrap!</small><h2>Final scores in…</h2>"
       }
       <strong id="dd-count" aria-live="polite"></strong>${reset}</div>`;
@@ -546,6 +548,7 @@ function render() {
     tick();
   } else if (phase === "pick") {
     key = null;
+    const bonus = host ? 0 : comebackBonus(players, players[me], artist);
     room.innerHTML =
       '<div class="panel compact"><small>Round ' +
       game.round +
@@ -563,6 +566,7 @@ function render() {
       (artist
         ? "If time runs out, you draw the Easy word."
         : "Get ready to guess.") +
+      (bonus ? ` Comeback bonus if solved: +${bonus}` : "") +
       "</p>" +
       scores(players, true) +
       reset +
@@ -573,7 +577,8 @@ function render() {
       const info = document.createElement("span");
       info.textContent = label;
       const score = document.createElement("div");
-      score.textContent = "Guesser +" + points + " · Artist +" + points / 2;
+      score.textContent =
+        "Guesser +" + points + " · Artist +" + (points / 2 + bonus);
       const prompt = document.createElement("b");
       prompt.textContent = word;
       b.append(info, prompt, score);
@@ -674,18 +679,24 @@ function render() {
         };
     }
     key = next;
-    $("hint").textContent =
-      drawing && !artist && game.hint
-        ? "Hint  " + game.hint
-        : !drawing && winner
-          ? winner +
-            " +" +
-            points +
-            "  ·  " +
-            players[turn].name +
-            " +" +
-            points / 2
-          : "";
+    if (!drawing && winner) {
+      const earned = (p, base) => {
+        const { gain = base, bonus } = p.stats || {};
+        return (
+          p.name + " +" + gain + (bonus ? ` (includes +${bonus} comeback)` : "")
+        );
+      };
+      $("hint").textContent =
+        earned(
+          players.find((p) => p.name === winner),
+          points,
+        ) +
+        " · " +
+        earned(players[turn], points / 2);
+    } else {
+      $("hint").textContent =
+        drawing && !artist && game.hint ? "Hint  " + game.hint : "";
+    }
     tick();
     feed();
     $("scores").innerHTML =
@@ -704,6 +715,8 @@ function render() {
 }
 function paint({ color, size, points }) {
   const c = $("board").getContext("2d");
+  c.globalCompositeOperation =
+    color === eraser ? "destination-out" : "source-over";
   c.strokeStyle = colors[color];
   c.lineWidth = size;
   c.lineCap = c.lineJoin = "round";
@@ -735,10 +748,12 @@ function tools() {
   const canvas = $("board"),
     bar = $("tools");
   let color = 0,
-    size = 6,
+    penSize = 6,
+    eraserSize = 30,
     pointer,
     points = [],
     begin;
+  const width = () => (color === eraser ? eraserSize : penSize);
   const labels = ["Ink", "Red", "Orange", "Green", "Blue", "Purple", "Eraser"];
   const heard = $("heard");
   heard.onclick = () => send({ type: "heard" });
@@ -748,7 +763,9 @@ function tools() {
       const b = document.createElement("button");
       b.textContent = text;
       b.setAttribute("aria-label", label);
-      b.onclick = action;
+      b.onclick = () => {
+        if (pointer == null) action();
+      };
       if (bg) b.style.background = bg;
       if (selected !== undefined) b.setAttribute("aria-pressed", selected);
       if (selected) b.className = "selected";
@@ -756,7 +773,7 @@ function tools() {
     }
     colors.forEach((bg, i) =>
       button(
-        i === 6 ? "Erase" : color === i ? "✓" : "",
+        i === eraser ? "Erase" : color === i ? "✓" : "",
         labels[i],
         () => {
           color = i;
@@ -771,10 +788,11 @@ function tools() {
         ["Fine", "Bold", "Huge"][i],
         n + " px",
         () => {
-          size = n;
+          if (color === eraser) eraserSize = n;
+          else penSize = n;
           palette();
         },
-        size === n,
+        width() === n,
       ),
     );
     for (const type of ["undo", "clear"])
@@ -784,7 +802,7 @@ function tools() {
   palette();
   function flush() {
     if (points.length) {
-      send({ type: "ink", color, size, points, begin });
+      send({ type: "ink", color, size: width(), points, begin });
       begin = false;
       points = [];
     }
@@ -798,7 +816,7 @@ function tools() {
       coord((e.clientY - rect.top - 3) / (rect.height - 6), 600),
     );
     const point = points.slice(-2);
-    paint({ color, size, points: last ? [...last, ...point] : point });
+    paint({ color, size: width(), points: last ? [...last, ...point] : point });
     last = point;
     if (points.length === 2) setTimeout(flush, 35);
     if (points.length >= 100) flush();

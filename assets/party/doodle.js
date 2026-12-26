@@ -2,11 +2,18 @@ export function rank(players, player) {
   return 1 + players.filter((p) => p.score > player.score).length;
 }
 
+export function comebackBonus(players, player, artist = false) {
+  const gap = Math.max(...players.map((p) => p.score)) - player.score;
+  return Math.min(artist ? 50 : 100, 25 * Math.floor(gap / 150));
+}
+
 export function recordTurn(players, artist, guesser, points, elapsed) {
   for (const p of players) {
     p.stats ??= {};
     p.stats.before = rank(players, p);
-    p.stats.gain = p === artist ? points / 2 : p === guesser ? points : 0;
+    const base = p === artist ? points / 2 : p === guesser ? points : 0;
+    p.stats.bonus = base ? comebackBonus(players, p, p === artist) : 0;
+    p.stats.gain = base + p.stats.bonus;
   }
   artist.stats.art = (artist.stats.art || 0) + points / 2;
   if (elapsed != null)
