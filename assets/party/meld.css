@@ -31,12 +31,7 @@ body[data-mode="meld"] {
   text-shadow: 0 0 2cqw #279da7;
   letter-spacing: -0.065em;
 }
-body[data-mode="meld"] {
-  background:
-    radial-gradient(#efe4ff77 1px, transparent 1.5px) 0 0/40px 40px,
-    radial-gradient(ellipse at top, #54359b, #130f38);
-}
-body[data-mode="meld"] #room .panel {
+[data-theme="light"] body[data-mode="meld"] #room .panel {
   background: #f6f0ff;
 }
 body[data-mode="meld"] #room :is(h2, h3, #start) {
@@ -186,6 +181,8 @@ body[data-mode="meld"] #room .round .meld-results > .winning:first-child {
   font-size: 0.86em;
 }
 body[data-mode="meld"] #room .round .meld-results .meld-badge {
+  padding: 0.2em 0.6em;
+  border-radius: 0.3em;
   background: #11634c;
   color: #fff;
 }

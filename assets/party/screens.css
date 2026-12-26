@@ -45,6 +45,18 @@ body[data-phase] #room .crew .person {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* A full room needs the width for names. */
+.lobby:has(#settings > div):has(.person:nth-child(7)) .lobby-head {
+  .cover {
+    display: none;
+  }
+  h2 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
 /* Nothing else to set up here, so the art gets the space. */
 .lobby:not(:has(#settings > div)) .lobby-head {
   display: block;

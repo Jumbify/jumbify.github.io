@@ -46,25 +46,26 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: #72e0cb;
+  background: var(--cool);
 }
-[data-mode="pinpoint"] > .backdrop i:nth-child(2) { --ring: 4; background: #5ed8c0; }
-[data-mode="pinpoint"] > .backdrop i:nth-child(3) { --ring: 3; background: #8ae7d6; }
-[data-mode="pinpoint"] > .backdrop i:nth-child(4) { --ring: 2; background: #45c4ab; }
-[data-mode="pinpoint"] > .backdrop i:nth-child(5) { --ring: 1; background: #fff3cf; }
-[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i { background: #0c3d3a; }
-[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(2) { background: #08312f; }
-[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(3) { background: #0e4643; }
-[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(4) { background: #0a3735; }
-[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(5) { background: #1b6a64; }
-/* A bullseye or a winner lights it up. */
-[data-theme] [data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop {
-  i:nth-child(3) { background: var(--outer); }
+[data-mode="pinpoint"] > .backdrop i:nth-child(1) { --ring: 5; --cool: #72e0cb; }
+[data-mode="pinpoint"] > .backdrop i:nth-child(2) { --ring: 4; --cool: #5ed8c0; }
+[data-mode="pinpoint"] > .backdrop i:nth-child(3) { --ring: 3; --cool: #8ae7d6; }
+[data-mode="pinpoint"] > .backdrop i:nth-child(4) { --ring: 2; --cool: #45c4ab; }
+[data-mode="pinpoint"] > .backdrop i:nth-child(5) { --ring: 1; --cool: #fff3cf; }
+[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(1) { --cool: #0c3d3a; }
+[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(2) { --cool: #08312f; }
+[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(3) { --cool: #0e4643; }
+[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(4) { --cool: #0a3735; }
+[data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(5) { --cool: #1b6a64; }
+/* A bullseye or a winner lights it up. Until then it must look like any other
+   round, or it would give the result away. */
+[data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop {
   i:nth-child(4) { background: var(--middle); }
   i:nth-child(5) { background: var(--near); }
 }
-[data-theme="dark"] [data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop i:nth-child(3) {
-  background: #0e4643;
+[data-theme="light"] [data-mode="pinpoint"]:has(.pin-bullseye, .pin-target) > .backdrop i:nth-child(3) {
+  background: var(--outer);
 }
 
 /* Everyone is a dart. The dot is hollow until it lands. */
@@ -85,6 +86,7 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
 [data-mode="pinpoint"] .roster span:not(.done)::before { background: none; }
 [data-mode="pinpoint"] .tick { display: none; }
 [data-mode="pinpoint"] .crew .person { align-items: baseline; }
+.shared[data-mode="pinpoint"] .crew:has(.person:nth-child(7)) .person { margin: 0 .8em 0 0; }
 .pin-scale {
   margin: 1em auto;
   text-align: center;
@@ -243,11 +245,9 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
   border: 2px solid #14243d;
   border-radius: .4em;
 }
-.pin-track { position: relative; height: 1.35em; }
-.pin-run { position: absolute; inset: 0; }
+.pin-track { container-type: inline-size; position: relative; height: 1.35em; }
 .pin-mark {
   position: absolute;
-  left: 0;
   top: 50%;
   transform: translate(-50%, -50%);
   width: 1.15em;
@@ -480,7 +480,9 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
   animation: pin-ripple .7s calc((5 - var(--ring)) * -60ms + 240ms) cubic-bezier(.2, .8, .3, 1) backwards;
 }
 [data-mode="pinpoint"]:has(.pin-stage :is(.pin-bullseye, .pin-target)) > .backdrop i {
-  animation: pin-heat .5s calc(var(--scores) - var(--elapsed) + (var(--ring) - 1) * 110ms) backwards;
+  animation:
+    pin-ripple .7s calc((5 - var(--ring)) * -60ms + 240ms) cubic-bezier(.2, .8, .3, 1) backwards,
+    pin-heat .5s calc(var(--scores) - var(--elapsed) + (var(--ring) - 1) * 110ms) backwards;
 }
 .pin-stage {
   --win-at: calc(var(--scores) - var(--elapsed));
@@ -489,7 +491,7 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
 .pin-stage .pin-lane {
   animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
 }
-.pin-stage .pin-run {
+.pin-stage .pin-mark {
   animation: pin-slide .7s calc(var(--entry) - var(--elapsed)) var(--fly) backwards;
 }
 .pin-stage .pin-zones {
@@ -526,7 +528,7 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
   from { opacity: 0; transform: scale(.7); }
 }
 @keyframes pin-heat {
-  from { background: var(--theme); transform: scale(.85); }
+  from { background: var(--cool); }
 }
 /* In from above, like a dart. */
 @keyframes pin-stick {
@@ -541,7 +543,7 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
   from { opacity: 0; transform: translateX(-1.5em); }
 }
 @keyframes pin-slide {
-  from { transform: translateX(50%); }
+  from { transform: translate(calc(-50% + var(--from) * 1cqw), -50%); }
 }
 @keyframes pin-bloom {
   from { visibility: hidden; transform: scaleX(0); }

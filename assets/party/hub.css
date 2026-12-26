@@ -161,6 +161,12 @@ article + article {
     #73dcfa 9deg 18deg
   );
 }
+#library .cover {
+  transition: transform 0.2s ease-out;
+}
+#library article:hover .cover {
+  transform: rotate(-1.2deg) scale(1.02);
+}
 .cover:before,
 .cover:after {
   content: "";

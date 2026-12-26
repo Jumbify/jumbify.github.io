@@ -84,7 +84,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     }));
     await tv.waitForSelector('[data-phase="report"]');
     assert.equal(await tv.locator(".pin-mark").count(), 11);
-    await tv.waitForSelector(".gain");
+    await tv.waitForSelector(".standings");
     const ys = await tv.locator(".pin-mark").evaluateAll(nodes =>
       nodes.map(n => n.getBoundingClientRect().y));
     assert.equal(new Set(ys).size, 11);

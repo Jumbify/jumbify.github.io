@@ -77,6 +77,8 @@ export function change(wipes = true) {
 // <b>total</b>. Elapsed is negative until the standings may be shown.
 export function tally(list, players, won, elapsed = age()) {
   if (elapsed >= 1200 || !won.some(Boolean)) return;
+  // Building the screen takes a moment. Start on the old scores.
+  if (elapsed > 0 && elapsed < 50) elapsed = 0;
   const before = players.map((p, i) => p.score - won[i]);
   const order = (scores) =>
     players.map((p, i) => i).sort((a, b) => scores[b] - scores[a]);

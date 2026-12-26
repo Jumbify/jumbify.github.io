@@ -31,14 +31,6 @@ body[data-mode="punch"] {
     0 0.6cqw #fb385b,
     0 0 3cqw #ff7627;
 }
-body[data-mode="punch"] {
-  background: repeating-linear-gradient(
-    95deg,
-    #660c29,
-    #a71537 50px,
-    #570824 90px
-  );
-}
 body[data-mode="punch"] #room .round {
   border: 6px dotted #b83a27;
   outline: 5px solid #ffbe55;

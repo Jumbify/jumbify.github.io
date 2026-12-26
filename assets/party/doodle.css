@@ -151,6 +151,10 @@ body.doodle[data-phase] #room {
     color: #ffdc49;
     font-style: normal;
   }
+  h2 .dd-logo {
+    padding: 0.1em 0.45em;
+    background: var(--ink);
+  }
   small:has(.dd-logo) {
     margin: -0.25em 0 0.45em;
     padding-inline: 14px;

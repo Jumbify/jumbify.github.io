@@ -119,7 +119,7 @@ export function pinReveal(g, escape) {
       if (i === g.guide) return "";
       const n = g.guesses[i];
       const mark =
-        n == null ? "" : `<div class="pin-run" style="transform:translateX(${n}%)"><span class="pin-mark"></span></div>`;
+        n == null ? "" : `<span class="pin-mark" style="left:${n}%;--from:${50 - n}"></span>`;
       return `<div class="pin-lane ${distance <= 20 && closest.includes(p) ? "best" : ""}" style="${seat(i)};--entry:${i * 105}ms">
       <b>${escape(p.name)}</b>
       <div class="pin-track">${mark}</div>

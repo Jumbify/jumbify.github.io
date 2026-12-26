@@ -1,0 +1,148 @@
+// The shared motion kit: ties, redraws, reloads and full rooms must always end
+// on the true standings, and nothing may show Pinpoint's target early.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const base = process.argv[2] + "/partygames";
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const open = async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    return page;
+  };
+  try {
+    const page = await open(1280, 720);
+    await page.goto(base);
+    await page.evaluate(async () => {
+      const motion = await import("/assets/party/motion.js");
+      const { standings } = await import("/assets/party/rounds.js");
+      document.querySelector("#home").hidden = true;
+      const room = document.querySelector("#room");
+      room.hidden = false;
+      const players = (scores) => scores.map((score, i) => ({ name: "P" + i, score }));
+      // One server message: a scene, its scores and a full redraw.
+      window.show = (scene, scores) => {
+        const all = players(scores);
+        motion.scene(scene, all, scene === "lobby");
+        if (!scene.startsWith("report")) return;
+        room.innerHTML = `<div class="panel">${standings(all, String)}</div>`;
+        motion.settle(room);
+        motion.tally(room.querySelector(".standings"), all, motion.gains(all));
+      };
+      window.leave = motion.leave;
+      window.read = () => [...room.querySelectorAll(".standings > div")].map((row) => ({
+        rank: row.querySelector("i").textContent,
+        name: row.querySelector("span").textContent,
+        total: row.querySelector("b").textContent,
+        top: row.getBoundingClientRect().top,
+        moving: row.getAnimations().some((a) => a.id === "rerank" && a.playState === "running"),
+      }));
+    });
+    const read = () => page.evaluate(() => window.read());
+    const settled = async (expected) => {
+      await page.waitForTimeout(1250);
+      const rows = await read();
+      assert.deepEqual(rows.map((r) => [r.rank, r.name, r.total].join(" ")), expected);
+      const tops = rows.map((r) => r.top);
+      assert.deepEqual(tops, [...tops].sort((a, b) => a - b), "rows rest in order");
+      assert(!rows.some((r) => r.moving));
+    };
+
+    // From a tie to a new order, starting on the old scores and ranks.
+    await page.evaluate(() => { show("lobby", [0, 0, 0]); show("write1", [0, 0, 0]); show("report1", [1, 1, 3]); });
+    let rows = await read();
+    assert.deepEqual(rows.map((r) => r.total), ["0", "0", "0"]);
+    assert.deepEqual(rows.map((r) => r.rank), ["1", "1", "1"]);
+    assert(rows[0].top > rows[2].top, "the leader starts in their old row");
+    await settled(["1 P2 3", "2 P0 1", "2 P1 1"]);
+    // Into a tie. The next round counts from the last standings.
+    await page.evaluate(() => { show("write2", [1, 1, 3]); show("report2", [3, 1, 3]); });
+    assert.equal(await page.locator(".gain").count(), 1);
+    await settled(["1 P0 3", "1 P2 3", "3 P1 1"]);
+
+    // Redraws every 60 ms carry on instead of starting over.
+    await page.evaluate(() => { show("write3", [3, 1, 3]); show("report3", [3, 9, 4]); });
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(60);
+      await page.evaluate(() => show("report3", [3, 9, 4]));
+    }
+    assert(Number((await read()).find((r) => r.name === "P1").total) > 7, "the count kept its place");
+    await settled(["1 P1 9", "2 P2 4", "3 P0 3"]);
+    // Leaving mid-count and landing on another result.
+    await page.evaluate(() => { show("write4", [3, 9, 4]); show("report4", [20, 9, 4]); show("write5", [20, 9, 4]); show("report5", [20, 30, 4]); });
+    await settled(["1 P1 30", "2 P0 20", "3 P2 4"]);
+    // A reload opens on the result.
+    await page.evaluate(() => { leave(); show("report5", [20, 30, 4]); });
+    rows = await read();
+    assert.deepEqual(rows.map((r) => r.total), ["30", "20", "4"]);
+    assert.equal(await page.locator(".gain, .tally").count(), 0);
+    console.log("Ranks, ties, redraws and reloads passed");
+
+    for (const size of [12, 16]) {
+      const scores = Array.from({ length: size }, (_, i) => (i * 7) % size);
+      await page.evaluate((n) => { leave(); show("lobby", Array(n).fill(0)); show("write", Array(n).fill(0)); }, size);
+      const slow = await page.evaluate(async (scores) => {
+        show("report", scores);
+        // Longest gap between frames while every row counts and moves.
+        let last, worst = 0;
+        const end = performance.now() + 1200;
+        while (performance.now() < end) {
+          const now = await new Promise(requestAnimationFrame);
+          if (last) worst = Math.max(worst, now - last);
+          last = now;
+        }
+        return worst;
+      }, scores);
+      await settled(scores.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0])
+        .map(([s, i]) => `${1 + scores.filter((n) => n > s).length} P${i} ${s}`));
+      console.log(size + " players passed, longest frame " + Math.round(slow) + " ms");
+    }
+
+    // A real reveal, reloaded before its band opens.
+    const tv = await open(1280, 720);
+    await tv.goto(base);
+    await tv.click("#pinpoint");
+    await tv.waitForSelector("#qr canvas");
+    const phones = [];
+    for (const name of ["Maya", "Jordan", "Theo"]) {
+      const phone = await open(390, 844);
+      await phone.goto(tv.url());
+      await phone.fill("#name", name);
+      await phone.click("#join button");
+      await phone.waitForSelector("#room .person");
+      phones.push(phone);
+    }
+    await tv.click("#start");
+    await phones[0].click("#clueReady");
+    const backdrop = () => tv.evaluate(() => [...document.querySelectorAll(".backdrop i")].map(
+      (ring) => getComputedStyle(ring).backgroundColor));
+    const cool = await backdrop();
+    const target = await phones[0].locator(".pin-scale output b").innerText();
+    for (const phone of phones.slice(1)) {
+      await phone.waitForSelector("#dial");
+      await phone.fill("#dial", target);
+      await phone.click("#lockPin");
+    }
+    await tv.waitForSelector(".pin-stage");
+    assert.deepEqual(await backdrop(), cool, "the backdrop must not announce a bullseye");
+    await tv.reload();
+    await tv.waitForSelector(".pin-stage");
+    const hidden = await tv.evaluate(() => [".pin-zones", ".pin-flag", ".side"].map(
+      (s) => getComputedStyle(document.querySelector(s)).visibility));
+    assert.deepEqual(hidden, ["hidden", "hidden", "hidden"]);
+    await tv.waitForFunction(() => getComputedStyle(document.querySelector(".side")).visibility === "visible");
+    await tv.waitForTimeout(1300);
+    assert.notDeepEqual(await backdrop(), cool, "a bullseye lights the target");
+    const totals = await tv.locator(".standings b").allTextContents();
+    await tv.reload();
+    await tv.waitForSelector(".pin-stage");
+    assert.deepEqual(await tv.locator(".standings b").allTextContents(), totals);
+    assert(await tv.isVisible(".pin-flag"));
+    console.log("Reload during a reveal passed");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();

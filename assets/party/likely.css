@@ -122,13 +122,16 @@ body[data-mode="likely"] .round .progress:not(:empty) {
 
 /* Reveal */
 body[data-mode="likely"] .round .award {
+  padding: 0.7em;
+  border-radius: 18px;
+  text-align: center;
   background: radial-gradient(circle at 50% 0, #fff6b8, #ffe7f3 65%);
   box-shadow: 0 5px #912051;
 }
 [data-theme="dark"] body[data-mode="likely"] #room .award {
   color: #912051;
 }
-html[data-theme="dark"] body[data-mode="likely"] #room .lobby h2 {
+html[data-theme="dark"] body[data-mode="likely"] #room :is(.lobby, .round) h2 {
   color: #ffb8dc;
 }
 body[data-mode="likely"] .round .award .outcome {

@@ -35,12 +35,11 @@ body[data-mode="bluff"] {
   transform: rotate(-4deg);
   box-shadow: 0 0.8cqw #072a33;
 }
-body[data-mode="bluff"] {
-  background: repeating-linear-gradient(90deg, #06474e 0 8vw, #07555b 8vw 16vw);
-}
 body[data-mode="bluff"] #room .panel {
   border: 6px double #123e47;
   border-radius: 8px;
+}
+[data-theme="light"] body[data-mode="bluff"] #room .panel {
   background: #f4fae9;
 }
 body[data-mode="bluff"] .round :is(.picks, .answers) div {
