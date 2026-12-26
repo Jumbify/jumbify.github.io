@@ -10,7 +10,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.css`) is the simplest exampl
 | --- | --- | --- | --- | --- | --- | --- |
 | Doodle Dash | A comic being drawn | Cream `#fff7db` / ink `#17152d`, ray lines | Bangers with offset ink | Halftone, thick outlines | Pencil and speech burst | Printed strip sweeps across |
 | Knockout | Floodlit bumper arena | Lime `#d2f56e` / black `#0b0c14`, one slant | Bangers, very large | Hard slanted edges, no texture | Bumper bots | Slam in from the side, then recoil |
-| Signal Lost | A radio picking up a spy | Steel `#b9cbd6` / midnight `#071127`, scanlines | Wide caps, monospace words | Thin lines, square corners | Waveform | Static, then tune in |
+| Signal Lost | A radio picking up a spy | Steel `#b9cbd6` / midnight `#071127`, scanlines | Wide caps, monospace words | Thin lines, square corners, dark glass | Waveform and dial | Static, then tune in |
 | Most Likely | A silly awards night | Bubblegum `#ffacd4` / berry `#2a0f21`, candy stripes | Lobster | Ribbons, scallops | Award sash | Sash unrolls across the name |
 | Punchline | A comedy club | Velvet `#f3a596` / `#3a0617`, curtain folds | Bangers in marquee caps | Bulb borders | Curtain and microphone | Curtain parts, spotlight lands |
 | Double Agent | An interrogation, typed into a spy’s case file | Manila `#e6cf9c` / olive black `#1d1f14`, folder flap. Black bars close in from the sides for the last 30 seconds | Typewriter (`ui-monospace`, Courier) | Paper, clips, black bars | Case file | Stamp thumps down, black tape peels back |
@@ -25,7 +25,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.css`) is the simplest exampl
 | --- | --- | --- |
 | Doodle Dash | Done: POW burst, points stamped on, rows trade places | Done: podium and paper confetti. The only game with confetti |
 | Knockout | Done: every bot knocked out is flung up at the room and off the screen, the last one over the transition | Done: the winning bot fills the screen under a floodlight |
-| Signal Lost | Done: static clears to show the interceptor. The waveform spikes if caught and flatlines if they escape | Done: every line locks to one clean wave under the name |
+| Signal Lost | Done: the interceptor takes over every screen. The dial seeks past names and stops, the wave spikes or flatlines, then mint (caught) or orange (escaped) floods the room | Done: every line locks to one clean wave under a huge name |
 | Most Likely | Done: a sash unrolls over the pick, then the award title | Done: the sash goes on the winner’s name with a crown |
 | Punchline | Done: lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Done: curtain call, the curtain parts on the name |
 | Double Agent | Done: tape peels off the word’s first letter, then off the word. A black bar slides off the Agent’s name and photo, CAUGHT or ESCAPED is stamped, and cell bars drop or the Agent slips out of the photo | Done: the file closes and the winner’s name is stamped on the cover |

@@ -68,6 +68,7 @@ body.signal {
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
   /* Radio static, as one small repeating tile. */
   --static: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="s" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".4 .85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="5" intercept="-2"/><feFuncG type="linear" slope="5" intercept="-2"/><feFuncB type="linear" slope="5" intercept="-2"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="240" height="240" filter="url(%23s)"/></svg>');
+  --lines: repeating-linear-gradient(#0000 0 3px, #83fbd212 3px 4px);
   --enter: signal-tune;
   --join: signal-lock;
   --lock: signal-lock;
@@ -190,36 +191,38 @@ body.signal #room .roster span:not(.done)::before {
 body.signal #room .roster .done { color: var(--mint); font-weight: 800; }
 .signal .roster .tick { display: none; }
 
-/* The dial. The needle runs to this round's channel. */
-.tuner {
+/* The front of the radio: dark glass in both themes, with the channel, the
+   clock and the dial. */
+.set {
   position: relative;
-  height: 1.5em;
-  margin: .5em 0 .7em;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 1em;
+  padding: .7em .8em 0;
+  color: #e9fff8;
+  background: var(--lines), var(--glass);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
   overflow: clip;
-  border-bottom: 1px solid var(--hair);
-  background:
-    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%) 0 100% / 100% 70% no-repeat,
-    repeating-linear-gradient(90deg, var(--hair) 0 1px, transparent 1px 2%) 0 100% / 100% 36% no-repeat;
 }
-.tuner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-left: 3px solid var(--alert);
-  transform: translateX(var(--station));
-  animation: signal-needle .8s calc(120ms + var(--since)) cubic-bezier(.3, 1.35, .5, 1) backwards;
-}
+[data-theme="dark"] :is(.set, .report .scope) { border-color: #34616b; }
+html[data-theme] body.signal #room .set :is(small, #clock:not(.urgent)) { color: #83fbd2; }
+html body.signal #room .set #clock { font: 800 1.7em/1 var(--mono); }
+html[data-theme] body.signal #room .set #clock.urgent { color: #ffa185; }
+body.signal #room .panel .set h2 { grid-column: 1 / -1; margin: .25em 0 0; }
+.set .scope { grid-column: 1 / -1; height: 1.7em; }
 
-/* The scope is dark glass in both themes. */
-.scope {
-  display: block;
-  width: 100%;
-  height: 4.2em;
-  background: repeating-linear-gradient(#0000 0 3px, #83fbd212 3px 4px), var(--glass);
+/* Waves. The noise is two screens wide and drifts along. */
+.scope { position: relative; overflow: clip; }
+.report .scope {
+  height: 3.4em;
+  background: var(--lines), var(--glass);
   border: 2px solid var(--ink);
   border-radius: 3px;
 }
-[data-theme="dark"] .scope { border-color: #34616b; }
+.scope svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scope .band { width: 200%; animation: signal-drift 24s var(--since) linear infinite; }
 :is(.scope, .trace) path {
   fill: none;
   stroke: #7dcbbb;
@@ -227,165 +230,245 @@ body.signal #room .roster .done { color: var(--mint); font-weight: 800; }
   vector-effect: non-scaling-stroke;
   transform-origin: 50% 50%;
 }
-.scope .noise:nth-child(odd) { opacity: .55; }
-.scope .tone { stroke: #83fbd2; stroke-width: 3.5; }
+.scope .noise:nth-child(odd):not(.live) { opacity: .55; }
+.scope .tone { stroke: #83fbd2; stroke-width: max(3.5px, .5vh); }
 .scope.escaped .tone { stroke: #ff9a7c; }
-.scope:not(.caught, .escaped, .lock) { margin: .6em 0; height: 3em; }
+/* One line per player on the TV: flat, then on the air. */
+.scope .idle { transform: scaleY(.04); opacity: .3; }
+.scope .live { opacity: 1; stroke: #83fbd2; stroke-width: max(2px, .28vh); animation: signal-air .7s var(--since) cubic-bezier(.2, 1.5, .4, 1) backwards; }
 
-/* The word board: printed on the case, with hairlines between. */
+/* The needle runs to this round's channel. */
+.tuner {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  height: 1.3em;
+  margin: 0 -.8em;
+  padding: 0 calc(10% - 1.5em);
+  overflow: clip;
+  background:
+    repeating-linear-gradient(90deg, #83fbd2 0 1px, transparent 1px 10%) 0 100% / 100% 55% no-repeat,
+    repeating-linear-gradient(90deg, #83fbd273 0 1px, transparent 1px 2%) 0 100% / 100% 26% no-repeat;
+}
+.tuner i { display: none; }
+.tuner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid #ff7f5e;
+  transform: translateX(var(--station));
+  animation: signal-needle .8s calc(120ms + var(--since)) cubic-bezier(.3, 1.35, .5, 1) backwards;
+}
+
+/* What to do now, and who is still to do it. */
+.signal .now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1em; margin: .8em 0; }
+.signal .now b { font-weight: 800; }
+.signal .now span { font-variant-numeric: tabular-nums; }
+
+/* The nine words, as big as the longest allows. */
 body.signal #room .frequencies {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
+  container-type: inline-size;
   margin: 14px 0;
   border: solid var(--hair);
   border-width: 1px 0 0 1px;
 }
 .frequencies div {
-  padding: .5em .2em;
+  padding: .5em 0;
   text-align: center;
-  font: 700 1em/1.3 var(--mono);
+  font: 750 min(1.25em, calc(33cqw / (var(--longest) * .61 + .5)))/1.25 var(--mono);
+  white-space: nowrap;
   border: solid var(--hair);
   border-width: 0 1px 1px 0;
+  animation: signal-lock .35s calc(200ms + var(--i) * 45ms + var(--since)) backwards;
 }
 
-/* Clues are what everyone argues about, so they outrank the names. */
+/* Clues are what everyone argues about, so they outrank the names. They
+   crackle in one after another in seat order, all within two seconds. */
 body.signal #room .readout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .5em 1.4em;
   margin: 14px 0;
 }
-body.signal #room .readout div { position: relative; padding: .2em 0; color: inherit; }
+body.signal #room .readout div { position: relative; padding: .5em 0; color: inherit; border-top: 1px solid var(--hair); }
 .signal .readout b { font-size: .9em; font-weight: 650; }
 .signal .readout span:not(.none),
 .signal .ballot button span:not(.none) { font: 700 1.25em/1.2 var(--mono); }
+.signal .readout span { --crackle: calc(380ms + var(--i) * 90ms + var(--since)); position: relative; animation: signal-fade .3s calc(var(--crackle) + 100ms) backwards; }
+.signal .readout div::after {
+  content: "";
+  position: absolute;
+  inset: 1px 0 0;
+  background: var(--static);
+  opacity: 0;
+  animation: signal-clear .5s calc(380ms + var(--i) * 90ms + var(--since)) backwards;
+}
 .signal .none { font-style: italic; opacity: .8; }
-.trace { display: block; width: 100%; height: 1em; margin-top: .1em; }
-.trace path { stroke: var(--mint); opacity: .75; }
+.trace { display: none; }
+.trace path { stroke-width: max(1.5px, .15vh); stroke: var(--mint); opacity: .75; }
 .signal .readout .done b { color: var(--mint); font-weight: 800; }
-.report .readout div { border-top: 1px solid var(--hair); }
-body.signal #room .readout .spy { outline: 0; border-color: var(--alert); color: var(--alert); }
-.signal .readout em { display: block; font-size: .85em; font-style: normal; }
-.signal .readout i { font-style: normal; font-weight: 800; }
-.signal .ballot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; margin: 14px 0; }
-.signal .ballot button { min-height: 52px; padding: 8px 12px; }
+.signal .ballot { display: grid; gap: 12px; margin: 0 14px 16px; }
+body.signal #room .ballot button { min-height: 52px; padding: 8px 12px; border-color: #2c8f7a; box-shadow: 0 4px #1d6858; }
 .signal .ballot b { font-size: .95em; font-weight: 750; }
 .signal .ballot b:only-child { font: 750 1.15em var(--mono); }
 
-body.signal #room .standings div,
-body.signal #room .standings .lead {
+/* Results: the verdict, the words, then one line per player with their clue,
+   votes and points. */
+body.signal #room .verdict { display: grid; gap: .2em 1em; margin: .6em 0; }
+body.signal #room .verdict p { margin: 0; font-weight: 700; }
+body.signal #room .panel .verdict h3 { margin: 0; font: 850 1.7em/1.1 system-ui; letter-spacing: 0; text-transform: none; }
+.verdict h3 b { color: var(--mint); font: inherit; white-space: nowrap; }
+.verdict.escaped h3 b { color: var(--alert); }
+.scope:is(.caught, .escaped, .lock) .noise:nth-child(n) { opacity: 0; }
+.signal .facts { display: grid; grid-template-columns: 1fr auto; gap: 1em; margin: .7em 0; }
+body.signal #room .facts p { margin: 0; }
+.signal .facts b { display: block; font: 750 1.25em/1.25 var(--mono); color: var(--mint); }
+.signal .facts .miss b { color: var(--alert); }
+.signal .mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 8px 0 12px; }
+.signal .mine > b { font: 800 1.9em var(--mono); color: var(--mint); }
+.signal .mine .place { margin: 0; flex-basis: 100%; font-size: 1em; }
+body.signal #room .standings div {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto auto;
+  gap: 0 .6em;
+  align-items: baseline;
+  padding: .45em .5em;
   color: inherit;
   background: none;
   border-color: var(--hair);
 }
-.signal .standings .lead { font-weight: inherit; }
-.signal .standings :is(i, em, b) { font-family: var(--mono); }
-body.signal #room .standings .gain { color: var(--mint); }
+.signal .standings :is(i, em, b, q) { font-family: var(--mono); font-style: normal; }
+.signal .standings span { font-weight: 750; }
+.signal .standings q { grid-area: 2 / 2; font-size: min(1em, 3.8vw); font-weight: 700; quotes: none; }
+.signal .standings .votes { grid-area: 2 / 3 / auto / span 2; text-align: right; font-size: .85em; }
+.signal .standings .gain { grid-area: 1 / 3; margin: 0; color: var(--mint); }
+.signal .standings b { grid-area: 1 / 4; margin: 0; padding: 0; font-weight: 850; text-align: right; }
+body.signal #room .standings .spy :is(span, q) { color: var(--alert); }
+.signal .standings .role { font-size: .72em; white-space: nowrap; font-weight: 600; letter-spacing: 0; text-transform: none; }
 body.signal #room .standings .me { outline: 0; background: color-mix(in srgb, var(--ink) 11%, transparent); }
 
-/* The report. The static clears on the name, the scope answers, then the rest
-   comes through and the standings move (scores in signal.js). */
-.report {
-  --name-at: calc(850ms + var(--since));
-  --wave-at: calc(1650ms + var(--since));
-  --rest-at: calc(2200ms + var(--since));
-  --win-at: 3700ms;
+/* The interceptor takes over the whole screen. The dial seeks past a few
+   names and stops, the wave answers, then its color floods everything.
+   Times also live in signal.js. */
+.hijack {
+  --lock: calc(2700ms + var(--since));
+  --answer: calc(3550ms + var(--since));
+  --out: calc(5300ms + var(--since));
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  overflow: hidden;
+  visibility: hidden;
+  color: #e9fff8;
+  text-align: center;
+  background: var(--lines), var(--glass);
+  animation: signal-takeover 5800ms var(--since) both;
 }
-.signal .result { container-type: inline-size; }
-body.signal #room .panel .unmasked {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  margin: 0 0 .4em;
-  font-size: 1em;
+.hijack > * { position: absolute; left: 0; right: 0; margin: 0; }
+.hijack p { top: 9vh; font: 800 min(5.4vh, 6.4vw)/1.2 system-ui; font-stretch: expanded; letter-spacing: .09em; text-transform: uppercase; }
+.hijack p span { position: absolute; inset: 0 0 auto; }
+.hijack p span:first-child { animation: signal-gone .1s var(--lock) both; }
+.hijack p span:last-child { animation: signal-fade .1s var(--lock) backwards, signal-dark .2s calc(var(--answer) + 330ms) both; }
+.stations {
+  top: 19vh;
+  height: 40vh;
+  transform: translateX(-500vw);
+  animation: signal-seek 2200ms calc(500ms + var(--since)) backwards;
 }
-body.signal #room .unmasked small { grid-column: 1 / -1; color: inherit; font-size: .95em; text-transform: none; letter-spacing: 0; }
-.tuned {
-  position: relative;
-  grid-column: 1 / -1;
-  padding: .06em 0;
-  font-size: min(2.7em, calc(100cqw / (var(--longest) * 1.08)));
-  font-stretch: normal;
-  overflow: clip;
-  letter-spacing: .02em;
-  text-transform: none;
+.stations b {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * 100vw);
+  width: 100vw;
+  font: 900 min(23vh, calc(88vw / var(--ems)))/26vh system-ui;
+  letter-spacing: -.02em;
   white-space: nowrap;
+  color: #83fbd2;
+  opacity: .6;
 }
-.tuned::after,
-.signal .report :is(.facts, .readout)::after {
+.stations b:last-child {
+  animation: signal-found .5s var(--lock) both, signal-dark .2s calc(var(--answer) + 330ms) forwards;
+}
+/* The same dial, seen up close. */
+.stations::after {
+  content: "";
+  position: absolute;
+  left: -50vw;
+  width: 700vw;
+  bottom: 0;
+  height: 9vh;
+  background:
+    repeating-linear-gradient(90deg, #83fbd2 0 3px, transparent 3px 25vw) 0 100% / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, #83fbd273 0 2px, transparent 2px 5vw) 0 100% / 100% 45% no-repeat;
+  animation: signal-gone .2s var(--answer) both;
+}
+.hijack .needle { top: 47vh; left: calc(50% - .3vh); right: auto; width: .6vh; height: 15vh; background: #ff7f5e; animation: signal-gone .2s var(--answer) both; }
+.hijack .scope { top: 66vh; height: 26vh; background: none; border: 0; }
+.hijack .scope path { stroke-width: max(2px, .35vh); }
+.hijack .scope .noise { transform: scaleY(0); animation: signal-flat .4s var(--answer) cubic-bezier(.6, 0, .3, 1) backwards; }
+.hijack .scope .band { animation-duration: 9s; }
+.hijack .scope .tone { stroke: #06191f; stroke-width: max(5px, 1.1vh); animation: signal-spike .7s calc(var(--answer) + 330ms) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.hijack.escaped .scope .tone { animation: signal-fade .1s calc(var(--answer) + 330ms) backwards; }
+.hijack .flood { inset: 0; background: #83fbd2; transform-origin: 50% 79vh; animation: signal-open .45s calc(var(--answer) + 250ms) cubic-bezier(.7, 0, .2, 1) backwards; }
+.hijack.escaped .flood { background: #ff9a7c; }
+.hijack strong {
+  top: 46vh;
+  font: 900 min(15vh, 11.5vw)/1.2 system-ui;
+  font-stretch: expanded;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #06191f;
+  animation: signal-fade .25s calc(var(--answer) + 500ms) backwards;
+}
+.hijack::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--static);
+  background: var(--static) 0 0 / 320px;
   opacity: 0;
-  animation: signal-clear .45s var(--name-at) backwards;
+  animation: signal-return .5s var(--out) both;
 }
-.tuned b { animation: signal-fade .25s calc(var(--name-at) + 100ms) backwards; }
-.signal .unmasked strong {
-  order: 3;
-  grid-column: 1 / -1;
-  font: 850 1.45em/1.2 var(--mono);
-  letter-spacing: .12em;
-  animation: signal-lock .35s calc(var(--wave-at) + 120ms) backwards;
-}
-.signal .unmasked .caught { color: var(--mint); }
-.signal .unmasked .escaped { color: var(--alert); }
-.scope:is(.caught, .escaped) .noise { transform: scaleY(0); opacity: 0; animation: signal-flat .5s var(--wave-at) cubic-bezier(.6, 0, .3, 1) backwards; }
-.scope.caught .tone { animation: signal-spike .6s var(--wave-at) cubic-bezier(.2, 1.6, .4, 1) backwards; }
-.scope.escaped .tone { animation: signal-fade .25s calc(var(--wave-at) + 330ms) backwards; }
-.signal .report :is(.facts, .readout) { position: relative; }
-.signal .report :is(.facts, .readout) > * { animation: signal-fade .3s var(--rest-at) backwards; }
-.signal .report :is(.facts, .readout)::after { opacity: 0; animation: signal-haze .5s var(--rest-at) backwards; }
-.signal .report .mine { animation: signal-fade .3s calc(2600ms + var(--since)) backwards; }
-.signal .facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.4em;
-  margin: .7em 0;
-}
-body.signal #room .facts p { margin: 0; }
-.signal .facts b { display: block; font: 750 1.25em/1.25 var(--mono); color: var(--mint); }
-.signal .facts .miss b { color: var(--alert); }
-.signal .mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-bottom: 12px; }
-.signal .mine > b { font: 800 1.6em var(--mono); color: var(--mint); }
-.signal .mine .place { margin: 0; flex-basis: 100%; font-size: 1em; }
 
 /* Every line locks to one clean wave under the winner. */
 body.signal #room .panel .winner {
   --win: signal-lock;
-  margin: .2em 0 .1em;
+  --win-at: 5700ms;
+  margin: .3em 0;
+  font-size: 2em;
   text-align: center;
   text-transform: none;
   letter-spacing: .02em;
 }
-.scope.lock { margin-bottom: 1em; }
-.scope.lock .noise { transform: scaleY(0); opacity: 0; animation: signal-settle .7s calc(var(--win-at) + var(--since)) cubic-bezier(.6, 0, .2, 1) backwards; }
+.scope.lock .noise { transform: scaleY(0); animation: signal-settle .7s calc(5700ms + var(--since)) cubic-bezier(.6, 0, .2, 1) backwards; }
 .scope.lock .noise:nth-child(2) { --drift: -24px; }
 .scope.lock .noise:nth-child(3) { --drift: 22px; }
 .scope.lock .noise:nth-child(4) { --drift: -10px; }
-.scope.lock .tone { animation: signal-spike .7s calc(var(--win-at) + 420ms + var(--since)) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.scope.lock .tone { animation: signal-spike .7s calc(6120ms + var(--since)) cubic-bezier(.2, 1.4, .4, 1) backwards; }
 .signal:has(.scope.lock) > .backdrop {
-  i { opacity: 0; animation: signal-merge .7s calc(3700ms + var(--age)) cubic-bezier(.6, 0, .2, 1) backwards; }
+  i { opacity: 0; animation: signal-merge .7s calc(5700ms + var(--age)) cubic-bezier(.6, 0, .2, 1) backwards; }
   i:nth-child(1) { --to: 29vh; }
   i:nth-child(2) { --to: 8vh; }
   i:nth-child(3) { --to: -14vh; }
   i:nth-child(4) { --to: -36vh; }
-  i:nth-child(5) { opacity: .8; animation: signal-spike .7s calc(4120ms + var(--age)) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  i:nth-child(5) { opacity: .8; animation: signal-spike .7s calc(6120ms + var(--age)) cubic-bezier(.2, 1.4, .4, 1) backwards; }
 }
 
-/* Phones */
+/* Phones. Both roles look the same until they open the secret. */
 body.signal #room .secret {
   position: relative;
   margin: 12px 0;
   padding: 0;
   color: #e9fff8;
-  background: repeating-linear-gradient(#0000 0 3px, #83fbd212 3px 4px), var(--glass);
+  background: var(--lines), var(--glass);
   border: 2px solid var(--ink);
   border-radius: 3px;
 }
 [data-theme="dark"] body.signal #room .secret { border-color: #34616b; }
-.signal .secret summary { padding: 14px; font-weight: 750; cursor: pointer; color: #83fbd2; }
+.signal .secret summary { padding: 14px; font-size: 1.1em; font-weight: 800; cursor: pointer; color: #83fbd2; }
 .signal .secret:not([open]) summary span + span,
 .signal .secret[open] summary span:first-child { display: none; }
 .signal .secret:not([open])::after {
@@ -393,26 +476,24 @@ body.signal #room .secret {
   display: block;
   height: 1.6em;
   background: var(--static);
-  opacity: .5;
+  opacity: .35;
 }
 body.signal #room .secret p { margin: 0 14px 12px; }
-body.signal #room .secret h2 { margin: 0 14px 12px; color: #83fbd2; font-family: var(--mono); letter-spacing: 0; text-transform: none; }
+body.signal #room .secret h2 { margin: 0 14px 12px; color: #83fbd2; font-family: var(--mono); font-size: min(1.7em, 7.4vw); letter-spacing: 0; text-transform: none; }
 .signal .secret h2 span { display: block; padding: .12em 0; }
+/* The ballot already lists every clue. */
+body.signal #room .secret[open]:has(.ballot span) ~ .readout { display: none; }
 .signal #transmit { display: grid; gap: 12px; margin: 14px 0; }
 .signal #transmit input { display: block; margin: 8px 0 4px; }
 .signal #clueRule { font-size: .85em; font-weight: 500; }
 .signal #locked { padding: 12px 0; border: solid var(--mint); border-width: 2px 0; overflow-wrap: anywhere; }
 .signal #locked:focus { outline: none; }
+body.signal #room #locked { font-size: 1.15em; font-weight: 800; }
 .signal #locked b { font-family: var(--mono); color: var(--mint); }
-@media (max-width: 850px) {
-  .signal .split { display: flex; flex-direction: column; }
-  .signal .split .result { order: -1; }
-}
 @media (max-width: 600px) {
-  body.signal #room .frequencies { font-size: clamp(11.5px, 3.3vw, 16px); }
+  body.signal:not(.shared) #room .panel { padding: 14px; }
   /* One player per line: name on the left, clue on the right. */
-  body.signal:not(.shared) #room :is(.readout, .ballot) { grid-template-columns: 1fr; }
-  body.signal:not(.shared) #room .readout { gap: 0; }
+  body.signal:not(.shared) #room .readout { grid-template-columns: 1fr; gap: 0; }
   body.signal:not(.shared) #room :is(.readout div, .ballot button) {
     display: flex;
     flex-wrap: wrap;
@@ -420,40 +501,102 @@ body.signal #room .secret h2 { margin: 0 14px 12px; color: #83fbd2; font-family:
     gap: 0 12px;
     text-align: left;
   }
-  body.signal:not(.shared) #room .readout div { padding: .5em 0; border-top: 1px solid var(--hair); }
-  .signal:not(.shared) :is(.readout, .ballot button) b { flex: 1 1 0; min-width: 6em; }
-  .signal:not(.shared) :is(.readout, .ballot button) span { max-width: 100%; text-align: right; }
-  .signal:not(.shared) .readout em { flex-basis: 100%; }
-  .signal:not(.shared) .trace { display: none; }
+  body.signal:not(.shared) #room :is(.readout div, .ballot button) { flex-wrap: nowrap; }
+  .signal:not(.shared) :is(.readout, .ballot button) b { flex: 1 1 0; min-width: 0; }
+  .signal:not(.shared) :is(.readout, .ballot button) span:not(.none) { font-size: min(1.25em, calc(48vw / (var(--longest) * .61))); }
+  .signal:not(.shared) .ballot button span:not(.none) { font-size: min(1.25em, calc(42vw / (var(--longest) * .61))); }
+  .signal .facts b { font-size: min(1.1em, 4.3vw); white-space: nowrap; }
+  .signal .report > .scope.lock { height: 5em; }
+  /* Long words get two wide columns. */
+  body.signal #room .frequencies.long { grid-template-columns: 1fr 1fr; }
+  .frequencies.long div { font-size: min(1.25em, calc(50cqw / (var(--longest) * .61 + .5))); }
+  .frequencies.long div:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 365px) {
+  .set small span { display: none; }
+  /* Too narrow for a name and a clue side by side on a button. */
+  body.signal:not(.shared) #room .ballot button { display: block; }
+  .signal:not(.shared) .ballot button span { text-align: left; }
 }
 /* Held sideways: keep the clue box and Send on one line. */
 @media (min-width: 540px) and (max-height: 535px) {
   .signal:not(.shared) #transmit { grid-template-columns: 1fr auto; align-items: center; }
-  .signal:not(.shared) .tuner { display: none; }
+  .signal:not(.shared) .set .scope { display: none; }
+  .signal:not(.shared) .ballot { grid-template-columns: 1fr 1fr; }
 }
 
-/* TV */
+/* TV: the radio is as wide as the screen. */
 @media (min-width: 851px) {
-  body.signal.shared #room .readout {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
-    margin: .6em 0;
-    font-size: 1em;
-  }
-  body.signal.shared #room .report .readout { grid-template-columns: 1fr 1fr; font-size: .88em; }
-  body.signal.shared #room .debate .readout:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child)) { grid-template-columns: repeat(3, 1fr); }
-  .signal.shared .split { margin-top: .6em; }
-  body.signal.shared #room .report .readout:has(> :nth-child(7)) { grid-template-columns: 1fr 1fr 1fr; }
-  body.signal.shared #room .debate .readout span:not(.none) { font-size: 1.5em; }
-  body.signal.shared #room .frequencies { margin: .6em 0; font-size: 1.35em; }
-  /* During the debate the word board is only a reference. */
-  body.signal.shared #room .debate .frequencies { font-size: .95em; }
-  body.signal.shared #room .debate .frequencies div { padding: .2em; }
-  body.signal.shared #room > .panel .winner { font-size: 2.6em; }
-  body.signal.shared #room > .panel .unmasked { font-size: 1em; }
-  body.signal.shared #room > .panel .unmasked small { font-size: 1.05em; }
-  .signal.shared .split { grid-template-columns: minmax(0, 1fr) minmax(0, 15em); gap: 2em; }
-  .signal.shared .split:has(.standings > :nth-child(7)) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-  .signal.shared .report:has(.lock) .scope:not(.lock) { height: 2.4em; }
+  body.signal.shared:not([data-phase="lobby"], [data-phase="tutorial"]) :is(header, main) { width: 96vw; }
+  body.signal.shared:not([data-phase="lobby"], [data-phase="tutorial"]) :is(header, main) { margin-block: 0; }
+  .signal.shared:not([data-phase="lobby"]) header { padding: 6px 0; }
+  body.signal.shared[data-phase]:not([data-phase="lobby"]) #room > .panel { padding: .7em .9em; }
+  .signal.shared .set { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.6em; padding: .5em .9em 0; }
+  body.signal.shared[data-phase] #room > .panel .set small { grid-area: 1 / 1; font-size: .72em; }
+  body.signal.shared[data-phase] #room > .panel .set h2 { grid-area: 2 / 1; margin: 0; font-size: 1.7em; }
+  .signal.shared .set .scope { grid-area: 1 / 2 / span 2; height: 4.6em; }
+  .signal.shared .set #timer { grid-area: 1 / 3 / span 2; }
+  html body.signal.shared[data-phase] #room > .panel .set #clock { font-size: 2.7em; }
+  .signal.shared .tuner { height: 1.5em; margin: 0 -.9em; padding: 0; }
+  .signal.shared .tuner i { display: block; position: absolute; font: 600 .62em/1 var(--mono); transform: translateX(-50%); }
+  .tuner i:nth-child(1) { left: 10%; }
+  .tuner i:nth-child(2) { left: 20%; }
+  .tuner i:nth-child(3) { left: 30%; }
+  .tuner i:nth-child(4) { left: 40%; }
+  .tuner i:nth-child(5) { left: 50%; }
+  .tuner i:nth-child(6) { left: 60%; }
+  .tuner i:nth-child(7) { left: 70%; }
+  .tuner i:nth-child(8) { left: 80%; }
+  .tuner i:nth-child(9) { left: 90%; }
+  body.signal.shared #room > .panel .now { margin: .5em 0; font-size: 1.15em; }
+  body.signal.shared #room .frequencies { margin: .4em 0; font-size: 1em; }
+  body.signal.shared #room .frequencies div { padding: .3em 0; font-size: min(2.7em, calc(33cqw / (var(--longest) * .61 + .5))); }
+  .signal.shared .roster { margin: .5em 0; font-size: 1.05em; justify-content: space-between; }
+  .signal .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+  body.signal.shared #room > .panel .foot p { margin: 0; }
+
+  /* Clues on the left, the words they point to down the right. */
+  .debate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27%); gap: 1.6em; }
+  body.signal.shared #room .debate .readout { container-type: inline-size; grid-template-columns: 1fr 1fr; gap: 0 1.6em; margin: 0; font-size: 1em; }
+  body.signal.shared #room .debate .readout div { padding: .25em 0 .1em; border: 0; }
+  .signal.shared .debate .readout b { font-size: 1em; }
+  .signal.shared .debate .readout span { font-size: min(2.1em, calc(47cqw / (var(--longest) * .61))); line-height: 1.15; }
+  .signal.shared .debate .readout:not(:has(> :nth-child(7))) span { font-size: min(3.2em, calc(47cqw / (var(--longest) * .61))); }
+  .signal.shared .debate .trace { display: block; width: 100%; height: .8em; }
+  .signal.shared .debate .readout:has(> :nth-child(7)) .trace { height: .5em; }
+  body.signal.shared #room > .vote .now { margin: .35em 0; font-size: 1.3em; }
+  body.signal.shared #room .debate .frequencies { grid-template-columns: 1fr; margin: 0; align-content: stretch; }
+  body.signal.shared #room .debate .frequencies div { display: grid; align-items: center; padding: 0; font-size: min(1.4em, calc(94cqw / (var(--longest) * .61))); }
+
+  .signal.shared .report { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 1.8em; align-items: end; }
+  .signal.shared .report > .row { display: contents; }
+  .signal.shared .report > .row small { grid-area: 1 / 1; }
+  .signal.shared .report > .row button { grid-area: 1 / 3 / span 2; align-self: center; }
+  .signal.shared .report > :is(.standings, .scope) { grid-column: 1 / -1; }
+  .signal.shared .report > .verdict { grid-area: 2 / 1; }
+  .signal.shared .report > .facts { grid-area: 1 / 2 / span 2; }
+  body.signal.shared #room .report :is(.verdict, .facts) { margin: 0 0 .5em; }
+  body.signal.shared[data-phase] #room > .panel .verdict h3 { margin: 0; font-size: 1.9em; }
+  .signal.shared .verdict .scope { height: 1.8em; margin-top: .3em; }
+  .signal.shared .report:has(.standings > :nth-child(7)) .verdict .scope { display: none; }
+  .signal.shared .report > #reset { grid-column: 1 / -1; justify-self: start; }
+  .signal.shared .facts { grid-template-columns: auto auto; gap: 1.6em; white-space: nowrap; }
+  .signal.shared .facts b { font-size: 1.5em; }
+  /* The winner takes the top line, with the result under the wave. */
+  .signal.shared .end > .row small { display: none; }
+  .signal.shared .end > .row button { position: relative; grid-row: 1; }
+  body.signal.shared[data-phase] #room > .panel .winner { grid-area: 1 / 1 / auto / -1; margin: 0; padding: 0 2.2em; font-size: 3.2em; }
+  .signal.shared .end > .scope.lock { grid-row: 2; height: 4em; margin: .3em 0 .6em; }
+  body.signal.shared[data-phase] #room > .end:not(:has(.standings > :nth-child(7))) .winner { font-size: 4em; }
+  .signal.shared .end:not(:has(.standings > :nth-child(7))) > .scope.lock { height: 5em; }
+  .signal.shared .end > .verdict { grid-row: 3; }
+  .signal.shared .end > .facts { grid-area: 3 / 2 / auto / span 2; }
+  body.signal.shared #room .standings div { grid-template-columns: 1.6em minmax(0, 1.4fr) minmax(0, 1fr) 5em 2.4em 2em; padding: .16em .5em; font-size: 1.1em; }
+  body.signal.shared #room .standings:not(:has(> :nth-child(7))) div { padding: .3em .5em; font-size: 1.5em; }
+  .signal.shared .standings q { grid-area: 1 / 3; }
+  .signal.shared .standings .votes { grid-area: 1 / 4; font-size: 1em; }
+  .signal.shared .standings .gain { grid-area: 1 / 5; text-align: right; }
+  .signal.shared .standings b { grid-area: 1 / 6; }
 }
 
 /* Static fills the screen, breaks up, and the new screen tunes in. */
@@ -502,14 +645,34 @@ body.signal #room .secret h2 { margin: 0 14px 12px; color: #83fbd2; font-family:
 }
 @keyframes signal-blip { from { opacity: .35; } 25% { opacity: 1; } }
 @keyframes signal-clear {
-  from { opacity: 1; }
-  20% { opacity: .75; }
-  35% { opacity: 1; }
-  60% { opacity: .5; }
-  70% { opacity: .7; }
+  from { opacity: .7; }
+  50% { opacity: .5; }
 }
-@keyframes signal-haze { from { opacity: .34; } }
 @keyframes signal-fade { from { opacity: 0; } }
+@keyframes signal-gone { to { opacity: 0; } }
+@keyframes signal-drift { to { transform: translateX(-50%); } }
+@keyframes signal-air { from { opacity: .3; transform: scaleY(.04); } }
+@keyframes signal-takeover {
+  from, 94% { visibility: visible; opacity: 1; }
+  to { visibility: hidden; opacity: 0; }
+}
+/* Six stops, slowing into the last. */
+@keyframes signal-seek {
+  from { transform: none; animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+  17% { transform: translateX(-100vw); animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+  34% { transform: translateX(-200vw); animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+  51% { transform: translateX(-300vw); animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+  70% { transform: translateX(-400vw); animation-timing-function: cubic-bezier(.6, 0, .1, 1); }
+  to { transform: translateX(-500vw); }
+}
+@keyframes signal-found {
+  from { opacity: .6; transform: scale(.94); color: #83fbd2; }
+  60% { transform: scale(1.03); }
+  to { opacity: 1; color: #fff; }
+}
+@keyframes signal-dark { to { color: #06191f; } }
+@keyframes signal-open { from { transform: scaleY(0); } }
+@keyframes signal-return { 45%, to { opacity: 1; } }
 @keyframes signal-flat {
   from { opacity: 1; transform: none; }
   80% { opacity: 1; transform: scaleY(0); }

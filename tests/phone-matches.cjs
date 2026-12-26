@@ -86,6 +86,7 @@ async function match(browser, game) {
             await p.click("#transmit button");
           });
           await phase("vote");
+          await all(p => p.click(".secret summary"));
           await all(p => p.click(".ballot button"));
         } else if (game === "agent") {
           await phase("write");
