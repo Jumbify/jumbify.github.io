@@ -102,6 +102,7 @@ export function act(s, me, m, connected) {
       engine.start(s, connected);
     } else if (
       m.type === "next" &&
+      !(s.mode === "pinpoint" && s.until != null) &&
       s.phase === "report" &&
       s.round < s.rounds
     ) {

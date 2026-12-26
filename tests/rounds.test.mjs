@@ -51,7 +51,10 @@ test("only a host can start, advance and reset a room, and old submissions expir
     for (let i = 0; i < 4 && s.phase !== "report"; i++) timeout(s);
     assert.equal(s.phase, "report");
     assert(!send(0, "next"));
-    assert(send(-1, "next"));
+    if (mode === "pinpoint") {
+      assert(!send(-1, "next"));
+      timeout(s);
+    } else assert(send(-1, "next"));
     assert.equal(s.round, 2);
     assert(send(-1, "reset"));
     assert.equal(s.phase, "lobby");
@@ -225,7 +228,7 @@ test("Pinpoint keeps targets and guesses private and rotates the guide", () => {
   assert(play(4, 71));
   assert.equal(view().target, 50);
   assert.deepEqual(s.players.map(p => p.score), [2, 3, 2, 1, 0]);
-  assert(send(-1, "next"));
+  timeout(s);
   assert.equal(view().guide, 1);
   assert.equal(view(0).target, undefined);
   assert.notDeepEqual(s.used[0], s.used[1]);
@@ -238,7 +241,7 @@ test("Pinpoint skips missing clues and scores locked guesses at timeout", () => 
   skipAbsent(s);
   assert.equal(s.phase, "report");
   assert.deepEqual(view().rows, []);
-  send(-1, "next");
+  timeout(s);
   assert(play(1, "ready"));
   s.pin.target = 0;
   assert(play(2, 0));
@@ -320,7 +323,7 @@ test("Pinpoint packs support two full rotations without duplicate scales", () =>
       assert.equal(s.rounds, 24);
       assert(!send(-1, "settings", { pack, cycles: 1 }));
       for (let n = 0; n < 24; n++) {
-        if (n) assert(send(-1, "next"));
+        if (n) timeout(s);
         assert.equal(view().guide, n % 12);
         seen.add(view().ends.join("|"));
         timeout(s);
@@ -351,9 +354,9 @@ test("Pinpoint keeps the clue question private and starts a fresh guess timer", 
   s.pin.target = 73;
   const [low, high] = s.pin.ends;
   assert.equal(view(0).prompt, `If “${low}” is 0 and “${high}” is 100, what gets a score of 73?`);
-  assert.equal(view().remaining, 60000);
+  assert.equal(view().remaining, 120000);
   for (const seat of [-1, 1, 2]) assert(!view(seat).prompt.includes("73"));
-  t.mock.timers.tick(59000);
+  t.mock.timers.tick(119000);
   assert(!play(1, 73));
   assert(play(0, "ready"));
   assert.equal(view(1).remaining, 45000);
@@ -362,4 +365,32 @@ test("Pinpoint keeps the clue question private and starts a fresh guess timer", 
   assert.equal(view().remaining, 1000);
   t.mock.timers.tick(1000);
   assert(!play(2, 73));
+});
+
+test("Pinpoint advances timed results once and holds the final standings", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const { s, send, play, view } = setup("pinpoint");
+  send(-1, "start");
+  play(0, "ready");
+  play(1, s.pin.target);
+  play(2, s.pin.target);
+  assert.equal(view().remaining, 9000);
+  assert(view(1).autoNext);
+  assert(!send(-1, "next"));
+  t.mock.timers.tick(9000);
+  timeout(s);
+  assert.equal(s.round, 2);
+  assert.equal(view().remaining, 120000);
+  assert.deepEqual(s.players.map(p => p.score), [3, 3, 3]);
+  timeout(s);
+  assert.equal(view().remaining, 4000);
+  timeout(s);
+  assert.equal(s.round, 3);
+  play(2, "ready");
+  timeout(s);
+  assert.equal(s.phase, "report");
+  assert.equal(s.until, null);
+  assert(!view().autoNext);
+  assert(send(-1, "reset"));
+  assert.equal(s.phase, "lobby");
 });

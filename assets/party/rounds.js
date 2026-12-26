@@ -6,9 +6,9 @@ export const games = {
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 60 seconds or the round is skipped.",
+      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 120 seconds or the round is skipped.",
       "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 45 seconds to slide and lock in a guess.",
-      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. Highest total wins.",
+      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. The next round starts automatically. Highest total wins.",
     ],
   },
   likely: {
@@ -268,9 +268,12 @@ export function renderRound(room, g, send, escape) {
     : end
       ? '<button id="again">Play again</button>'
       : '<button id="next">Next round</button>';
+  const resultControl = g.autoNext
+    ? '<span class="pin-next">Next round in <span id="clock" role="timer"></span></span>'
+    : button;
   const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
- <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : timer}</div>
+ <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
  <h2 class="${end && reveal ? "pin-winner" : ""}">${end ? heading : escape(g.prompt)}</h2>
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
@@ -280,7 +283,7 @@ export function renderRound(room, g, send, escape) {
  </div>
  ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
- ${!host && report ? "<p>Waiting for the host…</p>" : ""}
+ ${!host && report && !g.autoNext ? "<p>Waiting for the host…</p>" : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   if (reveal) playReveal(room, g);

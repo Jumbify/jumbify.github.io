@@ -558,3 +558,14 @@ body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
   }
   .pin-timers > div { flex: 1; gap: .25em; }
 }
+.pin-next {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 800;
+  font-size: .9em;
+}
+.pin-next #clock.urgent {
+  display: inline-block;
+  background: #d1e5ff;
+  color: #14243d;
+}

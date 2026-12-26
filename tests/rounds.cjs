@@ -100,7 +100,13 @@ const assert = require("node:assert/strict");
           assert.equal(await tv.innerText(".pin-scale output b"), target);
           await tv.waitForSelector(".pin-gain");
           await tv.waitForSelector('.pin-gain:text("+3")');
-          if (round < rounds) await tv.click("#next");
+          assert.equal(await tv.locator("#next").count(), 0);
+          if (round < rounds) {
+            for (const screen of [tv, ...phones]) await screen.waitForSelector(".pin-next #clock");
+            if (round === 1) await tv.reload();
+          } else {
+            assert.equal(await tv.locator(".pin-next").count(), 0);
+          }
           continue;
         }
         if (mode !== "likely") {
