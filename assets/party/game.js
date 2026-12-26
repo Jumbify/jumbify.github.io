@@ -141,6 +141,10 @@ function enter(id, token, name) {
     ws.onopen = () => send({ type: "join", token, name, seen: name ? seenGames() : [] });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
+      if (data.networkLimit) {
+        openPass();
+        return;
+      }
       if (data.accessError) {
         openPass("Could not check free plays. Please try starting again.");
         return;

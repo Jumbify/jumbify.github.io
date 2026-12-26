@@ -52,18 +52,80 @@ export function paid(env, session) {
   );
 }
 
+const day = 24 * 60 * 60 * 1000;
+
+// Use only the edge-provided address. IPv6 privacy addresses on one /64
+// share a budget. Never persist the address in a room or send it to clients.
+export function networkKey(req, env) {
+  let ip = req.headers.get("CF-Connecting-IP");
+  if (!ip) return null;
+  if (ip.includes(":")) {
+    const [head, tail] = ip.split("::");
+    const left = head ? head.split(":") : [];
+    const right = tail ? tail.split(":") : [];
+    const groups = [
+      ...left,
+      ...Array(8 - left.length - right.length).fill("0"),
+      ...right,
+    ];
+    ip = groups
+      .slice(0, 4)
+      .map((part) => parseInt(part, 16).toString(16))
+      .join(":");
+  }
+  return env.ACCESS.idFromName("network:" + ip).toString();
+}
+
+export async function networkStatus(env, key) {
+  return key ? env.ACCESS.getByName("quota:" + key).windowStatus() : null;
+}
+
 // Separate browser, private restore code and payment records. A refund
 // invalidates all restored copies, even when events arrive out of order.
 export class Access extends DurableObject {
-  async use(match) {
+  // One serialized ledger per network. Replaying the same room match
+  // after an interrupted browser write must not reserve another slot.
+  async windowStatus(match) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const now = Date.now();
+      const starts = ((await this.ctx.storage.get("starts")) ?? []).filter(
+        (entry) => entry.at > now - day,
+      );
+      const fresh = match && !starts.some((entry) => entry.match === match);
+      const blocked = !!fresh && starts.length >= 6;
+      if (fresh && !blocked) {
+        starts.push({ match, at: now });
+        await this.ctx.storage.put("starts", starts);
+        await this.ctx.storage.setAlarm(now + day);
+      }
+      return {
+        blocked,
+        left: 6 - starts.length,
+        retryAt: starts.length >= 6 ? starts[0].at + day : null,
+      };
+    });
+  }
+  async alarm() {
+    const starts = await this.ctx.storage.get("starts");
+    if (!starts?.length) return;
+    const expires = starts.at(-1).at + day;
+    if (expires > Date.now()) await this.ctx.storage.setAlarm(expires);
+    else await this.ctx.storage.delete("starts");
+  }
+  async use(match, key) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const games = (await this.ctx.storage.get("games")) ?? [];
-      if (!games.includes(match)) {
-        if (games.length >= 3) return null;
+      if (games.includes(match)) return { remaining: 3 - games.length };
+      if (games.length >= 3) return null;
+      if (!key) return { unavailable: true };
+      const network = await this.env.ACCESS.getByName(
+        "quota:" + key,
+      ).windowStatus(match);
+      if (!network.blocked) {
         games.push(match);
         await this.ctx.storage.put("games", games);
       }
-      return 3 - games.length;
+      return { remaining: 3 - games.length, network };
     });
   }
   async bind(intent) {
@@ -214,6 +276,11 @@ export async function accessRequest(req, env) {
   const headers = new Headers({ "Cache-Control": "no-store" });
   const json = (data) => Response.json(data, { headers });
   if (!enabled(env)) return json({ disabled: true });
+  const withNetwork = async (status) => {
+    if (!status.premium && status.remaining)
+      status.network = await networkStatus(env, networkKey(req, env));
+    return json(status);
+  };
   const id = await browser(req);
   if (!id) {
     headers.set(
@@ -222,7 +289,7 @@ export async function accessRequest(req, env) {
         crypto.randomUUID() +
         "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=34560000",
     );
-    return json({ remaining: 3 });
+    return withNetwork({ remaining: 3 });
   }
   const user = account(env, id);
   const { origin, searchParams } = new URL(req.url);
@@ -239,11 +306,11 @@ export async function accessRequest(req, env) {
       const code = (await req.text()).trim().toLowerCase();
       if (!(await user.restore(code)))
         return json({ error: "That restore code is invalid or inactive." });
-      return json(await user.status());
+      return withNetwork(await user.status());
     }
     case "confirm":
-      return json(await user.confirm());
+      return withNetwork(await user.confirm());
     default:
-      return json(await user.status());
+      return withNetwork(await user.status());
   }
 }
