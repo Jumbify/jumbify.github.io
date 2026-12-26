@@ -9,6 +9,10 @@ export function pinTimers(phase) {
 
 export function pinSettings(g, send) {
   const panel = document.getElementById("settings");
+  const active = g.players.filter((p) => p.online).length;
+  if (active >= g.min)
+    document.getElementById("start").textContent =
+      "Start game · " + active * g.cycles + " rounds";
   for (const [key, title, options] of [
     ["pack", "Scales", g.packs],
     ["cycles", "Turns per player", [1, 2]],
@@ -33,7 +37,10 @@ export function pinSettings(g, send) {
         });
       group.append(b);
     }
-    panel.append(group);
+    const label = document.createElement("div");
+    label.className = "pin-label";
+    label.textContent = title;
+    panel.append(label, group);
   }
 }
 
@@ -52,7 +59,51 @@ const colors = [
   "#70421e",
 ];
 
+export function pinGuess() {
+  return `<div class="pin-adjust">
+    <button type="button" data-step="-1" aria-label="Decrease guess by one">−</button>
+    <output for="dial">Your guess <b>50</b></output>
+    <button type="button" data-step="1" aria-label="Increase guess by one">+</button>
+  </div>`;
+}
+
+export function bindGuess(room, send) {
+  const dial = room.querySelector("#dial");
+  const lock = room.querySelector("#lockPin");
+  const steps = room.querySelectorAll("[data-step]");
+  const update = () => {
+    room.querySelector("output b").textContent = dial.value;
+    lock.textContent = "Lock in " + dial.value;
+    for (const b of steps)
+      b.disabled =
+        b.dataset.step === "-1" ? dial.value === "0" : dial.value === "100";
+  };
+  for (const b of steps)
+    b.onclick = () => {
+      dial.valueAsNumber += Number(b.dataset.step);
+      update();
+    };
+  dial.oninput = update;
+  update();
+  lock.onclick = () => send({ type: "submit", value: dial.valueAsNumber });
+}
+
 export function pinReveal(g, escape) {
+  const distance = Math.min(
+    ...Object.values(g.guesses).map((n) => Math.abs(n - g.target)),
+  );
+  const closest = g.players.filter(
+    (p, i) => Math.abs(g.guesses[i] - g.target) === distance,
+  );
+  const highlight =
+    closest.length === 1
+      ? escape(closest[0].name)
+      : closest.length + " players";
+  const callout = !closest.length
+    ? "No guesses this round"
+    : distance === 0
+      ? "Bullseye! · " + highlight
+      : "Closest · " + highlight + " · " + distance + " away";
   const lanes = g.players
     .map((p, i) => {
       if (i === g.guide) return "";
@@ -70,6 +121,7 @@ export function pinReveal(g, escape) {
     <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
     ${lanes}
     <output>Target · <b>${g.target}%</b></output>
+    <div class="pin-highlight">${callout}</div>
     <div class="pin-key"><span>±5 · +3</span><span>±10 · +2</span><span>±20 · +1</span></div>
   </div>`;
 }

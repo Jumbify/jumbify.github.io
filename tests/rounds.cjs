@@ -85,11 +85,22 @@ const assert = require("node:assert/strict");
           await tv.waitForSelector(".roster");
           assert.equal(await tv.locator(".roster span").count(), 2);
           assert.equal(await tv.locator(".roster .done").count(), 0);
+          if (round === 1) {
+            await b.fill("#dial", "99");
+            await b.click('[data-step="1"]');
+            assert.equal(await b.innerText("#lockPin"), "Lock in 100");
+            assert(await b.isDisabled('[data-step="1"]'));
+            await b.fill("#dial", "1");
+            await b.click('[data-step="-1"]');
+            assert.equal(await b.inputValue("#dial"), "0");
+            assert(await b.isDisabled('[data-step="-1"]'));
+          }
           await b.fill("#dial", String(parseInt(target)));
           await a.fill("#dial", "0");
           await a.click("#lockPin");
           await b.waitForSelector(".progress:text('1 / 2')");
           assert.equal(await b.inputValue("#dial"), String(parseInt(target)));
+          await a.waitForSelector(".round h2:text('locked in')");
           await b.click("#lockPin");
           await tv.waitForSelector('[data-phase="report"]');
           assert.equal(await tv.isVisible(".pin-scale output"), false);
@@ -100,9 +111,12 @@ const assert = require("node:assert/strict");
           assert.equal(await tv.innerText(".pin-scale output b"), target);
           await tv.waitForSelector(".pin-gain");
           await tv.waitForSelector('.pin-gain:text("+3")');
+          await tv.waitForSelector(".pin-highlight:text('Bullseye')");
           assert.equal(await tv.locator("#next").count(), 0);
           if (round < rounds) {
             for (const screen of [tv, ...phones]) await screen.waitForSelector(".pin-next #clock");
+            const next = phones[round % phones.length];
+            assert.match(await next.innerText(".pin-next"), /You give the next clue/);
             if (round === 1) await tv.reload();
           } else {
             assert.equal(await tv.locator(".pin-next").count(), 0);
