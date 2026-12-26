@@ -426,3 +426,20 @@ test("Pinpoint highlights ties and handles an empty round", async () => {
   timeout(s);
   assert.match(pinReveal(view(), String), /No guesses this round/);
 });
+
+test("Pinpoint phones lead with that player's own result", async () => {
+  const { pinReveal, pinYou } = await import("../assets/party/pinpoint.js");
+  const { s, send, play, view } = setup("pinpoint", 4);
+  send(-1, "start");
+  s.pin.target = 42;
+  play(0, "ready");
+  play(1, 42);
+  play(2, 90);
+  timeout(s);
+  assert.match(pinYou(view(0)), /\+1<.*Points for your clue/);
+  assert.match(pinYou(view(1)), /\+3<.*Bullseye/);
+  assert.match(pinYou(view(2)), /zero.*\+0<.*You guessed 90, 48 away/);
+  assert.match(pinYou(view(3)), /didn’t lock in/);
+  // Only a guess close enough to score is outlined.
+  assert.equal(pinReveal(view(), String).split("pin-lane best").length, 2);
+});

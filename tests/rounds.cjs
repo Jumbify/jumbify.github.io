@@ -105,6 +105,10 @@ const assert = require("node:assert/strict");
           await tv.waitForSelector('[data-phase="report"]');
           assert.equal(await tv.isVisible(".pin-scale output"), false);
           assert.equal(await tv.isVisible(".standings"), false);
+          // The outline on the closest guess would give away the target.
+          assert.equal(await tv.locator(".pin-lane.best").first().evaluate(
+            (lane) => getComputedStyle(lane, "::before").visibility), "hidden");
+          assert.match(await b.locator(".pin-you").textContent(), /\+3.*Bullseye/);
           await phones[0].waitForSelector(".pin-gain");
           assert.equal(await phones[0].locator(".pin-stage").count(), 0);
           await tv.waitForSelector(".pin-scale output");
