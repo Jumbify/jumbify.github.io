@@ -221,8 +221,6 @@ body.doodle #room.dd-solved .play::before {
   clip-path: polygon(41% 0, 59% 0, 59% 18%, 75% 19%, 59% 20%, 59% 64%,
     84% 65%, 59% 67%, 59% 100%, 41% 100%, 41% 85%, 24% 84%, 41% 83%,
     41% 36%, 16% 35%, 41% 34%);
-}
-.doodle > .wipe {
   display: block;
   animation: dd-sweep 380ms ease-in-out;
 }

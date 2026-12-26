@@ -22,7 +22,7 @@
 .wipe {
   z-index: 10;
 }
-.gain {
+.standings .gain {
   margin: 0 0.6em 0 auto;
   font-style: normal;
   font-weight: 800;
