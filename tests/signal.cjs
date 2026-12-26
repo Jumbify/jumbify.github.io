@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
       viewport: { width: 1280, height: 720 },
     });
     const phones = [];
+    let sentOldSecret = false;
     const errors = [];
     const watch = (p) => {
       p.setDefaultTimeout(7000);
@@ -23,6 +24,22 @@ const assert = require("node:assert/strict");
         viewport: { width: 360, height: 740 },
       });
       watch(p);
+      if (i === 0) {
+        // Simulate a phone that last saw the clue screen a round ago.
+        await p.routeWebSocket("**/party/*", (ws) => {
+          const server = ws.connectToServer();
+          server.onMessage((message) => {
+            const view = JSON.parse(message);
+            if (!sentOldSecret && view.phase === "clues") {
+              sentOldSecret = true;
+              ws.send(JSON.stringify({
+                ...view, round: 0, options: null, answer: "OldSecret",
+              }));
+            }
+            ws.send(message);
+          });
+        });
+      }
       await p.goto(tv.url());
       await p.fill("#name", "Player" + i);
       await p.click("#join button");
@@ -35,6 +52,8 @@ const assert = require("node:assert/strict");
       await tv.waitForSelector('[data-phase="clues"]');
       await Promise.all(phones.map((p) => p.waitForSelector("#transmit")));
       await Promise.all(phones.map((p) => p.click(".secret summary")));
+      assert(sentOldSecret);
+      assert.doesNotMatch(await phones[0].innerText(".secret h2"), /OldSecret/);
       const spy = (
         await Promise.all(phones.map((p) => p.innerText("#room")))
       ).findIndex((t) => t.includes("Interceptor"));

@@ -102,6 +102,29 @@ body.signal #room #clock.urgent {
   color: #12223a;
   margin: 8px 0;
 }
+/* The console keeps its own colors in dark mode. */
+body.signal {
+  --mint: #83fbd2;
+  --alert: #ffa185;
+  --tile: #203752;
+}
+html[data-theme="light"] body.signal {
+  --mint: #096455;
+  --alert: #a63315;
+}
+html[data-theme="dark"] body.signal[data-phase] {
+  background:
+    radial-gradient(circle at 78% 46%, #135953, transparent 45%),
+    linear-gradient(135deg, #101c35, #071127);
+}
+html[data-theme="dark"] body.signal #room .panel,
+html[data-theme="dark"] body.signal #room .lobby .panel:first-child,
+html[data-theme="dark"] body.signal dialog {
+  background: #101f35;
+  border-color: #34616b;
+  box-shadow: none;
+}
+
 .frequencies,
 .readout,
 .ballot {
@@ -112,12 +135,13 @@ body.signal #room #clock.urgent {
 }
 .frequencies div,
 .readout div {
-  padding: 8px 3px;
   border-radius: 9px;
-  text-align: center;
-  background: #203752;
+  background: var(--tile);
+  color: #edfff8;
 }
-.frequencies {
+.frequencies div {
+  padding: 8px 3px;
+  text-align: center;
   font-weight: 750;
   color: #83fbd2;
 }
@@ -125,12 +149,247 @@ body.signal #room #clock.urgent {
 .ballot {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* These chips stay dark in light mode, so their text stays light. */
+.signal .standings div:not(.lead),
+.signal .roster span:not(.done) {
+  color: #edfff8;
+}
+
+/* The clue is what everyone argues about, so it outranks the name. */
+body.signal #room .readout div {
+  padding: 10px 12px;
+  border-left: 4px solid transparent;
+}
+.signal :is(.readout, .ballot) b {
+  font-size: 0.85em;
+  font-weight: 650;
+}
+.signal .ballot b:only-child {
+  font-size: 1.1em;
+  font-weight: 750;
+}
+.signal .readout b {
+  color: #c4d9e4;
+}
+.signal :is(.readout, .ballot button) span {
+  font-size: 1.2em;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.signal :is(.readout, .ballot button) .none {
+  font-size: 1em;
+  font-weight: 500;
+  font-style: italic;
+}
+body.signal #room .readout .done {
+  border-color: #83fbd2;
+}
+body.signal #room .readout .spy {
+  outline: none;
+  border-color: #ffa185;
+  background: #4a3040;
+}
+.signal .readout em {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85em;
+  font-style: normal;
+  color: #c4d9e4;
+}
+.signal .readout i {
+  font-style: normal;
+  font-weight: 800;
+}
+.signal .readout .gain {
+  color: #83fbd2;
+}
+
+body.signal #room .caught {
+  color: var(--mint);
+}
+body.signal #room .escaped {
+  color: var(--alert);
+}
+.signal .facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+body.signal #room .facts p {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #5d8791;
+  border-radius: 9px;
+}
+.signal .facts b {
+  display: block;
+  font-size: 1.25em;
+  line-height: 1.2;
+  color: var(--mint);
+}
+.signal .facts .miss b {
+  color: var(--alert);
+}
+.signal .mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-bottom: 12px;
+}
+.signal .mine > b {
+  font-size: 1.5em;
+  color: var(--mint);
+}
+.signal .mine .place {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 1em;
+}
+
+/* Phones */
+body.signal #room .secret {
+  background: var(--tile);
+  color: #edfff8;
+}
+.signal .secret summary {
+  margin: -14px;
+  padding: 14px;
+  font-weight: 750;
+}
+.signal .secret:not([open]) summary span + span,
+.signal .secret[open] summary span:first-child {
+  display: none;
+}
+body.signal #room .secret p {
+  margin: 14px 0 0;
+}
+body.signal #room .secret h2 {
+  margin: 6px 0 0;
+  color: #83fbd2;
+}
+.signal .secret h2 span {
+  display: inline-block;
+  margin: 4px 4px 0 0;
+  padding: 6px 12px;
+  border: 1px solid #83fbd2;
+  border-radius: 9px;
+  font-size: 0.85em;
+}
+.signal #transmit {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.signal #transmit input {
+  display: block;
+  margin: 8px 0 4px;
+}
+.signal #clueRule {
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.signal #locked {
+  padding: 12px 14px;
+  border: 1px solid var(--mint);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.signal #locked:focus {
+  outline: none;
+}
+.signal #locked b {
+  color: var(--mint);
+}
 .signal .ballot button {
-  padding: 8px;
+  min-height: 52px;
+  padding: 8px 12px;
 }
 @media (max-width: 600px) {
   .frequencies {
     font-size: clamp(12px, 3.5vw, 17px);
     gap: 4px;
+  }
+  /* One player per line: name on the left, clue on the right. */
+  .signal .ballot {
+    grid-template-columns: 1fr;
+  }
+  .signal:not(.shared) .facts {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .signal:not(.shared) .facts p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  body.signal:not(.shared) #room :is(.readout div, .ballot button) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    text-align: left;
+  }
+  body.signal:not(.shared) #room .readout {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .signal:not(.shared) :is(.readout, .ballot button) b {
+    flex: 1 1 0;
+    min-width: 6em;
+  }
+  .signal:not(.shared) :is(.readout, .ballot button) span {
+    max-width: 100%;
+    text-align: right;
+  }
+  .signal:not(.shared) .readout em {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+/* Held sideways: keep the clue box and Send on one line. */
+@media (min-width: 540px) and (max-height: 535px) {
+  .signal:not(.shared) #transmit {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* TV */
+@media (min-width: 851px) {
+  body.signal.shared #room .readout {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+    gap: 0.4em;
+    margin: 0.6em 0;
+  }
+  body.signal.shared #room .report .readout:has(> :nth-child(4):last-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+  body.signal.shared #room .readout div {
+    padding: 0.4em 0.7em;
+    border-left-width: 0.25em;
+  }
+  body.signal.shared #room .debate .readout span:not(.none) {
+    font-size: 1.45em;
+  }
+  body.signal.shared #room .frequencies {
+    gap: 0.35em;
+    margin: 0.6em 0;
+  }
+  /* During the debate the word board is only a reference. */
+  body.signal.shared #room .debate .frequencies {
+    font-size: 1em;
+  }
+  body.signal.shared #room .debate .frequencies div {
+    padding: 0.25em;
+  }
+  body.signal.shared #room .facts {
+    gap: 0.4em;
+  }
+  body.signal.shared #room .facts p {
+    padding: 0.35em 0.7em;
   }
 }
