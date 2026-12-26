@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="120" viewBox="0 0 48 120">
+  <defs>
+    <pattern id="screen" width="8" height="120" patternUnits="userSpaceOnUse" fill="#ed3356">
+      <circle cx="2" cy="118" r="2.0"/>
+      <circle cx="6" cy="113" r="1.84"/>
+      <circle cx="2" cy="108" r="1.68"/>
+      <circle cx="6" cy="103" r="1.52"/>
+      <circle cx="2" cy="98" r="1.36"/>
+      <circle cx="6" cy="93" r="1.2"/>
+      <circle cx="2" cy="88" r="1.04"/>
+      <circle cx="6" cy="83" r="0.88"/>
+      <circle cx="2" cy="78" r="0.72"/>
+      <circle cx="6" cy="73" r="0.56"/>
+      <circle cx="2" cy="68" r="0.4"/>
+      <circle cx="6" cy="63" r="0.24"/>
+    </pattern>
+  </defs>
+  <rect width="48" height="120" fill="url(#screen)" opacity=".55"/>
+  <path stroke="#542044" opacity=".22" d="M2 14h1m9 7h2m11 13h1m11-26h1M5 52h1m15-4h1m19 17h2M13 78h2m18 8h1M5 103h2m33 11h1"/>
+</svg>

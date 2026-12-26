@@ -531,6 +531,10 @@ function render() {
   if (changed) window.scrollTo(0, 0);
   body.dataset.scene = scene;
   body.dataset.phase = phase;
+  body.classList.toggle(
+    "doodle",
+    !(game.mode || game.signal || game.arcade || game.fuse),
+  );
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
   body.classList.toggle("signal", !!game.signal);
@@ -577,7 +581,7 @@ function render() {
             ? games[game.mode].name
             : game.signal
               ? "Signal Lost"
-              : "Doodle Dash") +
+              : '<span class="dd-logo">Doodle <em>Dash!</em></span>') +
       " · " +
       code +
       "</small>" +
@@ -654,9 +658,9 @@ function render() {
         phase === "intro"
           ? `<small>Doodle Dash · How to play</small>
         <h2>${escape(players[0].name)} draws first!</h2>
-        <p>Pick a word. Draw it in 60 seconds.</p>
-        <p>Type your guess or call it out. First correct guess earns 100–300 points. Artists earn 75% of the base points. Behind? Both can earn comeback bonuses!</p>`
-          : "<small>That’s a wrap!</small><h2>Final scores in…</h2>"
+        <p>You have 60 seconds to draw your word.</p>
+        <p>Type your guess or call it out. The first correct guess earns 100–300 points. The artist gets 75% of that.</p>`
+          : "<small>Game over</small><h2>Final scores in…</h2>"
       }
       <strong id="dd-count" aria-live="polite"></strong>${reset}</div>`;
     tick();
@@ -681,12 +685,12 @@ function render() {
       players.length +
       '</small><h2 class="row">' +
       (artist
-        ? "What will you draw?"
+        ? "Pick a word"
         : escape(players[turn].name) + " is choosing") +
       '<b id="clock"></b></h2><div id="options"></div><p>' +
       (artist
-        ? "If time runs out, you draw the Easy word."
-        : "Get ready to guess.") +
+        ? "Out of time? You’ll draw the easy word."
+        : "Type your guess or call it out.") +
       (bonus ? ` Comeback bonus if solved: +${bonus}` : "") +
       "</p>" +
       scores(players, true) +
@@ -952,6 +956,7 @@ function tools() {
       if (selected !== undefined) b.setAttribute("aria-pressed", selected);
       if (selected) b.className = "selected";
       bar.append(b);
+      return b;
     }
     colors.forEach((bg, i) =>
       button(
@@ -965,9 +970,9 @@ function tools() {
         bg,
       ),
     );
-    [6, 14, 30].forEach((n, i) =>
-      button(
-        ["Fine", "Bold", "Huge"][i],
+    [6, 14, 30].forEach((n) => {
+      const brush = button(
+        "",
         n + " px",
         () => {
           if (color === eraser) eraserSize = n;
@@ -975,8 +980,11 @@ function tools() {
           palette();
         },
         width() === n,
-      ),
-    );
+      );
+      brush.title = n + " px";
+      brush.style.setProperty("--diameter", n * 0.7 + "px");
+      brush.classList.add("brush");
+    });
     for (const type of ["undo", "clear"])
       button(type, type, () => send({ type }));
     bar.append(heard);
