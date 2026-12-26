@@ -15,6 +15,16 @@ const tau = 2 * Math.PI;
 function painter(canvas, world, players) {
   const c = canvas.getContext("2d");
   const sparks = [];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // Shorten very wide names so they stay legible. The scoreboard has the rest.
+  c.font = "900 15px system-ui";
+  const names = players.map((p, i) => {
+    const full = i + 1 + " " + p.name;
+    let name = full;
+    while (c.measureText(name).width > 145)
+      name = name.replace(/…$/, "").slice(0, -1).trimEnd() + "…";
+    return name;
+  });
   function disk(x, y, r, fill, edge, width = 2) {
     c.beginPath();
     c.arc(x, y, r, 0, tau);
@@ -55,12 +65,13 @@ function painter(canvas, world, players) {
   }
   function draw() {
     const r = world.radius,
-      t = world.time;
+      t = world.time,
+      spin = calm.matches ? 0 : t;
     c.setTransform(2, 0, 0, 2, 640, 640);
     c.clearRect(-320, -320, 640, 640);
     for (let i = 0; i < 3; i++) disk(0, 0, 274 + i * 17, null, "#5362c644", 1);
     c.save();
-    c.rotate(t * 0.12);
+    c.rotate(spin * 0.12);
     c.setLineDash([4, 12]);
     disk(0, 0, 292, null, "#909afe77", 5);
     c.restore();
@@ -86,7 +97,8 @@ function painter(canvas, world, players) {
     }
     disk(0, 0, 78, null, "#c9ceff40", 3);
     c.rotate(-0.23);
-    text("KO", 0, 0, 66, "#828be2");
+    // The countdown takes this spot first.
+    if (t >= 0.65) text("KO", 0, 0, 66, "#828be2");
     c.restore();
     c.save();
     c.shadowColor = rim;
@@ -94,7 +106,7 @@ function painter(canvas, world, players) {
     disk(0, 0, r + 2, null, rim, 4);
     c.restore();
     c.save();
-    c.rotate(-t * 0.16);
+    c.rotate(-spin * 0.16);
     c.setLineDash([9, 10]);
     disk(0, 0, Math.max(0, r - 6), null, rim, 3);
     c.restore();
@@ -126,14 +138,7 @@ function painter(canvas, world, players) {
       c.beginPath();
       c.arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + tau * (1 - p.cool / 1.6));
       c.stroke();
-      text(
-        p.id + 1 + " " + players[p.id].name,
-        0,
-        p.y < -225 ? 40 : -39,
-        15,
-        color,
-        112,
-      );
+      text(names[p.id], 0, p.y < -225 ? 40 : -39, 15, color, 118);
       c.restore();
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
@@ -145,7 +150,7 @@ function painter(canvas, world, players) {
       }
       disk(a.x + a.vx * age, a.y + a.vy * age, 4 - 9 * age, a.color);
     }
-    if (t < 0.65) text(t < 0 ? Math.ceil(-t) : "GO!", 0, 0, 78, "#fff65b");
+    if (t < 0.65) text(t < 0 ? Math.ceil(-t) : "GO!", 0, 0, 112, "#fff65b");
   }
   return { draw, burst };
 }
@@ -199,10 +204,14 @@ export function knockout(room, g, send, escape) {
         '<div style="--p:' +
         colors[i] +
         '"' +
-        (phase === "podium" && p.score === top ? ' class="lead"' : "") +
+        ((phase === "podium" && p.score === top) ||
+        (phase === "break" && i === g.winner)
+          ? ' class="lead"'
+          : "") +
         "><b>" +
         (i + 1) +
         "</b><em>" +
+        (!host && i === me ? "You · " : "") +
         escape(p.name) +
         "</em><span>" +
         p.score +
@@ -220,7 +229,12 @@ export function knockout(room, g, send, escape) {
       : g.winner < 0
         ? "Double KO!"
         : escape(players[g.winner].name) + " takes the round!";
-    room.innerHTML = `<section class="ko-results"><small>Knockout · Round ${round}</small><h2>${result}</h2><div class="ko-scores">${scores}</div>${final ? (host ? '<button id="reset">Play again</button>' : "Waiting for the host…") : "Next round coming up…"}</section>`;
+    const mine = players[me]?.score;
+    const place = players.filter((p) => p.score > mine).length + 1;
+    const own = host
+      ? ""
+      : `<p class="ko-own">${players.filter((p) => p.score === mine).length > 1 ? "Tied for " : ""}${place}${["st", "nd", "rd"][place - 1] || "th"} place · ${mine} ${mine === 1 ? "win" : "wins"}</p>`;
+    room.innerHTML = `<section class="ko-results"><small>Knockout · Round ${round}</small><h2>${result}</h2>${own}<div class="ko-scores">${scores}</div>${final ? (host ? '<button id="reset">Play again</button>' : "Waiting for the host…") : "Next round coming up…"}</section>`;
     if (host && final)
       room.querySelector("#reset").onclick = () => send({ type: "reset" });
     return;
@@ -255,7 +269,7 @@ export function knockout(room, g, send, escape) {
     },
   };
   if (host) {
-    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Round ${round} / 7</small><h2>Knockout</h2><p>First to 3 wins</p><div class="ko-scores">${scores}</div><p>Steer with your thumb. Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
+    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Round ${round} / 7</small><h2>Knockout</h2><p>First to 3 wins</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
     room.querySelector("#reset").onclick = () => {
       if (confirm("Leave the match and clear scores?")) send({ type: "reset" });
     };
@@ -271,6 +285,7 @@ export function knockout(room, g, send, escape) {
     world = arena(players.length, round);
     current.sync();
     const art = painter(room.querySelector("canvas"), world, players);
+    const tip = room.querySelector("#tip");
     const labels = room.querySelectorAll(".ko-scores div");
     function effect(type, p) {
       art.burst(type, p);
@@ -285,7 +300,12 @@ export function knockout(room, g, send, escape) {
     stop = loop((dt) => {
       if (world.winner !== null) return;
       const before = Math.ceil(-world.time);
+      const full = world.radius;
       step(world, net.read, dt, effect);
+      if (full === 260 && world.radius < full) {
+        tip.textContent = "The ring is shrinking!";
+        tip.className = "alert";
+      }
       if (before > 0 && Math.ceil(-world.time) !== before) {
         if (before === 1) {
           tone(660, 960, 0.28);
@@ -295,17 +315,19 @@ export function knockout(room, g, send, escape) {
       resend();
     }, art.draw);
   } else {
-    room.innerHTML = `<section class="ko-phone" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">Relay</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div><p>Drag to steer · Tap to dash</p></section>`;
+    room.innerHTML = `<section class="ko-phone" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">Relay</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div><p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
     path = room.querySelector("#path");
     const button = room.querySelector("#dash");
+    const pad = room.querySelector(".ko-phone");
     let running = false,
       charging = false;
     current.cue = (cue) => {
       running = cue === "go";
+      pad.dataset.cue = cue;
       button.disabled = !running || charging;
       room.querySelector(".ko-phone p").textContent =
         cue === "out"
-          ? "Knocked out! Watch the arena."
+          ? "Knocked out! Watch the TV."
           : running
             ? "Drag to steer · Tap to dash"
             : "Get ready · Watch the TV";
@@ -318,11 +340,11 @@ export function knockout(room, g, send, escape) {
         net.press();
         button.disabled = true;
         charging = true;
-        button.textContent = "…";
+        button.classList.add("charging");
         setTimeout(() => {
           charging = false;
           button.disabled = !running;
-          button.textContent = "Dash";
+          button.classList.remove("charging");
         }, 1600);
       },
     });
