@@ -47,6 +47,18 @@ const scales = [
   "Worst pizza topping|Best pizza topping",
   "Obvious|Impossible to guess",
   "Dull|Sharp",
+  "Worst alarm sound|Best alarm sound",
+  "Easy to explain to aliens|Hard to explain to aliens",
+  "Terrible wizard name|Perfect wizard name",
+  "Gets old instantly|Never gets old",
+  "Worst thing to step on|Best thing to step on",
+  "Useless on a desert island|Essential on a desert island",
+  "Awful ice cream flavor|Amazing ice cream flavor",
+  "Easy to fake|Impossible to fake",
+  "Worst animal to ride|Best animal to ride",
+  "Normal to own ten|Weird to own ten",
+  "Terrible mascot|Perfect mascot",
+  "Worst wedding surprise|Best wedding surprise",
 ];
 
 export const packs = {
