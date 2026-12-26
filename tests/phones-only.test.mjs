@@ -196,3 +196,50 @@ for (const phonesOnly of [true, false]) {
     }
   }
 }
+
+for (const phonesOnly of [false, true]) {
+  test("one party can play every game, phonesOnly=" + phonesOnly, async () => {
+    const { room, owner, guest, join } = await setup("party", phonesOnly);
+    await join("Lou");
+    await join("Ace");
+    if (!phonesOnly) await join("Kim");
+    const seats = room.s.players.map(p => p.token);
+    const expires = room.s.expires;
+    assert.equal(guest.view.limits, undefined);
+    await guest.act("selectGame", { game: "signal" });
+    await owner.act("selectGame", { game: "__proto__" });
+    await owner.act("start");
+    assert(owner.view.party);
+    for (const game of games) {
+      await owner.act("selectGame", { game });
+      assert.equal(owner.view.phase, "lobby");
+      assert(!guest.view.party);
+      await guest.act("selectGame", { game: "party" });
+      assert(!owner.view.party);
+      await owner.act("start");
+      assert.equal(guest.view.phase, "tutorial", game);
+      await guest.act("skipTutorial");
+      await owner.act("selectGame", { game: "party" });
+      assert.notEqual(owner.view.phase, "lobby");
+      await owner.act("reset");
+      await owner.act("selectGame", { game: "party" });
+      assert(guest.view.party);
+      assert.deepEqual(room.s.players.map(p => p.token), seats);
+      assert(room.s.players.every(p => p.score === 0));
+      assert.equal(room.s.expires, expires);
+    }
+    await owner.act("selectGame", { game: "create" });
+    await owner.act("start");
+    assert.equal(owner.view.phase, "intro");
+  });
+}
+
+test("selection respects game capacity without evicting players", async () => {
+  const { owner, join } = await setup("party");
+  for (let i = 0; i < 7; i++) await join("Guest " + i);
+  await owner.act("selectGame", { game: "knockout" });
+  assert(owner.view.party);
+  await owner.act("selectGame", { game: "likely" });
+  assert.equal(owner.view.mode, "likely");
+  assert.equal(owner.view.players.length, 9);
+});

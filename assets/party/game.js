@@ -1,3 +1,4 @@
+import { gameId } from "./tutorial.js";
 import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presentation.js";
 import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
@@ -59,14 +60,14 @@ $("help").onclick = () =>
           ? $("brief").showModal()
           : $("rules").click();
 $("rules").onclick = () => document.querySelector("dialog").showModal();
-const hosts = document.querySelectorAll("#create,#signal,[data-host]");
+const hosts = document.querySelectorAll("#party,#create,#signal,[data-host]");
 for (const button of hosts) {
   button.onclick = () => createRoom(button.id);
   const phone = document.createElement("button");
   phone.className = "phones-only";
   phone.textContent = "Phones only";
   phone.onclick = () => {
-    $("hostTitle").textContent = button.closest("article").querySelector("h2").textContent;
+    $("hostTitle").textContent = button.closest("article")?.querySelector("h2").textContent ?? "Host a party";
     $("hostForm").dataset.game = button.id;
     $("phoneHost").showModal();
   };
@@ -79,7 +80,7 @@ $("hostForm").onsubmit = (event) => {
   createRoom(event.target.dataset.game, $("hostName").value.trim());
 };
 async function createRoom(id, name = "") {
-  const buttons = document.querySelectorAll(".controls button");
+  const buttons = document.querySelectorAll(".controls button, #partyHost button");
   for (const button of buttons) button.disabled = true;
   try {
     const url = new URL("/party/create", location.origin);
@@ -153,9 +154,13 @@ function enter(id, token, name) {
           "party-" + code,
           JSON.stringify({ token, name, retryUntil }),
         );
-        const page = gameLink(data);
-        if (data.phase === "lobby") loadSlides(data).catch(() => {});
-        history.replaceState(null, "", page.pathname + "?room=" + code);
+      }
+      if (!game || game.party !== data.party || gameId(game) !== gameId(data)) {
+        window.scrollTo(0, 0);
+        const path = data.party ? "/partygames" : gameLink(data).pathname;
+        for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+        if (!data.party && data.phase === "lobby") loadSlides(data).catch(() => {});
+        history.replaceState(null, "", path + "?room=" + code);
       }
       attempt = 0;
       status.textContent = "";
@@ -165,7 +170,7 @@ function enter(id, token, name) {
       deadline = game.remaining == null ? Infinity : Date.now() + game.remaining;
       render();
       renderWait();
-      music(game);
+      music(game.party ? null : game);
       fit();
       stayAwake();
     };
@@ -200,6 +205,7 @@ function enter(id, token, name) {
       motion.leave();
       home.hidden = false;
       $("library").hidden = false;
+      $("partyHost").hidden = false;
       room.hidden = true;
       status.textContent =
         e.reason || "Room unavailable. Check the code and connection.";
@@ -221,6 +227,7 @@ if (/^[A-Z2-9]{5}$/.test(initial)) {
   if (saved) enter(initial, saved.token, saved.name);
   else {
     $("library").hidden = true;
+    $("partyHost").hidden = true;
     $("name").focus();
   }
 }
@@ -585,7 +592,7 @@ function render() {
 // The hub's cover art introduces each game to the room too.
 const cover = () =>
   document.querySelector(
-    `[data-game="${game.fuse ? "short-fuse" : game.arcade ? "knockout" : game.mode || (game.signal ? "signal" : "create")}"] .cover`,
+    `[data-game="${gameId(game)}"] .cover`,
   ).outerHTML;
 function draw() {
   const { players, phase, host, turn, me, word, winner, lines } = game;
@@ -604,7 +611,7 @@ function draw() {
   body.dataset.phase = phase;
   body.classList.toggle(
     "doodle",
-    !(game.mode || game.signal || game.arcade || game.fuse),
+    !(game.party || game.mode || game.signal || game.arcade || game.fuse),
   );
   body.classList.toggle("shared", host);
   room.className = host ? "" : "compact";
@@ -612,6 +619,8 @@ function draw() {
   body.classList.toggle("arcade", !!game.arcade);
   body.classList.toggle("fuse", !!game.fuse);
   if (game.mode) body.dataset.mode = game.mode;
+  else delete body.dataset.mode;
+  $("help").hidden = !!game.party;
   if (changed && previousPhase && !body.classList.contains("doodle"))
     motion.change();
   if (phase === "tutorial") {
@@ -644,7 +653,7 @@ function draw() {
     return;
   }
   if (phase === "lobby") {
-    const name = game.fuse
+    const name = game.party ? "Party lobby" : game.fuse
       ? "Short Fuse"
       : game.arcade
         ? "Knockout"
@@ -670,7 +679,7 @@ function draw() {
           "</strong></div>"
         : "") +
       '<div class="panel"><div class="lobby-head">' +
-      (game.owner ? "" : cover()) +
+      (game.owner || game.party ? "" : cover()) +
       "<div>" +
       (manages
         ? "<h2>" + name + "</h2>" + (game.owner ? "<small>Hosting as " + escape(players[me].name) + "</small>" : "")
@@ -680,9 +689,10 @@ function draw() {
           code +
           "</small><h2>You’re in, " +
           escape(players[me].name) +
-          (game.mode === "pinpoint"
+          (game.party ? "!</h2><p>Waiting for the host to choose a game.</p>" : game.mode === "pinpoint"
             ? "!</h2><p>Everyone takes a turn as the guide. When it’s yours, don’t show anyone your number.</p>"
             : "!</h2><p>Waiting for the host to start.</p>")) +
+      (manages && !game.party ? '<button id="changeGame" class="quiet">Change game</button>' : "") +
       "<h3>" +
       active +
       " of " +
@@ -691,7 +701,8 @@ function draw() {
       scores(players) +
       "</div></div></div>" +
       (manages
-        ? '<div id="settings"></div><button id="start" ' +
+        ? game.party ? '<h3>Choose a game</h3><div id="gameChoices"></div>' :
+          '<div id="settings"></div><button id="start" ' +
           (active < minimum ? "disabled" : "") +
           ">Start game</button><p>" +
           (active < minimum
@@ -722,6 +733,34 @@ function draw() {
           }
         };
       }
+      QrCreator.render(
+        {
+          text: location.href,
+          size: 640,
+          fill: "#211a42",
+          background: "#fff",
+          radius: 0,
+          ecLevel: "M",
+        },
+        $("qr"),
+      );
+      if (game.party) {
+        for (const card of document.querySelectorAll("article[data-game]")) {
+          const id = card.dataset.game;
+          const [min, max] = game.limits[id];
+          const button = document.createElement("button");
+          button.dataset.pick = id;
+          button.disabled = game.seats > max;
+          button.textContent = card.querySelector("h2 a").textContent;
+          const count = document.createElement("small");
+          count.textContent = min + "–" + max + " players";
+          button.append(count);
+          button.onclick = () => send({ type: "selectGame", game: id });
+          $("gameChoices").append(button);
+        }
+        return;
+      }
+      $("changeGame").onclick = () => send({ type: "selectGame", game: "party" });
       if (game.signal) {
         $("settings").innerHTML =
           '<button id="rotation" class="quiet">' +
@@ -736,17 +775,6 @@ function draw() {
         settings(active);
       if (game.pace) paceSettings();
       if (game.owner) $("start").nextElementSibling.after($("settings"));
-      QrCreator.render(
-        {
-          text: location.href,
-          size: 640,
-          fill: "#211a42",
-          background: "#fff",
-          radius: 0,
-          ecLevel: "M",
-        },
-        $("qr"),
-      );
       $("start").onclick = () => {
         if (game.fuse) unlockFuse();
         if (game.arcade) enableSound();

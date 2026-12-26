@@ -375,3 +375,36 @@ header #music {
     flex-wrap: wrap;
   }
 }
+
+#gameChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5em;
+}
+#room #gameChoices button {
+  margin: 0;
+  padding: .55em .25em;
+  font-size: clamp(14px, 2.4vh, 24px);
+  line-height: 1.2;
+}
+#gameChoices small {
+  display: block;
+  font-size: .8em;
+  font-weight: 500;
+}
+#room #changeGame {
+  margin: .3em 0;
+  padding: .4em .7em;
+  font-size: 16px;
+}
+.shared #room #changeGame {
+  float: right;
+  margin: 0;
+  padding-block: .2em;
+}
+.shared #room:has(#gameChoices) .crew {
+  font-size: .85em;
+}
+.shared #room #gameChoices button {
+  padding-block: .4em;
+}
