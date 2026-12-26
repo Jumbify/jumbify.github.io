@@ -52,6 +52,7 @@ const assert = require("node:assert/strict");
         await p.waitForSelector("#room .person");
       }
       await tv.click("#start");
+      await tv.click("#skipTutorial");
       await tv.waitForSelector(".round");
       for (const p of [tv, ...phones]) {
         await p.waitForSelector(".round");

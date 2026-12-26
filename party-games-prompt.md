@@ -8,6 +8,7 @@ Build a set of ten browser party games at `/partygames` on a static site. A TV o
 - Every page has a light and dark toggle that follows the device by default and remembers the choice.
 - The hub is neutral and playful with a Lobster "Jumbify" wordmark. Every game has its own theme: Doodle Dash is a comic book, Knockout a neon arena, Signal Lost a dark radio console, Most Likely pink stripes, Punchline a red stage curtain, Mind Meld purple space, Bluff Bowl a teal quiz show, Short Fuse a plum backdrop with gold controls and a red burst, Pinpoint a teal backdrop with a coral, orange and yellow bullseye, Double Agent a dark case file.
 - The TV lobby shows the QR code, room code, players, options and Start. Phones show "You're in".
+- When a player is new to a game on this browser, show a synchronized animated example round before play. Any phone or the host can skip for everyone. Respect reduced motion and remember each game locally.
 - The server owns timers, scores, validation and secrets, and sends each device only what it may see. Rooms expire after two hours.
 - Phones reconnect automatically to their seat. A closed tab reclaims its seat, even mid-game, by joining with the same nickname. A connected seat can't be taken. After 12 seconds away, a player no longer holds up a round.
 - Keep screens awake during a room. Submit typed but unsent text just before a writing timer ends (Punchline saves drafts).

@@ -47,6 +47,7 @@ const assert = require("node:assert/strict");
       phones.push(p);
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     const spies = new Set();
     for (let round = 1; round <= 3; round++) {
       await tv.waitForSelector('[data-phase="clues"]');

@@ -1,3 +1,4 @@
+import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presentation.js";
 import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
 import { music } from "./music.js";
@@ -96,7 +97,7 @@ function enter(id, token, name) {
     const ws = (socket = new WebSocket(
       location.origin.replace(/^http/, "ws") + "/party/" + code,
     ));
-    ws.onopen = () => send({ type: "join", token, name });
+    ws.onopen = () => send({ type: "join", token, name, seen: name ? seenGames() : [] });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
       if (data.pad || data.rtc || data.cue) {
@@ -131,15 +132,8 @@ function enter(id, token, name) {
           "party-" + code,
           JSON.stringify({ token, name, retryUntil }),
         );
-        const page = document.querySelector(
-          'article[data-game="' +
-            (data.fuse
-              ? "short-fuse"
-              : data.arcade
-                ? "knockout"
-                : data.mode || (data.signal ? "signal" : "create")) +
-            '"] h2 a',
-        );
+        const page = gameLink(data);
+        if (data.phase === "lobby") loadSlides(data).catch(() => {});
         history.replaceState(null, "", page.pathname + "?room=" + code);
       }
       attempt = 0;
@@ -175,6 +169,7 @@ function enter(id, token, name) {
       stopFuse();
       dispose();
       document.body.classList.remove("arcade");
+      stopTutorial();
       game = null;
       music(null);
       stayAwake();
@@ -628,6 +623,13 @@ function render() {
   room.className = host ? "" : "compact";
   body.classList.toggle("signal", !!game.signal);
   body.classList.toggle("arcade", !!game.arcade);
+  if (phase === "tutorial") {
+    room.className = "";
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+    present(room, game, send, deadline);
+    return;
+  }
+  stopTutorial();
   if (game.arcade && phase !== "lobby") {
     room.className = "";
     knockout(room, game, send, escape);

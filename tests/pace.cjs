@@ -29,6 +29,7 @@ const assert = require("node:assert/strict");
       assert.equal(await p.locator("#pace").count(), 0);
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     const input = writer.locator(".round input");
     await input.fill("A convincing bluff");
     for (const [i, p] of [a, b].entries()) {

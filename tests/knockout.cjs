@@ -33,6 +33,7 @@ const assert = require("node:assert/strict");
       await p.waitForSelector(".person");
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     for (let round = 1; round <= 3; round++) {
       await tv.waitForSelector(".ko-stage canvas");
       await Promise.all(phones.map((p) => p.waitForSelector("#stick")));

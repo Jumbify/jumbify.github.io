@@ -51,6 +51,7 @@ const assert = require("node:assert/strict");
         );
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     const handlers = new Set();
     for (let round = 1; round <= 3; round++) {
       await Promise.all(phones.map((p) => p.waitForSelector(".dossier")));
