@@ -83,12 +83,26 @@ export function showRules(mode) {
   );
   dialog.showModal();
 }
+const questionThemes = {
+  Family: "Playful what-ifs for all ages",
+  Friends: "Odd habits and wild adventures",
+  Savage: "Bold dares and playful roasts",
+  Couples: "Date nights and partner quirks",
+  "After Dark": "Flirting and late-night escapades",
+  Custom: "Write up to 12 questions",
+};
+
 export function choosePack(g, send) {
   const panel = document.getElementById("settings");
   panel.innerHTML = '<h3>Question pack</h3><div class="packlist"></div>';
   for (const pack of g.packs) {
     const button = document.createElement("button");
-    button.textContent = pack;
+    const name = document.createElement("span");
+    name.textContent = pack;
+    const detail = document.createElement("span");
+    detail.className = "pack-description";
+    detail.textContent = questionThemes[pack] || "";
+    button.append(name, detail);
     button.setAttribute("aria-pressed", pack === g.pack);
     button.onclick = () => {
       if (pack !== "Custom") return send({ type: "settings", pack });

@@ -27,6 +27,9 @@ const assert = require("node:assert/strict");
       await tv.click("#" + mode);
       await tv.waitForSelector("#qr canvas");
       if (mode === "likely") {
+        assert.equal(await tv.locator(".packlist button").count(), 6);
+        for (const button of await tv.locator(".packlist button").all())
+          assert(await button.locator(".pack-description").innerText());
         await tv.getByText("Custom", { exact: true }).click();
         await tv.fill("#prompts textarea", "become a DJ\npaint <something>");
         await tv.click("#prompts button:first-of-type");

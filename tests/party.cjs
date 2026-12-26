@@ -87,6 +87,9 @@ const { chromium } = require("playwright"),
     ]);
     const pack = (name) =>
       tv.locator("#packs button").filter({ hasText: name });
+    assert.equal(await tv.locator("#packs button").count(), 10);
+    for (const button of await tv.locator("#packs button").all())
+      assert(await button.locator(".pack-description").innerText());
     await pack("Wild things").click();
     await tv.waitForSelector("#packs button[aria-pressed=true]:nth-child(2)");
     await pack("Classic").click();
