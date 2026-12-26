@@ -45,6 +45,13 @@ const assert = require("node:assert/strict");
     const holder = Number((await tv.innerText(".sf-active span")).at(-1));
     const p = phones[holder];
     await p.waitForSelector(".sf-grid");
+    const cue = /The fuse is lit|Heating up|Any second now/;
+    assert.match(await tv.innerText(".sf-hero"), cue);
+    for (const phone of phones) {
+      await phone.waitForSelector(".sf");
+      assert.doesNotMatch(await phone.innerText("#room"), cue);
+      assert.equal(await phone.locator(".sf[data-tempo]").count(), 0);
+    }
     const task = await p.evaluate(() => state.task);
     await p.reload();
     await p.waitForSelector(".sf-grid");
@@ -53,6 +60,7 @@ const assert = require("node:assert/strict");
       await p.locator(".sf-grid button").nth(i).tap();
     await p.waitForSelector(".sf-pass button");
     assert.equal(await p.locator(".sf-pass button").count(), 2);
+    assert.equal(await p.locator('.sf-pass button[data-lives="♥♥♥"]').count(), 2);
     const next = Number((await p.innerText(".sf-pass button")).at(-1));
     await p.locator(".sf-pass button").first().tap();
     await phones[next].waitForSelector(".sf-grid");

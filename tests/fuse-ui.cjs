@@ -19,6 +19,7 @@ const assert = require("node:assert/strict");
           room,
           {
             players: Array.from({ length: 12 }, (_, i) => ({
+              score: i === 1 ? 1 : 3,
               name: "W".repeat(14) + String(i).padStart(2, "0"),
             })),
             holder: 0,
@@ -104,6 +105,9 @@ const assert = require("node:assert/strict");
       turn,
       to: 5,
     });
+    await p.evaluate((s) => render({ ...s, turn: s.turn + 1, targets: [1, 2] }), state);
+    assert.match(await p.getAttribute('[data-to="1"]', "aria-label"), /1 life left$/);
+    assert.match(await p.getAttribute('[data-to="2"]', "aria-label"), /3 lives left$/);
     console.log(
       "Five challenges, penalties, memory replay, pass layouts and mid-tap updates passed",
     );
