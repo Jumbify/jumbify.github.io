@@ -47,8 +47,8 @@ export function pinSettings(g, send) {
   }
 }
 
-// The dial is a dartboard drawn around 0,0 with a radius of 100. Its scale runs
-// clockwise from 0 at the lower left to 100 at the lower right.
+// The dial is drawn around 0,0 with a radius of 100. Its scale runs clockwise
+// from 0 at the lower left to 100 at the lower right.
 const turn = (n) => -135 + n * 2.7;
 const spot = (degrees, r) => {
   const a = (degrees * Math.PI) / 180;
@@ -59,11 +59,8 @@ const wedge = (from, to) => {
   const wide = b - a > 180 ? 1 : 0;
   return `M${spot(a, 28)}L${spot(a, 84)}A84 84 0 ${wide} 1 ${spot(b, 84)}L${spot(b, 28)}A28 28 0 ${wide} 0 ${spot(a, 28)}Z`;
 };
-// A dart seen from the side, flying up. Its tip is at 0,0.
-const dart = '<path class="pin-steel" d="M0 0L1.4 14H-1.4Z"/><path d="M-3 13H3L2.4 34H-2.4Z"/><path d="M-1.4 33H1.4V44L8 52V64L0 58L-8 64V52L-1.4 44Z"/>';
-
-// Moves each dart head just far enough along the board to clear the others.
-// The tips stay exactly on the guesses.
+// Moves each label just far enough along the rim to clear the others. The marks
+// they point to stay exactly on the guesses.
 export function spread(angles, gap) {
   const groups = [];
   angles.forEach((angle, i) => {
@@ -83,27 +80,30 @@ export function spread(angles, gap) {
     .map((angle, i) => angle + i * gap);
 }
 
-// Everyone's darts in seat order, so the page never lists the closest first.
+// Equal slices of a circle. A lone slice is left whole, so it has no seam.
+const slice = (n, of) =>
+  of === 1 ? "" : `pathLength="100" stroke-dasharray="${100 / of} 100" transform="rotate(${(n * 360) / of - 90})"`;
+
+// One mark per number guessed, exactly on the scale, with its label on the rim.
+// Players who chose the same number share the label, a slice each.
 function pinMarks(g, best) {
-  const landed = Object.keys(g.guesses).map(Number).sort((a, b) => g.guesses[a] - g.guesses[b] || a - b);
-  const tips = landed.map((i) => turn(g.guesses[i]));
-  const size = landed.length > 8 ? 7.6 : 9;
-  let heads = spread(tips, 17.5);
-  // A crowd on one number takes two rows, which keeps the darts short.
-  const rows = heads.some((a, i) => Math.abs(a - tips[i]) > 22);
-  if (rows) heads = spread(tips, 10.4);
-  const marks = landed.map((i, at) => {
-    const [x, y] = spot(heads[at], rows && at % 2 ? 45 : 64);
-    const line = `<path d="M${x} ${y}L${spot(tips[at], 82).join(" ")}"/>`;
-    const drop = landed.filter((j) => j < i).length;
-    const style = `style="${seat(i)};--drop:${drop};transform-origin:${x}px ${y}px"`;
-    return [drop, `<g class="pin-shaft" ${style}>${line}${line}</g>`, `<g class="pin-mark" ${style}>
-        ${best.includes(i) ? `<circle class="pin-best" cx="${x}" cy="${y}" r="${size + 2.6}" style="transform-origin:${x}px ${y}px"/>` : ""}
-        <circle class="pin-head" cx="${x}" cy="${y}" r="${size}"/><text x="${x}" y="${y}" dy=".35em" style="font-size:${(size * (g.guesses[i] === 100 ? 0.88 : 1.12)).toFixed(1)}px">${g.guesses[i]}</text>
-      </g>`];
-  }).sort((a, b) => a[0] - b[0]);
-  // No dart crosses a number.
-  return [1, 2].map((part) => marks.map((mark) => mark[part]).join("")).join("");
+  const seats = Object.keys(g.guesses).map(Number);
+  const values = [...new Set(seats.map((i) => g.guesses[i]))].sort((a, b) => a - b);
+  const labels = spread(values.map(turn), 9.3);
+  const marks = values.map((value, at) => {
+    const [x, y] = spot(labels[at], 95.5);
+    const who = seats.filter((i) => g.guesses[i] === value);
+    const drop = seats.indexOf(who[0]);
+    const line = `<path d="M${spot(turn(value), 75)}L${spot(turn(value), 84)}L${x} ${y}"/>`;
+    const slices = who.map((i, n) => `<circle class="pin-slice" r="3.5" ${slice(n, who.length)} style="${seat(i)};--drop:${seats.indexOf(i)}"/>`).join("");
+    return [`<g class="pin-shaft" style="${who.length === 1 ? seat(who[0]) + ";" : ""}--drop:${drop}">${line}${line}</g>`,
+      `<g transform="translate(${x} ${y})"><g class="pin-mark" style="--drop:${drop}">
+        ${best.includes(value) ? '<circle class="pin-best" r="9.4"/>' : ""}
+        <circle class="pin-head" r="7"/>${slices}<text dy=".35em" style="font-size:${value === 100 ? 6.6 : 8.6}px">${value}</text>
+      </g></g>`];
+  });
+  // No line crosses a label.
+  return [0, 1].map((part) => marks.map((mark) => mark[part]).join("")).join("");
 }
 
 function pinDial(g, { marks = "", winners = [], escape }) {
@@ -112,7 +112,7 @@ function pinDial(g, { marks = "", winners = [], escape }) {
   const guessing = g.phase === "vote" && !g.host && !g.locked;
   const value = target ?? guess ?? (guessing ? 50 : null);
   const numbers = Array.from({ length: 11 }, (_, i) => {
-    const [x, y] = spot(turn(i * 10), 92);
+    const [x, y] = spot(turn(i * 10), 68);
     return `<text x="${x}" y="${y}" dy=".36em">${i * 10}</text>`;
   }).join("");
   const scale = `M${spot(turn(0), 81.5)}A81.5 81.5 0 1 1 ${spot(turn(100), 81.5)}`;
@@ -120,11 +120,12 @@ function pinDial(g, { marks = "", winners = [], escape }) {
       <path class="pin-outer" d="${wedge(target - 20.5, target + 20.5)}"/><path class="pin-middle" d="${wedge(target - 10.5, target + 10.5)}"/><path class="pin-near" d="${wedge(target - 5.5, target + 5.5)}"/>
     </g>
     ${report ? '<g class="pin-burst"><circle r="82"/><circle r="82"/><circle r="82"/></g>' : ""}
-    <path class="pin-needle" d="M-3.2 -20L0 -84L3.2 -20Z"/>`;
-  const own = target == null && value != null ? `<g class="pin-own" style="${seat(g.me)}"><g transform="translate(0 -83)">${dart}</g></g>` : "";
-  // Everyone tied for first shares the bull.
-  const crown = winners.length ? `<g class="pin-crown"><circle r="84"/><circle r="58"/><circle r="31"/>
-      ${winners.map((i, at) => `<g class="pin-champ" style="${seat(i)};--drop:${at}"><g transform="rotate(${225 + (at * 360) / winners.length}) translate(0 ${winners.length > 1 ? 6 : 0}) scale(${winners.length > 1 ? 1.1 : 1.3})">${dart}</g></g>`).join("")}</g>` : "";
+    <path class="pin-needle" d="M-3 -20L0 -84L3 -20Z"/>`;
+  const own = target == null && value != null ? `<g class="pin-own" style="${seat(g.me)}"><path d="M0 -71L2.6 -86H-2.6Z"/><circle cy="-92" r="7"/></g>` : "";
+  // Everyone tied for first shares the bull. The last guesses stay readable
+  // around it.
+  const crown = winners.length ? `<g class="pin-crown"><circle r="60"/><circle r="50"/><circle r="40"/>
+      <g class="pin-champ">${winners.map((i, at) => `<circle r="15" ${slice(at, winners.length)} style="${seat(i)}"/>`).join("")}<text dy=".2em">${g.players[winners[0]].score}</text><text class="pin-unit" y="17">${g.players[winners[0]].score === 1 ? "point" : "points"}</text></g></g>` : "";
   const hub = guessing
     ? '<div class="pin-hub" aria-hidden="true"><b>50</b></div>'
     : value == null
@@ -198,7 +199,7 @@ function bindGuess(room, send) {
   };
   const move = (e) => {
     const n = read(e);
-    // Past either end the dart stays put instead of jumping across the gap.
+    // Past either end the pointer stays put instead of jumping across the gap.
     if (n == null || Math.abs(n - last) > 60) return;
     last = n;
     dial.value = Math.round(n + offset);
@@ -208,7 +209,7 @@ function bindGuess(room, send) {
     const n = read(e);
     if (n == null || e.button) return;
     board.setPointerCapture(e.pointerId);
-    // Picking the dart up doesn't move it. Anywhere else sends it there.
+    // Picking the pointer up doesn't move it. Anywhere else sends it there.
     offset = Math.abs(n - dial.valueAsNumber) < 6 ? dial.valueAsNumber - n : 0;
     last = n;
     move(e);
@@ -228,7 +229,7 @@ function bindGuess(room, send) {
 const away = (g, i) => Math.abs(g.guesses[i] - g.target);
 const token = (guess) => `<span class="pin-token ${guess === 100 ? "pin-full" : ""}">${guess ?? "–"}</span>`;
 
-// Names go up with their darts, in seat order.
+// Names go up with their guesses, in seat order, so the closest isn't given away.
 function pinCalls(g, escape) {
   let drop = 0;
   return `<div class="pin-calls">${g.players
@@ -262,7 +263,7 @@ export function pinReveal(g, escape, winners) {
   return {
     bullseye: distance === 0,
     callout,
-    dial: pinDial(g, { escape, winners, marks: pinMarks(g, distance <= 20 ? closest : []) }),
+    dial: pinDial(g, { escape, winners, marks: pinMarks(g, distance <= 20 ? closest.map((i) => g.guesses[i]) : []) }),
   };
 }
 

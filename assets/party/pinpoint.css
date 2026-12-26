@@ -62,7 +62,7 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(3) { --cool: #0e4643; }
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(4) { --cool: #0a3735; }
 [data-theme="dark"] [data-mode="pinpoint"] > .backdrop i:nth-child(5) { --cool: #1b6a64; }
-/* Everyone is a dart. The dot is hollow until it lands. */
+/* The dot is hollow until that player is in. */
 [data-mode="pinpoint"] :is(.crew .person, .roster span)::before {
   content: "";
   display: inline-block;
@@ -159,7 +159,7 @@ body[data-mode="pinpoint"] #room :is(h2, h3) { font-style: italic; font-weight: 
   --line: #f8f5ff;
 }
 
-/* A round is one dartboard. There is no card: the board's rings carry on
+/* A round is one big dial. There is no card: its rings carry on
    across the whole screen, behind everything else. */
 [data-mode="pinpoint"]:has(.pin-round) > .backdrop { display: none; }
 [data-mode="pinpoint"]:has(.pin-round) header { position: relative; z-index: 1; }
@@ -222,7 +222,7 @@ body[data-mode="pinpoint"] #room .pin-round h2 { margin: .3em 0; text-wrap: bala
 }
 :is(.pin-bullseye, .pin-end) .pin-dial::after { display: block; }
 
-/* The winner’s dart flies in from off the board, and off a phone. */
+/* Labels stand a little proud of the rim. */
 .pin-dial svg { display: block; width: 100%; overflow: visible; }
 html:has(.pin-round) { overflow-x: clip; }
 .pin-dial text {
@@ -234,7 +234,8 @@ html:has(.pin-round) { overflow-x: clip; }
 .pin-face { fill: var(--face); }
 .pin-ring { fill: var(--band); }
 .pin-bull { fill: var(--rim); }
-.pin-numbers { fill: #fff8dc; }
+.pin-numbers { fill: var(--line); stroke: var(--face); stroke-width: 2; paint-order: stroke; stroke-linejoin: round; }
+
 .pin-ticks {
   fill: none;
   stroke: var(--line);
@@ -260,30 +261,34 @@ html:has(.pin-round) { overflow-x: clip; }
   transform: rotate(var(--turn));
 }
 .pin-own { transform: rotate(var(--turn)); }
-.pin-own, .pin-champ {
+.pin-own {
   fill: var(--seat);
   stroke: white;
   stroke-width: 1.4;
   stroke-linejoin: round;
-  paint-order: stroke;
 }
-.pin-steel { fill: #8a97a8; }
 .pin-shaft path {
+  fill: none;
   stroke: white;
-  stroke-width: 4.4;
-  stroke-linecap: round;
+  stroke-width: 3.2;
+  stroke-linejoin: round;
 }
 .pin-shaft path + path {
-  stroke: var(--seat);
-  stroke-width: 2.4;
+  stroke: var(--seat, #14243d);
+  stroke-width: 1.6;
 }
 .pin-head {
-  fill: var(--seat);
+  fill: #14243d;
   stroke: white;
   stroke-width: 1.4;
 }
+.pin-slice {
+  fill: none;
+  stroke: var(--seat);
+  stroke-width: 7;
+}
 .pin-mark text { font-weight: 900; font-size: inherit; fill: white; }
-.pin-best { fill: #14243d; stroke: white; stroke-width: .8; }
+.pin-best { fill: #14243d; stroke: #ffe08a; stroke-width: 1.4; }
 [data-theme="dark"] .pin-needle { fill: #fff8dc; stroke: #021413; }
 .pin-burst circle {
   fill: none;
@@ -291,9 +296,12 @@ html:has(.pin-round) { overflow-x: clip; }
   stroke-width: 5;
   opacity: 0;
 }
-.pin-crown circle { fill: var(--outer); }
-.pin-crown circle:nth-child(2) { fill: var(--middle); }
-.pin-crown circle:nth-child(3) { fill: var(--near); }
+.pin-crown > circle { fill: var(--outer); }
+.pin-crown > circle:nth-child(2) { fill: var(--middle); }
+.pin-crown > circle:nth-child(3) { fill: var(--near); }
+.pin-champ circle { fill: none; stroke: var(--seat); stroke-width: 30; }
+.pin-champ text { fill: white; font: italic 1000 26px system-ui; }
+.pin-champ .pin-unit { font: 800 7px system-ui; }
 .pin-hub {
   position: absolute;
   inset: 0;
@@ -467,9 +475,10 @@ body:has(header #music:not([hidden])) .pin-round { --bars: 345px; }
   --scores-at: calc(var(--scores) - var(--elapsed));
   --crown-at: calc(var(--crown) - var(--elapsed));
 }
-.pin-stage :is(.pin-shaft, .pin-mark) {
-  animation: pin-drop .32s calc(500ms + var(--drop) * var(--step) - var(--elapsed)) cubic-bezier(.5, 0, .8, .5) backwards;
+.pin-stage :is(.pin-shaft, .pin-mark, .pin-slice) {
+  animation: pin-light .2s calc(600ms + var(--drop) * var(--step) - var(--elapsed)) backwards;
 }
+.pin-stage .pin-mark { animation-name: pin-pop; animation-duration: .3s; }
 .pin-stage .pin-call {
   animation: pin-call .25s calc(700ms + var(--drop) * var(--step) - var(--elapsed)) backwards;
 }
@@ -491,19 +500,16 @@ body:has(header #music:not([hidden])) .pin-round { --bars: 345px; }
 .pin-end .pin-highlight { animation: pin-light .35s var(--scores-at) backwards, pin-hush .15s var(--crown-at) forwards; }
 .pin-stage #again { animation: pin-light .35s var(--crown-at) backwards; }
 .pin-end output.pin-hub { animation: pin-pop .4s var(--land-at) var(--fly) backwards, pin-hush .15s var(--crown-at) forwards; }
-.pin-crown circle { animation: pin-open .45s var(--crown-at) var(--fly) backwards; }
-.pin-crown circle:nth-child(2) { animation-delay: calc(var(--crown-at) + 90ms); }
-.pin-crown circle:nth-child(3) { animation-delay: calc(var(--crown-at) + 180ms); }
-.pin-champ {
-  animation: pin-throw .35s calc(var(--crown-at) + 650ms + var(--drop) * 120ms) cubic-bezier(.5, 0, .9, .6) backwards;
-}
+.pin-crown > circle { animation: pin-open .45s var(--crown-at) var(--fly) backwards; }
+.pin-crown > circle:nth-child(2) { animation-delay: calc(var(--crown-at) + 90ms); }
+.pin-crown > circle:nth-child(3) { animation-delay: calc(var(--crown-at) + 180ms); }
+.pin-champ { animation: pin-pop .45s calc(var(--crown-at) + 300ms) var(--fly) backwards; }
 @keyframes pin-enter {
   from { opacity: 0; }
 }
 @keyframes pin-ripple {
   from { opacity: 0; transform: scale(.7); }
 }
-/* In from above, like a dart. */
 @keyframes pin-stick {
   from { opacity: 0; transform: translateY(-.9em) scale(.8); }
   70% { opacity: 1; transform: translateY(.1em); }
@@ -515,10 +521,6 @@ body:has(header #music:not([hidden])) .pin-round { --bars: 345px; }
 @keyframes pin-hush {
   from { visibility: visible; }
   to { visibility: hidden; opacity: 0; }
-}
-@keyframes pin-drop {
-  from { opacity: 0; transform: scale(2.6); }
-  30% { opacity: 1; }
 }
 @keyframes pin-call {
   from { visibility: hidden; opacity: 0; transform: translateX(-1em); }
@@ -549,9 +551,5 @@ body:has(header #music:not([hidden])) .pin-round { --bars: 345px; }
 }
 @keyframes pin-win {
   from { visibility: hidden; opacity: 0; transform: translateX(-1em); }
-  to { visibility: visible; }
-}
-@keyframes pin-throw {
-  from { visibility: hidden; opacity: 0; transform: translate(45px, -45px) scale(1.7); }
   to { visibility: visible; }
 }

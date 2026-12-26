@@ -78,21 +78,22 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     // Phone 1 is held sideways. The timed button must not need a scroll.
     assert(await phones[1].locator("#lockPin").evaluate(
       (b) => b.getBoundingClientRect().bottom <= innerHeight), "Lock in is off screen");
-    await Promise.all(phones.slice(1).map(async (p) => {
-      await p.fill("#dial", "81");
+    await Promise.all(phones.slice(1).map(async (p, i) => {
+      await p.fill("#dial", String(81 + Math.min(i, 9)));
       await p.click("#lockPin");
     }));
     await tv.waitForSelector('[data-phase="report"]');
-    assert.equal(await tv.locator(".pin-mark").count(), 11);
+    assert.equal(await tv.locator(".pin-mark").count(), 10);
+    assert.equal(await tv.locator(".pin-slice").count(), 11);
     await tv.waitForSelector(".standings");
-    // Eleven darts on one number: no head may cover another.
+    // Ten numbers in a row, one chosen twice: no label may cover another.
     await tv.waitForTimeout(4000);
     const heads = await tv.locator(".pin-head").evaluateAll(nodes => nodes.map(n => {
       const { x, y, width } = n.getBoundingClientRect();
       return [x, y, width];
     }));
     for (const [i, a] of heads.entries()) for (const b of heads.slice(i + 1))
-      assert(Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] * 0.93, "dart heads overlap");
+      assert(Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] * 0.93, "guess labels overlap");
     await fits(tv, phones, "Pinpoint results");
     await Promise.all([tv, ...phones].map(p => p.close()));
 

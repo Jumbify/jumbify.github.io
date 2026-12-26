@@ -236,12 +236,12 @@ export function advance(s) {
       : Date.now() + (s.pin.skipped ? 4000 : beats(s.pin).scores + duration(s, 5500));
 }
 
-// The reveal: a dart every `step` ms, then the needle lands, then the scores.
+// The reveal: a guess every `step` ms, then the needle lands, then the scores.
 function beats({ guesses, skipped }) {
   if (skipped) return { step: 0, land: 0, scores: 0 };
-  const darts = Object.keys(guesses).length;
-  const step = darts ? Math.min(450, 3000 / darts) : 0;
-  const land = 2600 + darts * step;
+  const count = Object.keys(guesses).length;
+  const step = count ? Math.min(450, 3000 / count) : 0;
+  const land = 2600 + count * step;
   return { step, land, scores: land + 700 };
 }
 
