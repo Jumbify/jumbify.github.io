@@ -185,17 +185,15 @@ body.doodle[data-phase] #room {
     box-shadow: -2px -2px #30c9ed, 3px 3px var(--key), 5px 5px #fc5177;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  body.doodle #room.dd-solved .play::before {
-    content: "POW!";
-    font-family: Bangers, Impact, sans-serif;
-    letter-spacing: 0.04em;
-    padding: 0.55em 0.7em;
-    background: #ff4675;
-    clip-path: polygon(0 35%, 24% 32%, 14% 5%, 42% 23%, 56% 0, 61% 24%,
-      95% 6%, 80% 36%, 100% 47%, 78% 59%, 94% 86%, 63% 74%, 48% 100%,
-      41% 76%, 8% 94%, 22% 62%);
-  }
+body.doodle #room.dd-solved .play::before {
+  content: "POW!";
+  font-family: Bangers, Impact, sans-serif;
+  letter-spacing: 0.04em;
+  padding: 0.55em 0.7em;
+  background: #ff4675;
+  clip-path: polygon(0 35%, 24% 32%, 14% 5%, 42% 23%, 56% 0, 61% 24%,
+    95% 6%, 80% 36%, 100% 47%, 78% 59%, 94% 86%, 63% 74%, 48% 100%,
+    41% 76%, 8% 94%, 22% 62%);
 }
 
 /* A fast diagonal strip of printed paper, clear of pointer input. */
@@ -224,24 +222,22 @@ body.doodle[data-phase] #room {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .dd-tally .dd-gain {
-    animation: dd-stamp 340ms 80ms backwards;
-  }
-  .dd-tally .dd-gain + b {
-    animation: dd-impact 320ms 580ms;
-  }
-  .dd-tally .dd-move {
-    animation: dd-stamp 340ms 800ms backwards;
-  }
-  .dd-tally:has(.dd-move) i {
-    animation: dd-impact 360ms 800ms;
-  }
-  .dd-tally:has(.dd-move.up), .dd-tally.dd-lead {
-    position: relative;
-    z-index: 1;
-    animation: dd-highlight 650ms 660ms;
-  }
+.dd-tally .dd-gain {
+  animation: dd-stamp 340ms 80ms backwards;
+}
+.dd-tally .dd-gain + b {
+  animation: dd-impact 320ms 580ms;
+}
+.dd-tally .dd-move {
+  animation: dd-stamp 340ms 800ms backwards;
+}
+.dd-tally:has(.dd-move) i {
+  animation: dd-impact 360ms 800ms;
+}
+.dd-tally:has(.dd-move.up), .dd-tally.dd-lead {
+  position: relative;
+  z-index: 1;
+  animation: dd-highlight 650ms 660ms;
 }
 @keyframes dd-stamp {
   from { opacity: 0; transform: scale(1.7) rotate(-16deg); }

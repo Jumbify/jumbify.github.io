@@ -143,14 +143,12 @@ body[data-mode="bluff"][data-phase="vote"]:not(.shared) .round .row {
     padding-block: 0;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .shared[data-mode="bluff"] .answers > div {
-    animation: bb-in 0.35s calc(var(--i, 0) * 80ms) ease-out backwards;
-  }
-  @keyframes bb-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.6em);
-    }
+.shared[data-mode="bluff"] .answers > div {
+  animation: bb-in 0.35s calc(var(--i, 0) * 80ms) ease-out backwards;
+}
+@keyframes bb-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
   }
 }

@@ -200,11 +200,9 @@ body[data-mode="agent"] #room button[data-reply="solved"]:not(.quiet) {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-mode="agent"] .wire [data-last],
-  [data-mode="agent"] .clue.fresh b {
-    animation: agent-pop 0.3s ease-out;
-  }
+[data-mode="agent"] .wire [data-last],
+[data-mode="agent"] .clue.fresh b {
+  animation: agent-pop 0.3s ease-out;
 }
 @keyframes agent-pop {
   from {

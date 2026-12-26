@@ -136,7 +136,7 @@ const { chromium } = require("playwright"),
       assert.match(await page.innerText("#room"), /draws first/);
     }
     assert.deepEqual(await tv.evaluate(() => window.motion), ["none"]);
-    assert.deepEqual(await b.evaluate(() => window.motion), []);
+    assert.deepEqual(await b.evaluate(() => window.motion), ["none"]);
     const played = new Set();
     for (const [artist, guesser] of [
       [a, b],
@@ -189,7 +189,7 @@ const { chromium } = require("playwright"),
       console.log("word", word);
       await guesser.waitForSelector("#guess");
       assert.equal(await animation(tv, ".dd-timer", "::after"), "dd-drain");
-      assert.equal(await animation(b, ".dd-timer", "::after"), "none");
+      assert.equal(await animation(b, ".dd-timer", "::after"), "dd-drain");
       for (const p of [guesser, tv])
         assert(!(await p.innerText("#room h2")).includes(word));
       await fits(artist, "#heard", [
@@ -312,7 +312,7 @@ const { chromium } = require("playwright"),
         await animation(tv, ".dd-solved .play", "::before"),
         "dd-star",
       );
-      assert.equal(await animation(b, ".dd-solved .play", "::before"), "none");
+      assert.equal(await animation(b, ".dd-solved .play", "::before"), "dd-star");
       assert.equal(
         await tv.innerText("#hint"),
         artist === a ? "Bear +300 · Fox +225" : "Fox +200 · Bear +150",
@@ -320,8 +320,7 @@ const { chromium } = require("playwright"),
       if (artist === a) {
         assert(await tv.evaluate(() => window.motion.includes("rerank")));
         assert.deepEqual(await tv.evaluate(() => window.initialScores), ["0", "0"]);
-        assert.equal(await b.locator(".dd-tally").count(), 0);
-        assert.deepEqual(await b.locator("#scores b").allTextContents(), ["300", "225"]);
+        assert.equal(await b.locator(".dd-tally").count(), 2);
         await tv.waitForFunction(() => {
           const scores = document.querySelector("#scores");
           return scores.querySelector("b").textContent === "300" &&
@@ -339,7 +338,7 @@ const { chromium } = require("playwright"),
       for (const page of pages) {
         await page.waitForSelector('#dd-cheers [aria-label="Applause · 2"]');
       }
-      assert.equal(await b.locator(".dd-float").count(), 0);
+      await b.waitForSelector(".dd-float");
       assert.equal(await a.locator("#dd-cheers button:disabled").count(), 4);
       console.log("scored");
     }

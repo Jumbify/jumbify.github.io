@@ -65,11 +65,9 @@
 			viewer.setAttribute("touch-action", "pan-y");
 			viewer.setAttribute("disable-pan", "");
 			viewer.setAttribute("interaction-prompt", "none");
-			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-				viewer.setAttribute("auto-rotate", "");
-				viewer.setAttribute("rotation-per-second", "6deg");
-				viewer.setAttribute("auto-rotate-delay", "3000");
-			}
+			viewer.setAttribute("auto-rotate", "");
+			viewer.setAttribute("rotation-per-second", "6deg");
+			viewer.setAttribute("auto-rotate-delay", "3000");
 			viewer.setAttribute("camera-orbit", orbit);
 			viewer.setAttribute("field-of-view", "32deg");
 			viewer.setAttribute("min-camera-orbit", "auto auto 25%");
