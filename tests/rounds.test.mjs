@@ -244,7 +244,7 @@ test("Pinpoint skips missing clues and scores locked guesses at timeout", () => 
   s.players[0].away = true;
   skipAbsent(s);
   assert.equal(s.phase, "report");
-  assert.deepEqual(view().rows, []);
+  assert(view().skipped);
   timeout(s);
   assert(play(1, "ready"));
   s.pin.target = 0;
@@ -383,10 +383,12 @@ test("Pinpoint advances timed results once and holds the final standings", (t) =
   play(0, "ready");
   play(1, s.pin.target);
   play(2, s.pin.target);
-  assert.equal(view().remaining, 9000);
-  assert(view(1).autoNext);
+  // Two darts, the needle, then five and a half seconds with the standings.
+  assert.deepEqual(view().beats, { step: 450, land: 3500, scores: 4200 });
+  assert.equal(view().remaining, 9700);
+  assert.notEqual(s.until, null);
   assert(!send(-1, "next"));
-  t.mock.timers.tick(9000);
+  t.mock.timers.tick(9700);
   timeout(s);
   assert.equal(s.round, 2);
   assert.equal(view().remaining, 120000);
@@ -399,7 +401,7 @@ test("Pinpoint advances timed results once and holds the final standings", (t) =
   timeout(s);
   assert.equal(s.phase, "report");
   assert.equal(s.until, null);
-  assert(!view().autoNext);
+  assert.equal(view().remaining, null);
   assert(send(-1, "reset"));
   assert.equal(s.phase, "lobby");
 });
@@ -429,11 +431,11 @@ test("Pinpoint highlights ties and handles an empty round", async () => {
   play(0, "ready");
   play(1, 41);
   play(2, 43);
-  assert.match(pinReveal(view(), String), /Closest: 2 players, 1 away/);
+  assert.match(pinReveal(view(), String, []).callout, /Closest: 2 players, 1 away/);
   timeout(s);
   play(1, "ready");
   timeout(s);
-  assert.match(pinReveal(view(), String), /Nobody guessed/);
+  assert.match(pinReveal(view(), String, []).callout, /Nobody guessed/);
 });
 
 test("Pinpoint phones lead with that player's own result", async () => {
@@ -449,6 +451,37 @@ test("Pinpoint phones lead with that player's own result", async () => {
   assert.match(pinYou(view(1)), /\+3<.*Bullseye/);
   assert.match(pinYou(view(2)), /data-points="0".*\+0<.*You guessed 90, 48 away/);
   assert.match(pinYou(view(3)), /didn’t lock in/);
-  // Only a guess close enough to score is outlined.
-  assert.equal(pinReveal(view(), String).split("pin-lane best").length, 2);
+  // Only a guess close enough to score is ringed.
+  assert.equal(pinReveal(view(), String, []).dial.split("pin-best").length, 2);
+});
+
+test("Pinpoint lists darts by seat and keeps a crowd apart", async () => {
+  const { pinReveal, spread } = await import("../assets/party/pinpoint.js");
+  const { s, send, play, view } = setup("pinpoint", 4);
+  send(-1, "start");
+  s.pin.target = 42;
+  play(0, "ready");
+  play(1, 90);
+  play(2, 42);
+  play(3, 10);
+  const { dial } = pinReveal(view(), String, []);
+  assert.deepEqual([...dial.matchAll(/font-size:[^>]+>(\d+)</g)].map((m) => m[1]), ["90", "42", "10"]);
+  for (const angles of [Array(11).fill(135), Array(11).fill(-135), [-10, -9, 0, 1, 1, 60, 61, 130, 134, 135]]) {
+    const heads = spread(angles, 17.5);
+    assert(heads.every((a, i) => a >= -150.01 && a <= 150.01 && (!i || a - heads[i - 1] >= 17.49)));
+  }
+  assert.deepEqual(spread([-90, 0, 90], 17.5), [-90, 0, 90]);
+});
+
+test("Pinpoint leaves reading time for every room size and pace", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  for (const [pace, reading] of [["slow", 8250], ["medium", 5500], ["fast", 4125]]) {
+    const { s, send, play, view } = setup("pinpoint", 12);
+    s.pace = pace;
+    send(-1, "start");
+    play(0, "ready");
+    for (let i = 1; i < 12; i++) play(i, 50);
+    assert.equal(Math.round(view().beats.scores), 6300);
+    assert.equal(Math.round(view().remaining), 6300 + reading);
+  }
 });

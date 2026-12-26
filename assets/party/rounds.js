@@ -2,7 +2,7 @@ import { enhanceLikely, likelyAward } from "./likely.js";
 import { enhancePunch } from "./punch.js";
 import { enhanceMeld, playMeld } from "./meld.js";
 import { enhanceBluff } from "./bluff.js";
-import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
+import { renderPin } from "./pinpoint.js";
 import { agentGame, enhanceAgent, playAgent, renderBrief, updateBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 import { gains, seat, since } from "./motion.js";
@@ -149,22 +149,8 @@ export function choosePack(g, send) {
     panel.querySelector(".packlist").append(button);
   }
 }
-function pinScale(g, escape) {
-  const guessing = g.phase === "vote" && !g.host && !g.locked;
-  const value = g.target ?? g.guess;
-  const label = g.target != null ? "Target" : "Your guess";
-  const controls = guessing
-    ? '<input id="dial" type="range" aria-label="Your guess" min="0" max="100" value="50">'
-    : value != null ? '<i></i>' : "";
-  return `<div class="pin-scale" style="--pos:${value ?? 50}%">
-    ${guessing ? pinGuess() : ""}
-    ${pinPoles(g.ends, escape)}
-    <div class="rail">${controls}${guessing || value == null ? "" : `<output class="pin-flag">${label} <b>${value}</b></output>`}</div>
-    ${guessing ? '<button id="lockPin">Lock in</button>' : g.phase === "write" && g.me === g.guide ? '<button id="clueReady">Clue given</button>' : ""}
-  </div>`;
-}
-
 export function renderRound(room, g, send, escape) {
+  if (g.mode === "pinpoint") return renderPin(room, g, send, escape);
   const {
     players,
     phase,
@@ -180,8 +166,6 @@ export function renderRound(room, g, send, escape) {
   const managesRoom = host || g.owner;
   const report = phase === "report";
   const end = report && round === rounds;
-  const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
-  if (reveal && room.querySelector(`.pin-stage[data-turn="${turn}"]`)) return;
   if (mode === "agent" && updateBrief(room, g, escape)) return;
   // The TV ticks off names instead.
   const progress = total && !report && !g.done ? ready + " / " + total + " locked in" : "";
@@ -193,7 +177,7 @@ export function renderRound(room, g, send, escape) {
   ) {
     room.querySelector(".progress").textContent = progress;
     const names = room.querySelector(".roster");
-    if (names && g.done) names.outerHTML = roster(players, g.done, escape, mode === "pinpoint" ? g.guide : undefined);
+    if (names && g.done) names.outerHTML = roster(players, g.done, escape);
     return;
   }
   const best = Math.max(...players.map((p) => p.score));
@@ -213,7 +197,7 @@ export function renderRound(room, g, send, escape) {
       .join("") +
     "</div>";
   let content = "";
-  if (g.done) content = roster(players, g.done, escape, mode === "pinpoint" ? g.guide : undefined);
+  if (g.done) content = roster(players, g.done, escape);
   else if (g.choices) {
     const canVote = !host && !locked;
     content =
@@ -252,11 +236,7 @@ export function renderRound(room, g, send, escape) {
   }
   if (mode === "agent" && phase === "write")
     content = renderBrief(g, escape);
-  if (reveal) content = pinReveal(g, escape);
-  else {
-    if (mode === "pinpoint") content = pinScale(g, escape) + content;
-    if (g.rows) content += rows(g.rows, g.highlight);
-  }
+  if (g.rows) content += rows(g.rows, g.highlight);
   if (mode === "likely") content = enhanceLikely(g, content, escape);
   if (mode === "punch") content = enhancePunch(g, content, escape);
   if (mode === "meld") content = enhanceMeld(g, content, escape);
@@ -268,52 +248,37 @@ export function renderRound(room, g, send, escape) {
       : "Tie for first!";
   const outcome = g.outcome ? likelyAward(g, escape) : "";
   const lastRound = mode !== "punch";
-  const pin = mode === "pinpoint";
-  const title = end ? heading : pin && g.guess != null ? "You’re locked in" : escape(g.prompt);
-  const pinNote = !pin || phase !== "vote" ? "" : g.host
-    ? "Lock in a guess on your phone."
-    : g.guess != null ? "Waiting for the other guesses…" : "";
-  const nextGuide = g.autoNext ? players[round % players.length] : null;
+  const title = end ? heading : escape(g.prompt);
   const matchup = mode === "punch" && g.matchup
     ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
     : "";
-  const result = `${outcome}<p class="note">${matchup}${escape(g.note || pinNote)}</p>${content}`;
+  const result = `${outcome}<p class="note">${matchup}${escape(g.note || "")}</p>${content}`;
   const table = scores
-    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "pinpoint" ? g.points : mode === "likely" ? [] : undefined)}</div>`
+    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "likely" ? [] : undefined)}</div>`
     : "";
   const button = !managesRoom || !report
     ? ""
     : end
       ? '<button id="again">Play again</button>'
       : '<button id="next">Next round</button>';
-  const resultControl = g.autoNext
-    ? `<span class="pin-next">${nextGuide === players[g.me] ? "You give the next clue" : "Up next · " + escape(nextGuide.name)} <span id="clock" role="timer"></span></span>`
-    : button;
-  const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
- <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
- <h2 class="${end ? "winner" : ""}">${end && pin ? `<i class="pin-target" style="${winners.length === 1 ? seat(players.indexOf(winners[0])) : ""}" aria-hidden="true"></i>` : ""}${title}</h2>
- ${reveal && !host ? pinYou(g) : ""}
+ <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : '<span id="clock"></span>'}</div>
+ <h2 class="${end ? "winner" : ""}">${title}</h2>
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome || g.answer) ? "split" : ""}">
-  ${end && !reveal ? table : ""}
+  ${end ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
-  ${end && !reveal ? "" : table}
-  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true">Who’s closest?</div>' : ""}
+  ${end ? "" : table}
  </div>
- ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Waiting for the others…</p>" : ""}
+ ${mode !== "agent" && !host && locked && phase === "write" ? "<p>Answer saved. Waiting for the others…</p>" : ""}
  <p class="progress">${progress}</p>
- ${!managesRoom && report && !g.autoNext ? "<p>Waiting for the host…</p>" : ""}
+ ${!managesRoom && report ? "<p>Waiting for the host…</p>" : ""}
  ${managesRoom && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
-  if (reveal) playReveal(room, g);
   if (mode === "agent") playAgent(room, g);
   if (mode === "meld") playMeld(room, g);
   for (const b of room.querySelectorAll("button[data-reply]"))
     b.onclick = () => send({ type: "submit", value: b.dataset.reply });
-  const readyButton = room.querySelector("#clueReady");
-  if (readyButton) readyButton.onclick = () => send({ type: "submit", value: "ready" });
-  if (room.querySelector("#dial")) bindGuess(room, send);
   const form = room.querySelector("form");
   if (form && mode === "punch") {
     const inputs = [...form.querySelectorAll("input")];
