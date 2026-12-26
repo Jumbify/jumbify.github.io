@@ -77,6 +77,7 @@ const assert = require("node:assert/strict");
       phones.push(p);
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     const lost = phones[0];
     await lost.waitForSelector(".round input");
     await lost.evaluate(() => {

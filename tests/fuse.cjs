@@ -41,6 +41,7 @@ const assert = require("node:assert/strict");
       if (i === 1) assert(await tv.isDisabled("#start"));
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await tv.waitForSelector(".sf-active");
     const holder = Number((await tv.innerText(".sf-active span")).at(-1));
     const p = phones[holder];
@@ -88,6 +89,7 @@ const assert = require("node:assert/strict");
       phones[phones.indexOf(q)] = replacement;
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await tv.waitForSelector(".sf-active");
     for (const q of phones) {
       await q.close();

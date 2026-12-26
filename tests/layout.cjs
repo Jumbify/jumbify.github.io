@@ -61,6 +61,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     let [tv, phones] = await room("short-fuse", 12);
     await fits(tv, phones, "Short Fuse lobby");
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await tv.waitForSelector(".sf-active");
     await fits(tv, phones, "Short Fuse match");
     await Promise.all([tv, ...phones].map(p => p.close()));
@@ -68,6 +69,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     [tv, phones] = await room("pinpoint", 12);
     await fits(tv, phones, "Pinpoint lobby");
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await phones[0].waitForSelector("#clueReady");
     await fits(tv, phones, "Pinpoint clue");
     await phones[0].click("#clueReady");
@@ -91,6 +93,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
 
     [tv, phones] = await room("bluff", 12);
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await Promise.all(phones.map((p) => p.waitForSelector(".round input")));
     await fits(tv, phones, "Bluff Bowl writing");
     assert.equal(await tv.locator(".roster span").count(), 12);
@@ -110,6 +113,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
 
     [tv, phones] = await room("likely", 16);
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await phones[0].waitForSelector(".picks button");
     await fits(tv, phones, "Most Likely voting");
     await Promise.all([tv, ...phones].map((p) => p.close()));
@@ -131,6 +135,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     const rival = await join(tv.url(), "Christopher W1");
     await rival.waitForSelector("text=Choose another name");
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     await phones[2].waitForSelector(".round input");
     await phones[2].close();
     await tv.waitForTimeout(500);

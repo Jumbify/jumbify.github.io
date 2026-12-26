@@ -131,6 +131,7 @@ const { chromium } = require("playwright"),
       });
     }
     await tv.click("#start");
+    await tv.click("#skipTutorial");
     for (const page of pages) {
       await page.waitForSelector("#dd-count");
       assert.match(await page.innerText("#room"), /draws first/);

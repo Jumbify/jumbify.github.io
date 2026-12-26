@@ -1,0 +1,108 @@
+body[data-phase="tutorial"] {
+  background: radial-gradient(ellipse at 50% 40%, #292357, #100e27 80%);
+  color: #fff;
+}
+body[data-phase="tutorial"] header {
+  margin-block: 1.5vh;
+}
+#room #lesson {
+  width: min(94vw, 100vh);
+  margin: auto;
+  text-align: center;
+  color: #fff;
+  font:
+    700 clamp(16px, 2.6vh, 36px)/1.3 ui-rounded,
+    system-ui,
+    sans-serif;
+}
+.lesson-name {
+  color: #8fffe0;
+  letter-spacing: 0.08em;
+  font-size: 0.85em;
+  text-transform: uppercase;
+}
+.lesson-progress {
+  display: flex;
+  gap: 0.45em;
+  margin: 1.5vh auto;
+}
+.lesson-progress i {
+  flex: 1;
+  height: 0.32em;
+  border-radius: 1em;
+  background: linear-gradient(#ffdb61 0 0) left / 0% 100% no-repeat #484269;
+}
+.lesson-progress .done {
+  background-size: 100% 100%;
+}
+.lesson-progress .current {
+  animation: lesson-fill 6s linear forwards;
+}
+@keyframes lesson-fill {
+  to {
+    background-size: 100% 100%;
+  }
+}
+.lesson-frame svg {
+  display: block;
+  width: min(100%, 86vh);
+  height: auto;
+  margin: auto;
+  background: #151431;
+  border-radius: 1em;
+}
+#lesson .lesson-frame h2 {
+  color: #ffda54;
+  font:
+    950 clamp(23px, min(6vw, 5vh), 80px)/1.08 system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 1.8vh 0 1vh;
+  text-wrap: balance;
+}
+#lesson .lesson-frame p {
+  font: inherit;
+  max-width: 42ch;
+  margin: auto;
+  text-wrap: balance;
+}
+#room #lesson #skipTutorial {
+  margin: 2vh auto;
+  background: #fff;
+  color: #211a42;
+  font:
+    800 max(16px, 0.9em)/1.2 system-ui,
+    sans-serif;
+  border: none;
+  box-shadow: 0 4px #998ce4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-frame {
+    animation: lesson-pop 0.42s cubic-bezier(0.2, 0.85, 0.32, 1.24);
+  }
+  @keyframes lesson-pop {
+    from {
+      opacity: 0;
+      transform: translateY(1em) scale(0.94) rotate(-2deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-progress .current {
+    animation: none;
+    background: white;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #room #lesson {
+    width: 92vw;
+  }
+  .lesson-frame svg {
+    float: left;
+    width: 49%;
+    margin-right: 2%;
+  }
+  #lesson .lesson-frame p {
+    max-width: none;
+  }
+}

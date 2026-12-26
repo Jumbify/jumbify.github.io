@@ -56,6 +56,14 @@ Phones retry dropped connections with their original seat token. After
 A player who closed their tab reclaims the seat, even mid-game, by joining
 with the same nickname. Seats that are still connected can't be taken.
 
+When any connected player is new to a game, Start plays a shared 18-second
+example round. The host or any player can skip it for everyone. Each phone
+remembers the games it has seen (including skipped demos) in local storage.
+A returning group goes straight into play. The room alarm controls playback
+and the first turn keeps its full time. Reduced motion shows still scenes.
+Run `node tests/tutorial.cjs http://localhost:8787` with Playwright against
+the local Worker to check all ten games, reconnects and repeat play.
+
 Each host lobby starts a 64-bar instrumental loop with a contrasting second
 section. The full track runs for 2:00 to 2:22 before repeating. Music continues
 across rounds, pauses in hidden tabs and resumes on return. If the browser

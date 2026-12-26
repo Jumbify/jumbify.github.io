@@ -1,3 +1,4 @@
+import { gameId, tutorialMs } from "./assets/party/tutorial.js";
 import { duration, setPace, hurry, syncWait, paceView } from "./pace.mjs";
 import { recordTurn, addCheer } from "./assets/party/doodle.js";
 import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
@@ -113,6 +114,15 @@ export class Room extends DurableObject {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
       const me = s.players.findIndex((p) => p.token === token);
+      if (s.tutorial) {
+        if (me !== -1 || token === s.host)
+          w.send(JSON.stringify({
+            phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
+            arcade: s.arcade, signal: s.signal, fuse: s.fuse, mode: s.mode,
+            players, me, host: token === s.host, turn: s.turn,
+          }));
+        continue;
+      }
       if (s.arcade) {
         if (me !== -1 || token === s.host)
           w.send(
@@ -256,6 +266,13 @@ export class Room extends DurableObject {
       until: Date.now() + 6000,
     });
   }
+  finishTutorial() {
+    const s = this.s;
+    const { phase, left } = s.tutorial;
+    s.phase = phase;
+    s.until = left == null ? null : Date.now() + left;
+    delete s.tutorial;
+  }
   async alarm() {
     const s = this.s;
     if (!s) return;
@@ -273,7 +290,8 @@ export class Room extends DurableObject {
     }
     if (s.hintAt && Date.now() >= s.hintAt) s.hintAt = null;
     if (s.until && Date.now() >= s.until) {
-      if (s.fuse) fuseTimeout(s, (p) => this.connected(p.token));
+      if (s.tutorial) this.finishTutorial();
+      else if (s.fuse) fuseTimeout(s, (p) => this.connected(p.token));
       else if (s.arcade) {
         s.phase = "playing";
         s.round++;
@@ -363,9 +381,15 @@ export class Room extends DurableObject {
       w.serializeAttachment(m.token);
       const returning = s.players.find((p) => p.token === m.token);
       if (returning) {
+        if (s.phase === "lobby")
+          returning.needsTutorial = !Array.isArray(m.seen) || !m.seen.includes(gameId(s));
         delete returning.checkAt;
         delete returning.away;
       }
+    } else if (s.tutorial) {
+      if (m.type !== "skipTutorial" || m.turn !== s.turn ||
+          (token !== s.host && !s.players.some(p => p.token === token))) return;
+      this.finishTutorial();
     } else if (m.type === "pace") {
       if (token !== s.host || !setPace(s, m.pace)) return;
     } else if (m.type === "hurry") {
@@ -550,6 +574,15 @@ export class Room extends DurableObject {
           delta = { guesses: s.guesses };
         }
       } else return;
+    }
+    // Only pause a validated start. Keep the dealt hands private and give
+    // the first turn its full clock after a skip or the presentation alarm.
+    if (m.type === "start" && token === s.host && s.players.some(p => p.needsTutorial)) {
+      const now = Date.now();
+      s.tutorial = { phase: s.phase, left: s.until == null ? null : s.until - now };
+      s.phase = "tutorial";
+      s.until = now + tutorialMs;
+      for (const p of s.players) delete p.needsTutorial;
     }
     await this.save();
     this.broadcast(delta);
