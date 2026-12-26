@@ -47,7 +47,8 @@ function results(g, escape) {
     if (!resultData)
       return tile(truth ? "winning bb-truth" : "", truth ? truthAt : turn, `${answer}<span>${escape(detail)}</span>`);
     const { authors, count: n, picked } = resultData;
-    const fooled = resultData.fooled.join(", ");
+    // A long list of names would push a full room off the TV.
+    const fooled = n > 5 ? "" : resultData.fooled.join(", ");
     if (truth && picked)
       you += '<p class="bb-you">You found the truth! <b>+2</b></p>';
     if (truth)

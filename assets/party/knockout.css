@@ -322,6 +322,17 @@ body.arcade[data-phase] #room .lobby .panel:first-child h2 {
   transform: rotate(-9deg);
   filter: drop-shadow(0.5em 0.7em 0 #12123166);
 }
+/* A crowded tie stands in rows. */
+.ko-spot > div:has(.ko-bot:nth-child(3)) {
+  flex-wrap: wrap;
+  width: min(60vw, 26vh);
+}
+.ko-spot > div:has(.ko-bot:nth-child(3)) .ko-bot {
+  flex: 0 0 50%;
+}
+.ko-spot > div:has(.ko-bot:nth-child(5)) .ko-bot {
+  flex-basis: 36%;
+}
 .ko-lamps,
 .ko-beam {
   position: absolute;
@@ -619,6 +630,9 @@ body.arcade[data-phase] #room .ko-phone[data-cue="go"] .ko-pad #dash.charging {
     width: calc(24vw * (0.45 + var(--bots) * 0.55));
     max-width: 30vw;
   }
+  body:not(.shared) .ko-spot > div:has(.ko-bot:nth-child(3)) {
+    width: min(28vw, 60vh);
+  }
   body:not(.shared) .ko-beam {
     bottom: 0;
   }
@@ -704,6 +718,9 @@ body.arcade[data-phase] #room .ko-phone[data-cue="go"] .ko-pad #dash.charging {
     width: 96vh;
     justify-self: end;
     margin: 7vh 1.5vw 0 0;
+  }
+  .shared .ko-spot > div:has(.ko-bot:nth-child(3)) {
+    width: min(36vw, 66vh);
   }
   .shared .ko-spot :is(.ko-lamps, .ko-beam) {
     font-size: 1.35em;

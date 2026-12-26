@@ -91,6 +91,36 @@ const assert = require("node:assert/strict");
         assert.equal(await tv.evaluate(() => document.getAnimations()
           .filter((a) => a.effect.target.closest("#room") && a.playState === "running").length), 0);
         assert(await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+        // However many tie, every bot stays whole and clear of the scoreboard.
+        for (const page of [tv, a]) {
+          const cut = await page.evaluate(() => {
+            const results = document.querySelector(".ko-results");
+            const spot = results.querySelector(".ko-spot");
+            const was = [results.className, spot.outerHTML];
+            const bot = spot.querySelector(".ko-bot");
+            const row = bot.parentNode;
+            results.classList.add("ko-final");
+            const bad = [];
+            for (let n = 2; n <= 8; n++) {
+              row.replaceChildren(...Array.from({ length: n }, () => bot.cloneNode(true)));
+              spot.style.setProperty("--bots", n);
+              const text = results.querySelector(".ko-verdict").getBoundingClientRect();
+              for (const b of spot.querySelectorAll(".ko-bot")) {
+                const r = b.getBoundingClientRect();
+                const clear = r.right <= text.left + 1 || r.bottom <= text.top + 1;
+                const same = Math.abs(r.width - row.firstChild.getBoundingClientRect().width) < 1;
+                if (!same || r.left < 0 || r.right > innerWidth || r.top < 0 || !clear) {
+                  bad.push(n);
+                  break;
+                }
+              }
+            }
+            results.className = was[0];
+            spot.outerHTML = was[1];
+            return bad;
+          });
+          assert.deepEqual(cut, [], "tied bots are cut off");
+        }
       }
     }
     await tv.waitForSelector(".ko-stage");

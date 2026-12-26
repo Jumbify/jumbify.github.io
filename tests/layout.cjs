@@ -107,6 +107,24 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await fits(tv, phones, "Bluff Bowl voting");
     await Promise.all(phones.map((p) => p.locator(".picks button:enabled").first().click()));
     await tv.waitForSelector('[data-phase="report"]');
+    await tv.setViewportSize({ width: 1280, height: 720 });
+    const type = await tv.evaluate(() => {
+      // Questions are drawn at random, so stand in one that takes two lines.
+      document.querySelector(".round h2").textContent =
+        "Some of an inventor’s ashes were buried in what food container that they designed, sold and loved?";
+      const size = () => {
+        dispatchEvent(new Event("resize"));
+        return document.querySelector("#room .panel").style.fontSize;
+      };
+      // Hold a row below the screen, as when the last place takes the lead.
+      const row = document.querySelector(".standings > :last-child");
+      const move = row.animate([{ transform: "translateY(400%)" }, {}], { duration: 1e6 });
+      const moving = size();
+      move.cancel();
+      for (const a of document.getAnimations()) if (a.id === "rerank") a.finish();
+      return [moving, size()];
+    });
+    assert.equal(type[0], type[1], "moving rows change the type size");
     await fits(tv, phones, "Bluff Bowl results");
     await tv.waitForSelector(".bb-truth .bb-face", { state: "visible" });
     assert.match(await tv.locator(".answers > div").last().innerText(), /The truth/);
