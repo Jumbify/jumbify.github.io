@@ -10,41 +10,82 @@ export const agentGame = {
   ],
 };
 
-export function renderBrief(g, escape, open) {
-  const handler = g.role === "Handler";
+// The word's strip is always the full width of the page, so it never hints at
+// the word's length. Nothing under it is sent before it is due.
+function strip(text, under = "", state = "") {
+  return `<div class="strip ${state}"><b class="under">${under}</b><i class="cover-up"><span>${text}</span></i></div>`;
+}
+
+function wire(g, escape) {
   const asked = g.answers.length;
   const last = g.answers.at(-1);
+  const left = 6 - asked;
+  const word = g.hint
+    ? strip(`Starts with ${escape(g.hint)}`, escape(g.hint), asked === 6 ? "peeled fresh" : "peeled")
+    : strip(`First letter in ${left} ${left === 1 ? "answer" : "answers"}`);
+  // Unused slots are <i>, so only real answers are spans.
+  const slots = '<i aria-hidden="true"></i>'.repeat(12 - asked);
+  return `<div class="wire" style="${since()}">
+    <small class="strip-name">Secret word</small>
+    ${word}
+    <div class="page">
+      <div class="latest" aria-live="polite">${last
+        ? `<strong class="ink" data-reply="${last}" style="--tilt:${[-7, 5, -4, 7, -6][asked % 5]}deg">${last}</strong><small>Answer ${asked} of 12</small>`
+        : "<strong>Ask the first question</strong>"}</div>
+      <div class="tape">${g.answers.map((v, i) => `<span><b class="ink" data-reply="${v}" style="--tilt:${[-4, 3, -2, 5, -5, 2, 4][i % 7]}deg">${v}</b></span>`).join("")}${slots}</div>
+    </div>
+  </div>`;
+}
+
+// Time is a black bar crossing out the rule under the clock. More bars close
+// in behind the page near the end. Both pick up at the time already gone.
+function closeIn(room, g) {
+  if (g.remaining == null) return;
+  document.body.style.setProperty("--left", Math.round(g.remaining) + "ms");
+  room.querySelector(".time")?.remove();
+  room.querySelector(".round > .row").insertAdjacentHTML("beforeend",
+    `<i class="time" style="--left:${Math.round(g.remaining)}ms;--allowed:${g.allowed}ms" aria-hidden="true"></i>`);
+}
+
+let filed;
+const fileId = (g) => JSON.stringify([g.round, g.me, g.role, g.secret, g.handler]);
+
+export function renderBrief(g, escape) {
+  filed = fileId(g);
+  const handler = g.role === "Handler";
   const mission =
     g.role === "Agent"
       ? "Steer the questions away from the word. Stay undercover."
       : "Work out the word and watch for misleading questions.";
-  // A redraw keeps the card open, so its bar must not slide off again.
   // Agent and Analyst cards share one look, so a glance never gives a role away.
+  const secret = [handler ? "" : g.role, g.secret].filter(Boolean).join(" · ");
   const card = g.host
     ? ""
-    : handler
-      ? `<div class="dossier known">Handler · <b>${escape(g.secret)}</b></div>`
-      : `<details class="dossier" ${open ? "open data-kept" : ""}><summary>Private role · tap to peek</summary>
-      <strong>${g.role}${g.secret ? " · " + escape(g.secret) : ""}</strong><p>${mission}</p></details>`;
+    : `<details class="dossier"><summary><span>${handler ? "Secret word" : "Private role"} · tap to peek</span><span>Tap to hide</span></summary>
+      <div><strong style="--letters:${secret.length}">${escape(secret)}</strong>${handler ? "" : `<p>${mission}</p>`}</div></details>`;
   const controls = handler
     ? `<div class="replies" role="group" aria-label="Your answer">
-    ${asked === 12 ? "" : ["Yes", "No", "Maybe"].map((v) => `<button data-reply="${v}">${v}</button>`).join("")}
+    ${["Yes", "No", "Maybe"].map((v) => `<button data-reply="${v}" ${g.answers.length === 12 ? "disabled" : ""}>${v}</button>`).join("")}
     <button data-reply="solved">Solved!</button></div>`
     : "";
-  const left = 6 - asked;
-  const clue = g.hint
-    ? `<div class="clue found${asked === 6 ? " fresh" : ""}">Starts with <b>${escape(g.hint)}</b><i class="bar" aria-hidden="true"></i></div>`
-    : `<div class="clue"><i class="bar" aria-hidden="true"></i> First letter in ${left} ${left === 1 ? "answer" : "answers"}</div>`;
-  // Unused slots are <i>, so only real answers are spans.
-  const slots = '<i aria-hidden="true"></i>'.repeat(12 - asked);
-  return `${card}${controls}<div class="wire">
-    <div class="signal-line">
-      <strong ${last ? `data-last="${last}"` : ""} aria-live="polite">${last ? "Latest · " + last : "Ask the first question"}</strong>
-      ${clue}
-    </div>
-    <div class="tape">${g.answers.map((v) => `<span data-reply="${v}">${v}</span>`).join("")}${slots}</div>
-    <div class="count">${asked} / 12 answers</div>
-  </div>`;
+  return `${card}${controls}${wire(g, escape)}`;
+}
+
+// An answer changes the transcript and nothing else. The Handler's buttons and
+// an open role stay the same elements, so a tap is never lost to a redraw.
+export function updateBrief(room, g, escape) {
+  const panel = room.querySelector(".round");
+  if (g.phase !== "write" || !panel?.querySelector(".wire") || filed !== fileId(g)) return false;
+  if (panel.dataset.turn === String(g.turn)) return true;
+  panel.dataset.turn = g.turn;
+  panel.querySelector("h2").textContent = g.prompt;
+  panel.querySelector(".note").textContent = g.note;
+  panel.querySelector(".wire").outerHTML = wire(g, escape);
+  // Spent buttons stay put, or Solved would slide under the Handler's thumb.
+  if (g.answers.length === 12)
+    for (const b of panel.querySelectorAll('.replies button:not([data-reply="solved"])')) b.disabled = true;
+  closeIn(room, g);
+  return true;
 }
 
 const photo = '<i class="photo" aria-hidden="true"></i>';
@@ -64,37 +105,43 @@ function suspects(g, escape) {
 }
 
 function report(g, escape) {
-  const [, verdict, word, solved] = g.note.match(/^(\w+) · (.*) (solved|unsolved)$/);
   const end = g.round === g.rounds;
   const spy = g.highlight[0];
   const tag = end ? "h3" : "h2";
+  const verdict = g.caught ? "Caught" : "Escaped";
   // One size for the whole room, so the bar says nothing about the name.
   const longest = Math.max(...g.players.map((p) => p.name.length));
-  return `<div class="case${end ? " closed" : ""}" style="--longest:${longest}">
+  return `<div class="case ${verdict.toLowerCase()}${end ? " closed" : ""}" style="--longest:${longest}">
     <${tag} class="agent-name"><small>The Agent was</small> <span><b>${escape(g.players[spy].name)}</b></span></${tag}>
-    <div class="finding"><p>The word was <b>${escape(word)}</b>. ${solved === "solved" ? "Solved in time." : "Never solved."}</p>
-      <strong class="stamp ${verdict.toLowerCase()}">${verdict}</strong></div>
-    <ul class="roles" role="list">${g.rows
-      .map(([name, role], i) => `<li class="${i === spy ? "spy" : ""}" style="--row:${i}"><b>${escape(name)}</b><span>${escape(role.split(" · ")[0])}</span></li>`)
-      .join("")}</ul>
+    <div class="culprit" style="${seat(spy)}"><i class="photo" aria-hidden="true">${g.caught ? '<i class="cell"></i>' : ""}</i></div>
+    <strong class="stamp">${verdict}</strong>
+    <p class="finding">The word was <b>${escape(g.answer)}</b>. ${g.solved ? "Solved in time." : "Never solved."}<br>${escape(g.players[g.handler].name)} was the Handler.</p>
     ${end ? '<div class="flap"><small>Case closed</small></div>' : ""}
   </div>`;
 }
 
-const reported = (g) => g.phase === "report" && g.rows;
+const reported = (g) => g.phase === "report" && g.answer;
 
 // Returns the HTML to show in place of the standard round content.
 export function enhanceAgent(g, content, escape) {
   if (reported(g)) return report(g, escape);
   if (g.phase !== "vote") return content;
-  return g.locked && !g.host
+  const word = `<div class="word-was" style="--letters:${g.answer.length}">
+    <small class="strip-name">${g.solved ? "Solved! The word was" : "Time’s up. The word was"}</small>
+    ${strip("", escape(g.answer), "off")}</div>`;
+  return word + (g.locked && !g.host
     ? `<div class="envelope" style="${since("sealed")}"><p>Vote sealed.</p><p>Waiting for the remaining votes…</p></div>`
-    : suspects(g, escape);
+    : suspects(g, escape));
 }
 
 // The standings keep their old scores until the last bar is off.
 const scores = 2500;
 export function playAgent(room, g) {
+  if (g.phase !== "report") closeIn(room, g);
+  if (g.phase === "vote") {
+    room.querySelector(".note").remove();
+    room.querySelector(".word-was").prepend(room.querySelector("h2"));
+  }
   if (!reported(g)) return;
   const file = room.querySelector(".case");
   const heading = room.querySelector(".round > h2");
