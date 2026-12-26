@@ -1,3 +1,4 @@
+import { paceView } from "./pace.mjs";
 import * as agent from "./agent.mjs";
 import * as pinpoint from "./pinpoint.mjs";
 import { advance as advanceSignal } from "./signal.mjs";
@@ -53,7 +54,7 @@ export function roundView(s, players, me) {
     min: modes[mode].min ?? 3,
     max: modes[mode].max,
     host: me === -1,
-    remaining: s.until - Date.now(),
+    ...paceView(s, me),
   };
 }
 export function timeout(s) {
@@ -114,12 +115,13 @@ export function act(s, me, m, connected) {
     s.turn++;
     return true;
   }
-  if (m.type === "draft" && s.mode === "punch" && Date.now() < s.until)
+  const open = s.until == null ? !!s.wait : Date.now() < s.until;
+  if (m.type === "draft" && s.mode === "punch" && open)
     return punch.draft(s, me, m.value);
   if (
     m.type !== "submit" ||
     !["write", "vote"].includes(s.phase) ||
-    Date.now() >= s.until
+    !open
   )
     return false;
   const before = s.phase;

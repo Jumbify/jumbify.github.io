@@ -1,3 +1,4 @@
+import { duration } from "./pace.mjs";
 import { pool, packs, difficulty } from "./packs.mjs";
 
 const words = pool(Object.keys(packs), []).filter(
@@ -18,7 +19,7 @@ export function start(s, connected) {
   s.used.push(word);
   s.agent = { handler, spy, word, answers: [], votes: {}, solved: false };
   s.phase = "write";
-  s.until = Date.now() + 90000;
+  s.until = Date.now() + duration(s, 90000);
 }
 
 export function advance(s) {
@@ -26,7 +27,7 @@ export function advance(s) {
   const skipped = s.phase === "write" && s.players[a.handler].away;
   if (s.phase === "write" && !skipped) {
     s.phase = "vote";
-    s.until = Date.now() + 30000;
+    s.until = Date.now() + duration(s, 30000);
     return;
   }
   s.phase = "report";
@@ -59,7 +60,7 @@ export function submit(s, me, value) {
         return false;
       a.answers.push(value);
       if (a.answers.length === 12)
-        s.until = Math.min(s.until, Date.now() + 15000);
+        s.until = Math.min(s.until, Date.now() + duration(s, 15000));
       // Each response replaces the controls and invalidates stale taps.
       s.turn++;
     }

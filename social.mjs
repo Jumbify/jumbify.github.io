@@ -1,3 +1,4 @@
+import { duration } from "./pace.mjs";
 import { wordKey as normalize } from "./assets/party/words.js";
 import { packs } from "./awards.mjs";
 export { packs };
@@ -98,7 +99,7 @@ export function start(s) {
     : topic;
   s.entries = {};
   s.phase = vote ? "vote" : "write";
-  s.until = Date.now() + 30000;
+  s.until = Date.now() + duration(s, 30000);
 }
 export function submit(s, me, value) {
   if (me in s.entries) return false;

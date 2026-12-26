@@ -357,8 +357,11 @@ const { chromium } = require("playwright"),
     ]);
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");
+    await tv.click('#pace button:text("Fast")');
+    await tv.waitForSelector('#pace button[aria-pressed=true]:text("Fast")');
     await tv.click("#start");
     await a.waitForSelector("#options button");
+    assert.equal(await b.locator("#hurry").count(), 0);
     const first = await a.locator("#options button b").first().innerText();
     await a.waitForSelector("#tools", { timeout: 20000 });
     assert((await a.innerText("#room h2")).includes(first));

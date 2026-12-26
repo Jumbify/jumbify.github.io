@@ -10,8 +10,8 @@ export const games = {
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 120 seconds or the round is skipped.",
-      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 45 seconds to slide and lock in a guess.",
+      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given before the countdown ends or the round is skipped.",
+      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else slides and locks in a guess.",
       "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. The next round starts automatically. Highest total wins.",
     ],
   },
@@ -25,14 +25,14 @@ export const games = {
   punch: {
     name: "Punchline",
     rules: [
-      "Write two funny answers on your phone. One other player has each of your prompts. You get 90 seconds. Saved drafts count at the buzzer. With four or more players, each matchup has at least two voters.",
+      "Write two funny answers on your phone. One other player has each of your prompts. Saved drafts count at the buzzer. With four or more players, each matchup has at least two voters.",
       "Answers go head to head anonymously. Everyone except the two writers votes for the funniest. Earn one point per vote or half the available votes rounded up if your opponent misses the deadline. Highest score after two rounds wins.",
     ],
   },
   meld: {
     name: "Mind Meld",
     rules: [
-      "Everyone answers the same prompt in 30 seconds. Anything typed counts at the buzzer. Try to write exactly what your friends will write.",
+      "Everyone answers the same prompt. Anything typed counts at the buzzer. Try to write exactly what your friends will write.",
       "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. We ignore case, accents, spaces, articles and punctuation, and match common plurals. Highest score after six rounds wins.",
     ],
   },

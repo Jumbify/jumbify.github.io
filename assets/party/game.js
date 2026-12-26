@@ -147,8 +147,9 @@ function enter(id, token, name) {
       home.hidden = true;
       room.hidden = false;
       game = data;
-      deadline = Date.now() + game.remaining;
+      deadline = game.remaining == null ? Infinity : Date.now() + game.remaining;
       render();
+      renderWait();
       music(game);
       fit();
       stayAwake();
@@ -254,7 +255,57 @@ function buzzer() {
   buzzed = game.turn;
   if (form.querySelector("input").value.trim()) form.requestSubmit();
 }
+function paceSettings() {
+  const group = document.createElement("div");
+  group.id = "pace";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Game pace");
+  group.innerHTML = "<b>Game pace</b>";
+  for (const pace of ["slow", "medium", "fast"]) {
+    const button = document.createElement("button");
+    button.textContent = pace[0].toUpperCase() + pace.slice(1);
+    button.setAttribute("aria-pressed", game.pace === pace);
+    button.onclick = () => send({ type: "pace", pace });
+    group.append(button);
+  }
+  $("qr").parentElement.append(group);
+}
+
+let voteAt;
+function renderWait() {
+  $("hurry")?.remove();
+  const w = game.wait;
+  if (!w) return;
+  const panel = document.createElement("div");
+  panel.id = "hurry";
+  panel.setAttribute("role", "status");
+  if (game.remaining != null) {
+    panel.textContent = "Hurry Up! Countdown started.";
+  } else if (w.canVote) {
+    voteAt = Date.now() + w.delay;
+    const button = document.createElement("button");
+    button.setAttribute("aria-pressed", w.voted);
+    button.onclick = () => send({ type: "hurry", opens: w.opens, vote: !w.voted });
+    panel.append(button);
+  } else {
+    panel.textContent = game.host
+      ? "Hurry Up · " + w.votes + " of " + w.needed + " votes"
+      : "Take your time. A majority vote starts the clock.";
+  }
+  $("clock").closest(".panel").querySelector("h2").after(panel);
+  tick();
+}
+
 function tick() {
+  const hurry = $("hurry")?.querySelector("button");
+  if (hurry && game?.wait) {
+    const left = Math.ceil((voteAt - Date.now()) / 1000);
+    const w = game.wait;
+    hurry.disabled = left > 0;
+    const label = left > 0 ? "Hurry Up in " + left + "s"
+      : (w.voted ? "Undo vote" : "Hurry Up!") + " · " + w.votes + " of " + w.needed + " votes";
+    if (hurry.textContent !== label) hurry.textContent = label;
+  }
   buzzer();
   const count = $("dd-count");
   if (count) {
@@ -270,7 +321,7 @@ function tick() {
   }
   if ($("clock"))
     $("clock").textContent =
-      Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
+      deadline === Infinity ? "Untimed" : Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
   if ($("clock"))
     $("clock").classList.toggle("urgent", deadline - Date.now() <= 10000);
 }
@@ -540,9 +591,7 @@ function settings(active) {
   if (active >= 2)
     $("start").nextElementSibling.textContent =
       active * game.rounds +
-      " turns · up to " +
-      Math.ceil((active * game.rounds * 78 + 11 + (game.rounds - 1) * 7) / 60) +
-      " min";
+      " turns · " + game.drawDuration / 1000 + " seconds to draw";
   if (count < required) {
     $("start").disabled = true;
     $("start").nextElementSibling.textContent =
@@ -674,6 +723,7 @@ function render() {
       else if (game.mode === "pinpoint") pinSettings(game, send);
       else if (!game.fuse && !game.arcade && !game.signal && !game.mode)
         settings(active);
+      if (game.pace) paceSettings();
       QrCreator.render(
         {
           text: location.href,
@@ -698,7 +748,7 @@ function render() {
         phase === "intro"
           ? `<small>Doodle Dash · How to play</small>
         <h2>${escape(players[0].name)} draws first!</h2>
-        <p>You have 60 seconds to draw your word.</p>
+        <p>You have ${game.drawDuration / 1000} seconds to draw your word.</p>
         <p>Type your guess or call it out. The first correct guess earns 100–300 points. The artist gets 75% of that.</p>`
           : "<small>Game over</small><h2>Final scores in…</h2>"
       }
@@ -882,8 +932,9 @@ function render() {
     ctx.clearRect(0, 0, 800, 600);
     lines.forEach((l) => paint(l));
     if (drawing && !$("clock").classList.contains("dd-timer")) {
+      $("clock").style.setProperty("--duration", game.drawDuration + "ms");
       $("clock").classList.add("dd-timer");
-      $("clock").style.setProperty("--elapsed", game.remaining - 60000 + "ms");
+      $("clock").style.setProperty("--elapsed", game.remaining - game.drawDuration + "ms");
     }
     room.classList.toggle("dd-solved", !!winner);
     if (!drawing) renderCheers();
