@@ -372,24 +372,68 @@ function renderCheers(incoming) {
   });
 }
 
+function sweepPanel() {
+  if (reducedMotion.matches) return;
+  const sweep = document.createElement("div");
+  sweep.className = "dd-sweep";
+  sweep.setAttribute("aria-hidden", "true");
+  room.append(sweep);
+  const animation = sweep.animate(
+    [
+      { transform: "translateX(-115%) skewX(-16deg)" },
+      { transform: "translateX(115%) skewX(-16deg)" },
+    ],
+    { duration: 380, easing: "ease-in-out" },
+  );
+  animation.onfinish = () => sweep.remove();
+}
+
 function animateReveal(players) {
   if (reducedMotion.matches) return;
-  // Match the stable scoreboard order before and after this turn, including ties.
+  // Keep the original seat order for ties, just like scores().
   const before = (p) => p.score - (p.stats?.gain || 0);
   const previous = [...players].sort((a, b) => before(b) - before(a));
   const ranked = [...players].sort((a, b) => b.score - a.score);
   const rows = [...$("scores").children];
   const offsets = rows.map((row) => row.offsetTop);
+  const start = performance.now();
   rows.forEach((row, i) => {
-    const shift = offsets[previous.indexOf(ranked[i])] - offsets[i];
-    if (shift)
+    const player = ranked[i];
+    const { gain, move } = player.stats || {};
+    const shift = offsets[previous.indexOf(player)] - offsets[i];
+    if (shift) {
       row.animate(
         [
-          { transform: `translateY(${shift}px)`, opacity: 0.55 },
-          { transform: "none", opacity: 1 },
+          { transform: `translateY(${shift}px)` },
+          { transform: "translateY(0)" },
         ],
-        { duration: 520, easing: "ease-in-out" },
+        {
+          id: "dd-rerank",
+          delay: 600,
+          duration: 440,
+          fill: "backwards",
+          easing: "cubic-bezier(.25,.85,.35,1.12)",
+        },
       );
+    }
+    if (!gain && !move) return;
+    const total = row.querySelector("b");
+    // Reserve the final width so the name doesn't rewrap as digits appear.
+    total.style.minWidth = total.textContent.length + "ch";
+    const place = row.querySelector("i");
+    const finalRank = place.textContent;
+    if (move) place.textContent = player.stats.before;
+    row.classList.add("dd-tally");
+    function tally(now) {
+      if (!row.isConnected) return;
+      const elapsed = reducedMotion.matches ? 1000 : now - start;
+      const fraction = Math.max(0, 1 - elapsed / 600);
+      if (gain)
+        total.textContent = player.score - Math.round(gain * fraction ** 2);
+      if (move && elapsed >= 800) place.textContent = finalRank;
+      if (elapsed < (move ? 800 : 600)) requestAnimationFrame(tally);
+    }
+    tally(start);
   });
 }
 
@@ -404,8 +448,8 @@ function scores(players, ranked = false, changes = false) {
       return `<div class="person row${ranked ? " dd-score" : ""} ${position === 1 ? "dd-lead" : ""}">
       ${ranked ? `<i>${position}</i>` : ""}
       <span>${escape(p.name)}${p.online ? "" : " (offline)"}</span>
-      ${move ? `<em class="${move > 0 ? "up" : "down"}">${move > 0 ? "▲" : "▼"}${Math.abs(move)}</em>` : ""}
-      ${gain ? `<em class="up">+${gain}</em>` : ""}
+      ${move ? `<em class="dd-move ${move > 0 ? "up" : "down"}">${move > 0 ? "▲" : "▼"}${Math.abs(move)}</em>` : ""}
+      ${gain ? `<em class="up dd-gain">+${gain}</em>` : ""}
       <b>${p.score}</b></div>`;
     })
     .join("");
@@ -528,6 +572,7 @@ function render() {
   const body = document.body;
   const scene = phase + game.round + turn;
   const changed = body.dataset.scene !== scene;
+  const previousPhase = body.dataset.phase;
   if (changed) window.scrollTo(0, 0);
   body.dataset.scene = scene;
   body.dataset.phase = phase;
@@ -847,9 +892,17 @@ function render() {
     }
     room.classList.toggle("dd-solved", !!winner);
     if (!drawing) renderCheers();
-    if (changed && winner) animateReveal(players);
+    if (changed && winner && previousPhase) animateReveal(players);
   }
   if (changed) {
+    // Keep the drawing surface still through judging and the answer reveal.
+    if (
+      previousPhase &&
+      body.classList.contains("doodle") &&
+      (["intro", "pick", "standings", "countdown", "final", "lobby"].includes(phase) ||
+        (phase === "draw" && previousPhase === "pick"))
+    )
+      sweepPanel();
     if (phase === "pick") enterCards("#options button", 65);
     if (phase === "standings") enterCards(".dd-score", 45);
     if (phase === "final") enterCards(".dd-prizes > div", 150);

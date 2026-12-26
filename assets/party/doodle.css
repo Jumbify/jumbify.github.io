@@ -197,3 +197,61 @@ body.doodle[data-phase] #room {
       41% 76%, 8% 94%, 22% 62%);
   }
 }
+
+/* A fast diagonal strip of printed paper, clear of pointer input. */
+.dd-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background:
+    radial-gradient(#18162a55 1.5px, transparent 1.8px) 0 0 / 7px 7px,
+    linear-gradient(90deg, #18162a 42%, #ff4976 42% 45%, #18162a 45% 45.5%,
+      #ffdc49 45.5% 56%, #18162a 56% 57%, #32d6f7 57%);
+  clip-path: polygon(41% 0, 59% 0, 59% 18%, 75% 19%, 59% 20%, 59% 64%,
+    84% 65%, 59% 67%, 59% 100%, 41% 100%, 41% 85%, 24% 84%, 41% 83%,
+    41% 36%, 16% 35%, 41% 34%);
+}
+.doodle #scores .dd-gain {
+  background: #18162a;
+  color: #ffdc49;
+  padding: 0.05em 0.35em;
+  font-family: Bangers, Impact, sans-serif;
+  font-size: 1em;
+  letter-spacing: 0.04em;
+}
+.dd-score b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dd-tally .dd-gain {
+    animation: dd-stamp 340ms 80ms backwards;
+  }
+  .dd-tally .dd-gain + b {
+    animation: dd-impact 320ms 580ms;
+  }
+  .dd-tally .dd-move {
+    animation: dd-stamp 340ms 800ms backwards;
+  }
+  .dd-tally:has(.dd-move) i {
+    animation: dd-impact 360ms 800ms;
+  }
+  .dd-tally:has(.dd-move.up), .dd-tally.dd-lead {
+    position: relative;
+    z-index: 1;
+    animation: dd-highlight 650ms 660ms;
+  }
+}
+@keyframes dd-stamp {
+  from { opacity: 0; transform: scale(1.7) rotate(-16deg); }
+  60% { opacity: 1; transform: scale(0.88) rotate(4deg); }
+  to { transform: none; }
+}
+@keyframes dd-impact {
+  40% { transform: scale(1.3) rotate(-6deg); }
+  75% { transform: scale(0.95); }
+}
+@keyframes dd-highlight {
+  35% { box-shadow: -3px -2px #30c9ed, 4px 3px #fc5177; }
+}
