@@ -160,7 +160,7 @@ h1, p { margin-top: 0; }
 .home-page b { font-size: 1.3rem; }
 .home-page main > nav a:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 5px; }
 .home-page main > nav a:hover span { text-decoration: underline; text-underline-offset: .25rem; }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+@media (hover: hover) {
 	.home-page main > nav a { transition: transform .2s ease, box-shadow .2s ease; }
 	.home-page main > nav a:hover { transform: translateY(-4px); box-shadow: 0 9px 0 #efe5d5; }
 }
@@ -173,9 +173,6 @@ h1, p { margin-top: 0; }
 	.home-page main > nav div { padding: 1.15rem 1.35rem; }
 	.home-page h2 { font-size: 1.85rem; }
 	.home-page main > nav span { margin-top: .75rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-	.top-wordmark { animation: none; }
 }
 @media (forced-colors: active) {
 	.top-wordmark { color: CanvasText; }

@@ -262,11 +262,10 @@ function tick() {
     const value = left > 3 ? "Get ready!" : left > 0 ? String(left) : "Go!";
     if (count.textContent !== value) {
       count.textContent = value;
-      if (!reducedMotion.matches)
-        count.animate(
-          [{ transform: "scale(1.3)" }, { transform: "scale(1)" }],
-          300,
-        );
+      count.animate(
+        [{ transform: "scale(1.3)" }, { transform: "scale(1)" }],
+        300,
+      );
     }
   }
   if ($("clock"))
@@ -285,9 +284,7 @@ function feed() {
       )
       .join("");
 }
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function enterCards(selector, stagger = 0) {
-  if (reducedMotion.matches) return;
   room.querySelectorAll(selector).forEach((card, i) => {
     card.animate(
       [
@@ -317,8 +314,8 @@ function waitingPencil() {
     "M12 48 Q29 6 48 40 T84 38 C104 3 124 47 98 51 S96 7 126 32 S163 64 180 29";
   return `<svg class="dd-sketch" viewBox="0 0 225 66" aria-hidden="true">
     <path d="${path}" pathLength="1" fill="none" stroke="#7442cf" stroke-width="5" stroke-linecap="round"/>
-    <g transform="translate(${reducedMotion.matches ? "180 29" : "0 0"})">
-      ${reducedMotion.matches ? "" : `<animateMotion path="${path}" additive="replace" dur="2s" fill="freeze"/>`}
+    <g>
+      <animateMotion path="${path}" dur="2s" fill="freeze"/>
       ${pencil}
     </g>
   </svg>`;
@@ -346,7 +343,7 @@ function renderCheers(incoming) {
       item.disabled = votes[game.me] != null;
       item.setAttribute("aria-pressed", votes[game.me] === choice);
     }
-    if (incoming !== choice || reducedMotion.matches) return;
+    if (incoming !== choice) return;
     const pop = document.createElement("span");
     pop.className = "dd-float";
     pop.textContent = cheers[choice][0];
@@ -373,7 +370,6 @@ function renderCheers(incoming) {
 }
 
 function sweepPanel() {
-  if (reducedMotion.matches) return;
   const sweep = document.createElement("div");
   sweep.className = "dd-sweep";
   sweep.setAttribute("aria-hidden", "true");
@@ -389,7 +385,6 @@ function sweepPanel() {
 }
 
 function animateReveal(players) {
-  if (reducedMotion.matches) return;
   // Keep the original seat order for ties, just like scores().
   const before = (p) => p.score - (p.stats?.gain || 0);
   const previous = [...players].sort((a, b) => before(b) - before(a));
@@ -426,7 +421,7 @@ function animateReveal(players) {
     row.classList.add("dd-tally");
     function tally(now) {
       if (!row.isConnected) return;
-      const elapsed = reducedMotion.matches ? 1000 : now - start;
+      const elapsed = now - start;
       const fraction = Math.max(0, 1 - elapsed / 600);
       if (gain)
         total.textContent = player.score - Math.round(gain * fraction ** 2);
@@ -939,7 +934,7 @@ function paint({ color, size, points }) {
 function followStroke({ points, color, begin }) {
   const board = $("board");
   let pen = $("dd-pen");
-  if (color === eraser || reducedMotion.matches) {
+  if (color === eraser) {
     pen?.remove();
     return;
   }

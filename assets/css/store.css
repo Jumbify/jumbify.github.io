@@ -89,7 +89,3 @@
 	.product-link { min-height: 85px; padding: 12px 9px; }
 	.product-link-title { font-size: 11px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-	html { scroll-behavior: auto; }
-}

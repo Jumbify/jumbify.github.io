@@ -153,16 +153,13 @@ export function pinReveal(g, escape) {
 // give away the target before the last marker has landed.
 export function playReveal(room, g) {
   const panel = room.querySelector(".round");
-  const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const elapsed = g.elapsed;
   const target = 1250 + g.players.length * 105;
   const scores = target + 950;
-  if (motion) {
-    panel.classList.add("pin-stage");
-    panel.style.setProperty("--elapsed", elapsed + "ms");
-    panel.style.setProperty("--target", target + "ms");
-    panel.style.setProperty("--scores", scores + "ms");
-  }
+  panel.classList.add("pin-stage");
+  panel.style.setProperty("--elapsed", elapsed + "ms");
+  panel.style.setProperty("--target", target + "ms");
+  panel.style.setProperty("--scores", scores + "ms");
   const order = g.players
     .map((p, i) => i)
     .sort((a, b) => g.players[b].score - g.players[a].score);
@@ -174,7 +171,7 @@ export function playReveal(room, g) {
     chip.style.setProperty("--seat", colors[i]);
     chip.textContent = "+" + gain;
     total.before(chip);
-    if (!motion || !gain) return;
+    if (!gain) return;
     const start = performance.now() + scores - elapsed;
     const count = () => {
       if (!total.isConnected) return;

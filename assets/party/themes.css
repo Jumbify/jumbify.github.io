@@ -512,43 +512,41 @@ body[data-mode="pinpoint"] {
 .pin-suspense { display: none; }
 .pin-gain { color: var(--seat); white-space: nowrap; font-style: normal; font-weight: 800; margin-left: auto; }
 .standings .pin-gain + b { margin-left: 0; min-width: 2em; text-align: right; }
-@media (prefers-reduced-motion: no-preference) {
-  .pin-stage .pin-lane {
-    animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
-  }
-  .pin-stage .pin-mark {
-    animation: pin-slide .7s calc(var(--entry) - var(--elapsed)) cubic-bezier(.2, 1.3, .5, 1) backwards;
-  }
-  .pin-stage .pin-zones {
-    animation: pin-bloom .5s calc(var(--target) - var(--elapsed)) backwards;
-  }
-  .pin-stage :is(.pin-flag, .pin-key) {
-    animation: pin-light .35s calc(var(--target) - var(--elapsed)) backwards;
-  }
-  .pin-stage :is(.pin-highlight, .side, .pin-winner, .place, .pin-you, #next, #again),
-  .pin-stage .pin-lane.best::before {
-    animation: pin-light .35s calc(var(--scores) - var(--elapsed)) backwards;
-  }
-  .pin-stage .pin-gain {
-    animation: pin-arrive .55s calc(var(--scores) - var(--elapsed)) backwards;
-  }
-  .pin-stage .pin-suspense {
-    animation: pin-light .2s calc(var(--scores) - var(--elapsed)) reverse both;
-  }
-  @keyframes pin-light {
-    from { visibility: hidden; opacity: 0; }
-    to { visibility: visible; opacity: 1; }
-  }
-  @keyframes pin-arrive {
-    from { opacity: 0; transform: translateX(-1.5em); }
-  }
-  @keyframes pin-slide {
-    from { left: 50%; }
-  }
-  @keyframes pin-bloom {
-    from { visibility: hidden; clip-path: inset(-1em calc(100% - var(--pos)) 0 var(--pos)); }
-    to { visibility: visible; clip-path: inset(-1em 0 0 0); }
-  }
+.pin-stage .pin-lane {
+  animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
+}
+.pin-stage .pin-mark {
+  animation: pin-slide .7s calc(var(--entry) - var(--elapsed)) cubic-bezier(.2, 1.3, .5, 1) backwards;
+}
+.pin-stage .pin-zones {
+  animation: pin-bloom .5s calc(var(--target) - var(--elapsed)) backwards;
+}
+.pin-stage :is(.pin-flag, .pin-key) {
+  animation: pin-light .35s calc(var(--target) - var(--elapsed)) backwards;
+}
+.pin-stage :is(.pin-highlight, .side, .pin-winner, .place, .pin-you, #next, #again),
+.pin-stage .pin-lane.best::before {
+  animation: pin-light .35s calc(var(--scores) - var(--elapsed)) backwards;
+}
+.pin-stage .pin-gain {
+  animation: pin-arrive .55s calc(var(--scores) - var(--elapsed)) backwards;
+}
+.pin-stage .pin-suspense {
+  animation: pin-light .2s calc(var(--scores) - var(--elapsed)) reverse both;
+}
+@keyframes pin-light {
+  from { visibility: hidden; opacity: 0; }
+  to { visibility: visible; opacity: 1; }
+}
+@keyframes pin-arrive {
+  from { opacity: 0; transform: translateX(-1.5em); }
+}
+@keyframes pin-slide {
+  from { left: 50%; }
+}
+@keyframes pin-bloom {
+  from { visibility: hidden; clip-path: inset(-1em calc(100% - var(--pos)) 0 var(--pos)); }
+  to { visibility: visible; clip-path: inset(-1em 0 0 0); }
 }
 [data-game="agent"] {
   --paper: #16231f;

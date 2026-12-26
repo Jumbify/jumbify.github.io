@@ -269,42 +269,40 @@ body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
     min-height: 40px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* Pulse in step with the ticks in fuse.js. */
-  .sf[data-tempo] .sf-hero img {
-    animation: sf-tick 850ms ease-out infinite;
+/* Pulse in step with the ticks in fuse.js. */
+.sf[data-tempo] .sf-hero img {
+  animation: sf-tick 850ms ease-out infinite;
+}
+.sf[data-tempo="2"] .sf-hero img {
+  animation-duration: 440ms;
+}
+.sf[data-tempo="3"] .sf-hero img {
+  animation-duration: 205ms;
+}
+[data-phase="blast"] .sf-fresh :is(.sf-active, .sf-hero > i),
+[data-phase="survivor"] .sf-fresh .sf-hero > i {
+  animation: sf-blast 420ms ease-out;
+}
+.sf[data-result="wrong"] .sf-grid {
+  animation: sf-shake 300ms;
+}
+@keyframes sf-tick {
+  from {
+    transform: scale(1.09);
   }
-  .sf[data-tempo="2"] .sf-hero img {
-    animation-duration: 440ms;
+}
+@keyframes sf-blast {
+  from {
+    transform: scale(1.3);
   }
-  .sf[data-tempo="3"] .sf-hero img {
-    animation-duration: 205ms;
+}
+@keyframes sf-shake {
+  25%,
+  75% {
+    transform: translateX(-6px);
   }
-  [data-phase="blast"] .sf-fresh :is(.sf-active, .sf-hero > i),
-  [data-phase="survivor"] .sf-fresh .sf-hero > i {
-    animation: sf-blast 420ms ease-out;
-  }
-  .sf[data-result="wrong"] .sf-grid {
-    animation: sf-shake 300ms;
-  }
-  @keyframes sf-tick {
-    from {
-      transform: scale(1.09);
-    }
-  }
-  @keyframes sf-blast {
-    from {
-      transform: scale(1.3);
-    }
-  }
-  @keyframes sf-shake {
-    25%,
-    75% {
-      transform: translateX(-6px);
-    }
-    50% {
-      transform: translateX(6px);
-    }
+  50% {
+    transform: translateX(6px);
   }
 }
 #room .sf strong span {

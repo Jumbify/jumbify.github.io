@@ -15,7 +15,6 @@ const tau = 2 * Math.PI;
 function painter(canvas, world, players) {
   const c = canvas.getContext("2d");
   const sparks = [];
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   // Shorten very wide names so they stay legible. The scoreboard has the rest.
   c.font = "900 15px system-ui";
   const names = players.map((p, i) => {
@@ -65,13 +64,12 @@ function painter(canvas, world, players) {
   }
   function draw() {
     const r = world.radius,
-      t = world.time,
-      spin = calm.matches ? 0 : t;
+      t = world.time;
     c.setTransform(2, 0, 0, 2, 640, 640);
     c.clearRect(-320, -320, 640, 640);
     for (let i = 0; i < 3; i++) disk(0, 0, 274 + i * 17, null, "#5362c644", 1);
     c.save();
-    c.rotate(spin * 0.12);
+    c.rotate(t * 0.12);
     c.setLineDash([4, 12]);
     disk(0, 0, 292, null, "#909afe77", 5);
     c.restore();
@@ -106,7 +104,7 @@ function painter(canvas, world, players) {
     disk(0, 0, r + 2, null, rim, 4);
     c.restore();
     c.save();
-    c.rotate(-spin * 0.16);
+    c.rotate(-t * 0.16);
     c.setLineDash([9, 10]);
     disk(0, 0, Math.max(0, r - 6), null, rim, 3);
     c.restore();

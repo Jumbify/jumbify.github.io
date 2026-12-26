@@ -302,11 +302,7 @@ export function renderFuse(room, g, send, escape) {
   if (lastTurn !== turn) {
     if (!lit) tone(true);
     const bomb = panel.querySelector(".sf-seats img");
-    if (
-      bomb &&
-      previous &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    if (bomb && previous)
       requestAnimationFrame(() => {
         const now = bomb.getBoundingClientRect();
         bomb.animate(

@@ -130,13 +130,11 @@ body[data-mode="likely"][data-phase="report"] #room .result:not(:has(.award)) > 
     font-size: 20px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .result:has(.likely-fresh) .award {
-    animation: likely-in 0.35s ease-out backwards;
-  }
-  .result:has(.likely-fresh) .award strong {
-    animation: likely-stamp 0.4s 0.45s ease-out backwards;
-  }
+.result:has(.likely-fresh) .award {
+  animation: likely-in 0.35s ease-out backwards;
+}
+.result:has(.likely-fresh) .award strong {
+  animation: likely-stamp 0.4s 0.45s ease-out backwards;
 }
 @keyframes likely-in {
   from {
