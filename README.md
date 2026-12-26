@@ -146,6 +146,16 @@ requires distinctive details, and Hard needs precise or combined clues.
 Custom-only rooms rank the available words relative to each other, using
 known ratings and estimating unfamiliar words by length and word count.
 
+An eight-second rules intro names the first artist and counts down from three.
+The TV ranks players by score. Each reveal shows points earned and position
+changes for that turn. A seven-second standings break separates rounds.
+After the last reveal, a three-second countdown leads to the podium and full
+results. Tied players share ranks and awards. Best Artist uses total drawing
+points, Fastest Guesser uses typed solves excluding paused time, and Biggest
+Comeback uses the largest rise from an earlier low position. Awards without
+qualifying results are omitted. Play again keeps connected players and clears
+scores and awards.
+
 Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
 automatically at timeout. Guessers have 60 seconds and get a first-letter
 hint halfway through. The first correct guess earns 100, 200 or 300 points.

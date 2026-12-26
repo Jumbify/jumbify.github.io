@@ -103,6 +103,10 @@ const { chromium } = require("playwright"),
     await tv.click("#edit button");
     await tv.getByText("4 prompts", { exact: true }).waitFor();
     await tv.click("#start");
+    for (const page of pages) {
+      await page.waitForSelector("#dd-count");
+      assert.match(await page.innerText("#room"), /draws first/);
+    }
     const played = new Set();
     for (const [artist, guesser] of [
       [a, b],
@@ -214,7 +218,15 @@ const { chromium } = require("playwright"),
         .waitFor({ state: "visible" });
       console.log("scored");
     }
+    await tv.waitForSelector('[data-phase="countdown"] #dd-count');
     await tv.waitForSelector("#reset:not(.quiet)");
+    await fits(tv, "#reset", [
+      [1280, 720],
+      [1920, 1080],
+    ]);
+    assert.equal(await tv.locator(".dd-podium div").count(), 2);
+    assert.match(await tv.innerText(".dd-prizes"), /Best Artist/);
+    assert.match(await tv.innerText(".dd-prizes"), /Fastest Guesser/);
     assert.deepEqual(await tv.locator(".person b").allTextContents(), [
       "400",
       "350",
