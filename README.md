@@ -57,8 +57,15 @@ Open /partygames and select a title to share its page. All ten games offer two w
 
 Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions.
 With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
-for all ten phone lobbies and starts. Use the same URL with `tests/phone-rounds.cjs`
-for voting through replay and `tests/knockout-phones.cjs` for arena play.
+for all ten phone lobbies and starts. Use the same URL with these browser checks.
+
+- `tests/phone-matches.cjs` plays nine games through results and reset. Append game IDs
+  to select individual games, for example `node tests/phone-matches.cjs http://localhost:8787 signal agent`.
+- `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match.
+- `tests/phone-rounds.cjs` checks custom prompts and reconnecting after a private vote.
+
+The room tests also run both hosting modes at each supported pace through
+timeouts, final scores and a second start. They advance server alarms directly.
 
 The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
