@@ -69,8 +69,19 @@ const assert = require("node:assert/strict");
           await guide.waitForSelector("#clueReady");
           const target = await guide.innerText(".pin-scale output b");
           assert.equal(await tv.locator(".pin-scale output").count(), 0);
+          for (const screen of [tv, ...phones]) {
+            await screen.waitForSelector('[data-phase="write"] .pin-timers');
+            assert.match(await screen.innerText(".pin-timers [aria-current=step]"), /^Clue/);
+            assert.match(await screen.innerText(".pin-timers"), /Waiting/);
+          }
+          assert.match(await guide.innerText(".round h2"), /what gets a score of/);
           await guide.click("#clueReady");
           const [a, b] = phones.filter(p => p !== guide);
+          for (const screen of [tv, ...phones]) {
+            await screen.waitForSelector('[data-phase="vote"] .pin-timers');
+            assert.match(await screen.innerText(".pin-timers [aria-current=step]"), /^Guess/);
+            assert.match(await screen.innerText(".pin-timers"), /Done/);
+          }
           await tv.waitForSelector(".roster");
           assert.equal(await tv.locator(".roster span").count(), 2);
           assert.equal(await tv.locator(".roster .done").count(), 0);
