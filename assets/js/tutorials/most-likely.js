@@ -179,7 +179,7 @@ export default [
   },
   {
     title: "Cast a secret vote",
-    text: "Tap a name on your phone. You can vote for yourself.",
+    text: "Tap a name on your phone. If you vote for yourself, we won’t tell.",
     art: ballot,
   },
   {

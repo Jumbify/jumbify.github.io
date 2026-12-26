@@ -179,7 +179,7 @@ export default [
   },
   {
     title: "The fuse keeps burning",
-    text: "Tap a name to pass the bomb. The timer doesn’t reset.",
+    text: "Tap a name to pass the bomb. The timer doesn’t reset. Sorry, Leo.",
     art: pass,
   },
   {

@@ -102,7 +102,7 @@ export default [
   },
   {
     title: "Three of you said cheese",
-    text: "You get a point for each person you match. Nobody else said olives.",
+    text: "You get a point for each match. Whoever said olives gets the whole jar.",
     art: match,
   },
   {
