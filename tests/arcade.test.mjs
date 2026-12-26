@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { matchAction, route } from "../arcade.mjs";
-import { receiver } from "../assets/party/realtime.js";
-import { arena, step } from "../assets/party/arena.js";
+import { receiver, realtime } from "../assets/party/realtime.js";
+import { arena, step, snapshot, restore } from "../assets/party/arena.js";
 const idle = () => ({ x: 0, y: 0, pressed: false });
 const room = () => ({
   host: "tv",
@@ -98,4 +98,36 @@ test("simultaneous exits draw and a lone survivor ends the round once", () => {
     step(w, idle, 1 / 120);
     assert.equal(w.time, t);
   }
+});
+
+test("only the playing host broadcasts complete, current arena snapshots", () => {
+  const s = { ...room(), host: "B", phonesOnly: true };
+  const world = arena(2, 1);
+  Object.assign(world.bodies[1], { x: 234.1, alive: false });
+  const m = { type: "arena", turn: 1, arena: snapshot(world) };
+  const packet = route(s, 1, m);
+  assert(packet.broadcast);
+  const copy = arena(2, 1);
+  restore(copy, packet.data.arena);
+  assert.deepEqual(snapshot(copy), m.arena);
+  assert.equal(copy.bodies[1].alive, false);
+  assert.equal(copy.bodies[1].x, 234.1);
+  assert(!route(s, 0, m));
+  assert(!route(s, 1, { ...m, turn: 2 }));
+  assert(!route(s, 1, { ...m, arena: m.arena.slice(1) }));
+  assert(!route(s, 1, { ...m, arena: m.arena.with(0, Infinity) }));
+  assert(!route(room(), -1, { ...m, to: 0 }));
+  assert.equal(route(s, 1, { type: "rtc", turn: 1, sdp: "ok", to: 0 }).to, "A");
+  assert.equal(route(s, 0, { type: "pad", turn: 1, frame: [1, 1, 0, 0] }).to, "B");
+});
+
+test("a playing host reads local and remote controls independently", () => {
+  const net = realtime({ ...room(), owner: true, me: 1 }, () => assert.fail());
+  net.move(0, 1);
+  net.press();
+  net.receive({ pad: true, turn: 1, from: 0, frame: [1, -1, 0, 0] });
+  assert.deepEqual(net.read(0), { x: -1, y: 0, pressed: false });
+  assert.deepEqual(net.read(1), { x: 0, y: 1, pressed: true });
+  assert.deepEqual(net.read(1), { x: 0, y: 1, pressed: false });
+  net.close();
 });

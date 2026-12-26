@@ -16,17 +16,18 @@ export const modes = {
 };
 export function roundView(s, players, me) {
   const { mode, phase, round, rounds, turn } = s;
+  const canConfigure = me === -1 || (s.phonesOnly && s.players[me]?.token === s.host);
   const details =
     phase !== "lobby"
       ? modes[mode].engine.view(s, me)
-      : mode === "likely" && me === -1
+      : mode === "likely" && canConfigure
         ? {
             packs: [...Object.keys(social.packs), "Custom"],
             pack: s.pack,
             custom: s.custom,
           }
         : {};
-  if (mode === "pinpoint" && phase === "lobby" && me === -1) {
+  if (mode === "pinpoint" && phase === "lobby" && canConfigure) {
     details.packs = Object.keys(pinpoint.packs);
     details.pack = s.pinPack ?? "Classic";
     details.cycles = s.cycles ?? 1;

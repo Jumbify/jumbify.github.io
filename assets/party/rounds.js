@@ -177,6 +177,7 @@ export function renderRound(room, g, send, escape) {
     total,
     turn,
   } = g;
+  const managesRoom = host || g.owner;
   const report = phase === "report";
   const end = report && round === rounds;
   const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
@@ -270,7 +271,7 @@ export function renderRound(room, g, send, escape) {
   const title = end ? heading : pin && g.guess != null ? "You’re locked in" : escape(g.prompt);
   const pinNote = !pin || phase !== "vote" ? "" : g.host
     ? "Lock in a guess on your phone."
-    : g.guess != null ? "Watch the TV." : "";
+    : g.guess != null ? "Waiting for the other guesses…" : "";
   const nextGuide = g.autoNext ? players[round % players.length] : null;
   const matchup = mode === "punch" && g.matchup
     ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
@@ -279,7 +280,7 @@ export function renderRound(room, g, send, escape) {
   const table = scores
     ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "pinpoint" ? g.points : mode === "likely" ? [] : undefined)}</div>`
     : "";
-  const button = !host || !report
+  const button = !managesRoom || !report
     ? ""
     : end
       ? '<button id="again">Play again</button>'
@@ -301,10 +302,10 @@ export function renderRound(room, g, send, escape) {
   ${end && !reveal ? "" : table}
   ${reveal && host ? '<div class="pin-suspense" aria-hidden="true">Who’s closest?</div>' : ""}
  </div>
- ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
+ ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Waiting for the others…</p>" : ""}
  <p class="progress">${progress}</p>
- ${!host && report && !g.autoNext ? "<p>Waiting for the host…</p>" : ""}
- ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
+ ${!managesRoom && report && !g.autoNext ? "<p>Waiting for the host…</p>" : ""}
+ ${managesRoom && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   if (reveal) playReveal(room, g);
   if (mode === "agent") playAgent(room, g);

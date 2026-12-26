@@ -60,22 +60,41 @@ $("help").onclick = () =>
           : $("rules").click();
 $("rules").onclick = () => document.querySelector("dialog").showModal();
 const hosts = document.querySelectorAll("#create,#signal,[data-host]");
-for (const button of hosts)
-  button.onclick = async () => {
-    for (const b of hosts) b.disabled = true;
-    try {
-      const result = await fetch(
-        "/party/create" + (button.id === "create" ? "" : "?game=" + button.id),
-        { method: "POST" },
-      );
-      if (!result.ok) throw Error();
-      const data = await result.json();
-      enter(data.code, data.token, "");
-    } catch {
-      status.textContent = "Could not create a room. Try again.";
-    }
-    for (const b of hosts) b.disabled = false;
+for (const button of hosts) {
+  button.onclick = () => createRoom(button.id);
+  const phone = document.createElement("button");
+  phone.className = "phones-only";
+  phone.textContent = "Phones only";
+  phone.onclick = () => {
+    $("hostTitle").textContent = button.closest("article").querySelector("h2").textContent;
+    $("hostForm").dataset.game = button.id;
+    $("phoneHost").showModal();
   };
+  button.after(phone);
+}
+$("cancelHost").onclick = () => $("phoneHost").close();
+$("hostForm").onsubmit = (event) => {
+  event.preventDefault();
+  $("phoneHost").close();
+  createRoom(event.target.dataset.game, $("hostName").value.trim());
+};
+async function createRoom(id, name = "") {
+  const buttons = document.querySelectorAll(".controls button");
+  for (const button of buttons) button.disabled = true;
+  try {
+    const url = new URL("/party/create", location.origin);
+    if (id !== "create") url.searchParams.set("game", id);
+    if (name) url.searchParams.set("phonesOnly", "1");
+    const result = await fetch(url, { method: "POST" });
+    if (!result.ok) throw Error();
+    const data = await result.json();
+    enter(data.code, data.token, name);
+  } catch {
+    status.textContent = "Could not create a room. Try again.";
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
 $("join").onsubmit = (e) => {
   e.preventDefault();
   enter(
@@ -102,7 +121,7 @@ function enter(id, token, name) {
     ws.onopen = () => send({ type: "join", token, name, seen: name ? seenGames() : [] });
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
-      if (data.pad || data.rtc || data.cue) {
+      if (data.pad || data.rtc || data.cue || data.arena) {
         packet(data);
         return;
       }
@@ -268,7 +287,7 @@ function paceSettings() {
     button.onclick = () => send({ type: "pace", pace });
     group.append(button);
   }
-  $("qr").parentElement.append(group);
+  (game.owner ? $("settings") : $("qr").parentElement).append(group);
 }
 
 let voteAt;
@@ -572,7 +591,8 @@ function draw() {
   const { players, phase, host, turn, me, word, winner, lines } = game;
   const artist = me === turn;
   const active = players.filter((p) => p.online).length;
-  const reset = host
+  const manages = host || game.owner;
+  const reset = manages
     ? '<button id="reset" class="quiet">Back to lobby</button>'
     : "";
   const body = document.body;
@@ -637,16 +657,23 @@ function draw() {
       '<div class="' +
       (host ? "lobby" : "joined") +
       '">' +
+      (game.owner
+        ? `<div class="panel phone-invite">
+            <div id="qr"></div><div>Room code<strong>${code}</strong>
+            <button id="invite" class="quiet">Copy link</button></div>
+          </div>
+          ${game.arcade ? "<p>Keep this game visible on your phone so the arena keeps moving for everyone.</p>" : ""}`
+        : "") +
       (host
         ? '<div class="panel"><h2>Scan to join</h2><div id="qr"></div>jumbify.com/partygames<strong>' +
           code +
           "</strong></div>"
         : "") +
       '<div class="panel"><div class="lobby-head">' +
-      cover() +
+      (game.owner ? "" : cover()) +
       "<div>" +
-      (host
-        ? "<h2>" + name + "</h2>"
+      (manages
+        ? "<h2>" + name + "</h2>" + (game.owner ? "<small>Hosting as " + escape(players[me].name) + "</small>" : "")
         : "<small>" +
           name +
           " · " +
@@ -663,7 +690,7 @@ function draw() {
       ' players</h3><div class="crew">' +
       scores(players) +
       "</div></div></div>" +
-      (host
+      (manages
         ? '<div id="settings"></div><button id="start" ' +
           (active < minimum ? "disabled" : "") +
           ">Start game</button><p>" +
@@ -683,7 +710,18 @@ function draw() {
           "</p>"
         : "") +
       "</div></div>";
-    if (host) {
+    if (manages) {
+      if (game.owner) {
+        $("invite").onclick = async (event) => {
+          const button = event.currentTarget;
+          try {
+            await navigator.clipboard.writeText(location.href);
+            button.textContent = "Copied!";
+          } catch {
+            prompt("Copy this room link", location.href);
+          }
+        };
+      }
       if (game.signal) {
         $("settings").innerHTML =
           '<button id="rotation" class="quiet">' +
@@ -697,6 +735,7 @@ function draw() {
       else if (!game.fuse && !game.arcade && !game.signal && !game.mode)
         settings(active);
       if (game.pace) paceSettings();
+      if (game.owner) $("start").nextElementSibling.after($("settings"));
       QrCreator.render(
         {
           text: location.href,
@@ -813,7 +852,7 @@ function draw() {
       `<div class="dd-results"><div><div class="dd-podium">${podium(ranked)}</div>
       <div class="dd-prizes">${prizes(ranked)}</div></div>
       <div>${scores(ranked, true)}</div></div>` +
-      (host
+      (manages
         ? '<button id="reset">Play again</button>'
         : "<p>Waiting for the host…</p>") +
       "</div>";
@@ -1138,12 +1177,12 @@ function renderSignal(g, reset, changed) {
     const reveal = `<${tag} class="unmasked" style="--longest:${longest}"><small>The interceptor</small> <span class="tuned"><b>${spy}</b></span> <strong class="${outcome}">${result.caught ? "was caught" : "escaped"}</strong></${tag}>${scope(outcome)}`;
     const story = `<div class="facts"><p>Secret word <b>${result.answer}</b></p><p class="${result.decoded ? "" : "miss"}">Interceptor’s pick <b>${result.guess ? (result.decoded ? "✓ " : "✗ ") + result.guess : "No guess"}</b></p></div>`;
     const table = `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, me)}</div>`;
-    room.innerHTML = `<div class="panel report"><div class="row">${title}${host ? (end ? '<button id="again">Play again</button>' : '<button id="next">Next round</button>') : ""}</div>
+    room.innerHTML = `<div class="panel report"><div class="row">${title}${host || g.owner ? (end ? '<button id="again">Play again</button>' : '<button id="next">Next round</button>') : ""}</div>
    ${end ? `<h2 class="winner">${leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!"}</h2>${scope("lock")}` : ""}
    ${host ? "" : `<div class="mine"><b>+${result.gains[me]}</b> this round${place(players, me, end)}</div>`}
    <div class="split">${end ? table : ""}<div class="result">${reveal}${story}
    <div class="readout">${players.map(({ name }, i) => `<div class="${i === result.spy ? "spy" : ""}"><b>${escape(name)}${i === me ? " (you)" : ""}</b>${clue(i)}<em>${i === result.spy ? "Interceptor · " : ""}${plural(result.counts[i], "vote")} · <i class="${result.gains[i] ? "gain" : ""}">+${result.gains[i]}</i></em></div>`).join("")}</div></div>${end ? "" : table}</div>
-   ${host ? (end ? "" : reset) : "<p>Waiting for the host…</p>"}</div>`;
+   ${host || g.owner ? (end ? "" : reset) : "<p>Waiting for the host…</p>"}</div>`;
     if ($("next")) $("next").onclick = () => send({ type: "next" });
     playSignal(room, g);
   } else {

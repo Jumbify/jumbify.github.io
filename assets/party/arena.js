@@ -69,3 +69,19 @@ export function step(world, inputs, dt, fx = () => {}) {
   const left = live.filter((p) => p.alive);
   if (left.length <= 1) world.winner = left[0]?.id ?? -1;
 }
+
+// Compact, self-contained snapshots let a rejoining phone draw immediately.
+export function snapshot({ time, radius, bodies }) {
+  return [time, radius, ...bodies.flatMap((p) =>
+    [p.x, p.y, p.vx, p.vy, p.face, p.cool, +p.alive]
+  )].map((n) => Math.round(n * 1000) / 1000);
+}
+
+export function restore(world, frame) {
+  [world.time, world.radius] = frame;
+  for (const p of world.bodies) {
+    const start = 2 + p.id * 7;
+    [p.x, p.y, p.vx, p.vy, p.face, p.cool, p.alive] = frame.slice(start, start + 7);
+    p.alive = !!p.alive;
+  }
+}

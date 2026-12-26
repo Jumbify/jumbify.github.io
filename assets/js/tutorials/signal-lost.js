@@ -94,7 +94,7 @@ const clues = ["CLAW", "SWIM", "PINCH", "SHELL"];
 const senders = [CYAN, CORAL, GOLD, MINT];
 const transmit = scene(
   "signal-lost-clues",
-  "Four players send sealed clues to the TV. Claw, Swim, Pinch and Shell appear together.",
+  "Four players submit sealed clues. Claw, Swim, Pinch and Shell appear together.",
   `<rect x="22" y="12" width="436" height="126" rx="16" fill="#050a18" stroke="#6b8cdd" stroke-width="4"/><path d="M200 140h80l8 10h-96Z" fill="#6b8cdd"/>` +
     label(240, 42, 20, "#c5d5ff", "OCEAN LIFE") +
     clues

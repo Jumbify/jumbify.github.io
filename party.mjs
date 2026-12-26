@@ -51,7 +51,8 @@ export class Room extends DurableObject {
     if (req.method === "POST") {
       if (this.s) return new Response(null, { status: 409 });
       const host = crypto.randomUUID();
-      const game = new URL(req.url).searchParams.get("game");
+      const params = new URL(req.url).searchParams;
+      const game = params.get("game");
       const mode = game && Object.hasOwn(modes, game) ? game : null;
       this.s = {
         mode,
@@ -60,6 +61,7 @@ export class Room extends DurableObject {
         arcade: game === "knockout",
         signal: game === "signal",
         host,
+        phonesOnly: params.get("phonesOnly") === "1",
         phase: "lobby",
         players: [],
         turn: 0,
@@ -114,43 +116,35 @@ export class Room extends DurableObject {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
       const me = s.players.findIndex((p) => p.token === token);
+      if (me === -1 && (token !== s.host || s.phonesOnly)) continue;
+      const role = s.phonesOnly
+        ? { phonesOnly: true, owner: token === s.host, host: false }
+        : { host: token === s.host };
       if (s.tutorial) {
-        if (me !== -1 || token === s.host)
-          w.send(JSON.stringify({
-            phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
-            arcade: s.arcade, signal: s.signal, fuse: s.fuse, mode: s.mode,
-            players, me, host: token === s.host, turn: s.turn,
-          }));
+        w.send(JSON.stringify({
+          phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
+          arcade: s.arcade, signal: s.signal, fuse: s.fuse, mode: s.mode,
+          players, me, ...role, turn: s.turn,
+        }));
         continue;
       }
       if (s.arcade) {
-        if (me !== -1 || token === s.host)
-          w.send(
-            JSON.stringify({
-              arcade: true,
-              phase: s.phase,
-              players,
-              host: token === s.host,
-              me,
-              turn: s.turn,
-              round: s.round,
-              winner: s.winner,
-              max: 8,
-            }),
-          );
+        w.send(JSON.stringify({
+          arcade: true,
+          phase: s.phase,
+          players,
+          ...role,
+          me,
+          turn: s.turn,
+          round: s.round,
+          winner: s.winner,
+          max: 8,
+        }));
         continue;
       }
       if (s.fuse || s.signal || s.mode) {
-        if (me !== -1 || token === s.host)
-          w.send(
-            JSON.stringify(
-              (s.fuse ? fuseView : s.mode ? roundView : signalView)(
-                s,
-                players,
-                me,
-              ),
-            ),
-          );
+        const view = s.fuse ? fuseView : s.mode ? roundView : signalView;
+        w.send(JSON.stringify({ ...view(s, players, me), ...role }));
         continue;
       }
       w.send(
@@ -158,7 +152,7 @@ export class Room extends DurableObject {
           delta || {
             players,
             me,
-            host: token === s.host,
+            ...role,
             phase: s.phase,
             turn: s.turn,
             lines: s.lines,
@@ -360,23 +354,23 @@ export class Room extends DurableObject {
       const seat = s.players.find(
         (p) => p.name.toLowerCase() === wanted.toLowerCase(),
       );
-      if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
+      if ((s.phonesOnly || m.token !== s.host) &&
+          !s.players.some((p) => p.token === m.token)) {
         // A closed tab loses its token. The same name reclaims an empty seat.
-        if (seat && !this.connected(seat.token)) seat.token = m.token;
+        // The creator's seat is bound to the secret returned at creation.
+        if (seat && seat.token !== s.host && m.token !== s.host && !this.connected(seat.token))
+          seat.token = m.token;
         else if (s.phase !== "lobby")
           return w.close(
             4000,
             "Game in progress. To rejoin, use the same nickname.",
           );
-      }
-      if (m.token !== s.host && !s.players.some((p) => p.token === m.token)) {
-        if (
-          s.players.length >=
-          (s.fuse ? 12 : s.arcade ? 8 : (modes[s.mode]?.max ?? 10))
-        )
-          return w.close(4000, "Room full");
-        if (!wanted || seat) return w.close(4000, "Choose another name");
-        s.players.push({ token: m.token, name: wanted, score: 0 });
+        else {
+          const max = s.fuse ? 12 : s.arcade ? 8 : (modes[s.mode]?.max ?? 10);
+          if (s.players.length >= max) return w.close(4000, "Room full");
+          if (!wanted || seat) return w.close(4000, "Choose another name");
+          s.players.push({ token: m.token, name: wanted, score: 0 });
+        }
       }
       w.serializeAttachment(m.token);
       const returning = s.players.find((p) => p.token === m.token);
@@ -400,12 +394,14 @@ export class Room extends DurableObject {
       if (me === -1 && token !== s.host) return;
       const packet = route(s, me, m);
       if (packet) {
+        const data = JSON.stringify(packet.data);
         for (const peer of this.ctx.getWebSockets()) {
-          if (
-            peer.readyState === 1 &&
-            peer.deserializeAttachment() === packet.to
-          )
-            peer.send(JSON.stringify(packet.data));
+          if (peer.readyState !== 1) continue;
+          const recipient = peer.deserializeAttachment();
+          const deliver = packet.broadcast
+            ? recipient !== s.host && s.players.some((p) => p.token === recipient)
+            : recipient === packet.to;
+          if (deliver) peer.send(data);
         }
         return;
       }
@@ -414,13 +410,14 @@ export class Room extends DurableObject {
     } else if (s.fuse || s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;
-      if (
-        !(s.fuse ? fuseAction : s.mode ? act : signalAction)(s, me, m, (p) =>
-          this.connected(p.token),
-        )
-      )
-        return;
-    } else if (token === s.host) {
+      // Only management commands use the engine's host sentinel. The
+      // creator submits normal moves and receives secrets as their own seat.
+      const manage = token === s.host &&
+        ["start", "settings", "rotation", "reset", "next"].includes(m.type);
+      const action = s.fuse ? fuseAction : s.mode ? act : signalAction;
+      if (!action(s, manage ? -1 : me, m, (p) => this.connected(p.token))) return;
+    } else if (token === s.host &&
+      (!s.phonesOnly || ["settings", "reset", "start"].includes(m.type))) {
       if (m.type === "settings" && s.phase === "lobby") {
         if (m.pack === "Custom" && Array.isArray(m.words)) {
           if (

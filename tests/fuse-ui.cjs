@@ -58,7 +58,16 @@ const assert = require("node:assert/strict");
       for (const i of task.answer) await buttons.nth(i).click();
       assert.deepEqual(await p.evaluate(() => sent.answer), task.answer);
     }
+    assert.equal(await p.locator(".sf-controls").count(), 0);
+    // The room creator keeps controls while solving, passing and replaying.
+    const owner = { phonesOnly: true, owner: true, tempo: 1 };
+    const puzzle = challenge("ink", 1);
+    await p.evaluate((s) => render(s), { ...owner, turn: ++turn, task: puzzle });
+    await p.waitForSelector("#sf-audio");
+    await p.locator(".sf-grid button").nth(puzzle.answer[0]).click();
+    assert.deepEqual(await p.evaluate(() => sent.answer), puzzle.answer);
     const state = {
+      ...owner,
       turn: ++turn,
       targets: Array.from({ length: 11 }, (_, i) => i + 1),
     };
@@ -88,6 +97,7 @@ const assert = require("node:assert/strict");
         width + " last button " + JSON.stringify(bounds.at(-1)),
       );
     }
+    await p.waitForSelector("#reset");
     const b = p.locator('[data-to="5"]');
     const box = await b.boundingBox();
     await p.mouse.move(box.x + 10, box.y + 10);
@@ -108,6 +118,11 @@ const assert = require("node:assert/strict");
     await p.evaluate((s) => render({ ...s, turn: s.turn + 1, targets: [1, 2] }), state);
     assert.match(await p.getAttribute('[data-to="1"]', "aria-label"), /1 life left$/);
     assert.match(await p.getAttribute('[data-to="2"]', "aria-label"), /3 lives left$/);
+    await p.evaluate((s) => render(s), {
+      ...owner, turn: turn + 2, phase: "survivor", winner: 0,
+    });
+    await p.getByRole("button", { name: "Play again" }).click();
+    assert.deepEqual(await p.evaluate(() => sent), { type: "reset" });
     console.log(
       "Five challenges, penalties, memory replay, pass layouts and mid-tap updates passed",
     );

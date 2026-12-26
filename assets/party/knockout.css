@@ -807,3 +807,69 @@ body.arcade[data-phase] #room .ko-phone[data-cue="go"] .ko-pad #dash.charging {
 @keyframes ko-charge {
   from { transform: scaleY(0); }
 }
+
+/* The arena and both thumbs stay on screen together. */
+.ko-handheld {
+  height: 100dvh;
+  padding-block: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  justify-content: space-evenly;
+}
+.ko-handheld::before {
+  height: 33%;
+}
+.ko-handheld canvas {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  width: min(100vw, 53dvh);
+  aspect-ratio: 1;
+}
+.ko-handheld p {
+  height: auto;
+  font-size: min(5vw, 3dvh);
+}
+body.arcade[data-phase] #room .ko-handheld h2 {
+  font-size: min(6vw, 4dvh);
+  color: var(--p);
+}
+.ko-handheld .ko-pad {
+  height: 25dvh;
+}
+.ko-handheld #stick {
+  width: min(42vw, 25dvh);
+}
+body.arcade[data-phase] #room .ko-handheld .ko-pad #dash {
+  width: min(32vw, 21dvh);
+  height: min(32vw, 21dvh);
+  font-size: min(10vw, 6dvh);
+}
+@media (orientation: landscape) {
+  .ko-handheld canvas {
+    width: min(52vw, 76dvh);
+  }
+  .ko-handheld .ko-pad {
+    position: absolute;
+    inset: 25% 0 auto;
+    height: 50%;
+    justify-content: space-between;
+    padding-inline: max(2vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .ko-handheld #stick {
+    width: min(21vw, 48dvh);
+  }
+  body.arcade[data-phase] #room .ko-handheld .ko-pad #dash {
+    width: min(19vw, 37dvh);
+    height: min(19vw, 37dvh);
+    font-size: min(6vw, 10dvh);
+  }
+}
+body.arcade[data-phase] #room .ko-handheld small button.quiet {
+  padding: 2px;
+  min-height: 0;
+  font: 700 13px system-ui;
+  background: transparent;
+  text-decoration: underline;
+  color: inherit;
+  border: 0;
+  box-shadow: none;
+}

@@ -43,11 +43,9 @@ function navigate(action) {
   if (action === "select") return current.click();
   const [dx, dy] = action;
   if (dy && current.matches("#library .controls button")) {
+    const position = [...current.parentElement.children].indexOf(current) + 1;
     const column = items.filter((el) =>
-      el.matches(
-        "#library .controls button:" +
-          (current.matches(":first-child") ? "first-child" : "last-child"),
-      ),
+      el.matches(`#library .controls button:nth-child(${position})`),
     );
     const adjacent = column[column.indexOf(current) + dy];
     if (adjacent) return focus(adjacent);

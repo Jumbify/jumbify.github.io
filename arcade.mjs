@@ -2,7 +2,17 @@
 // a seat, score, or destination supplied by a controller.
 export function route(s, me, m) {
   if (s.phase !== "playing" || m.turn !== s.turn) return;
-  const host = me === -1;
+  const host = me === -1 || (s.phonesOnly && s.players[me]?.token === s.host);
+  // Only the simulating phone can publish the ring and bot positions.
+  if (host && s.phonesOnly && m.type === "arena") {
+    if (
+      Array.isArray(m.arena) &&
+      m.arena.length === 2 + 7 * s.players.length &&
+      m.arena.every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
+    )
+      return { broadcast: true, data: { arena: m.arena, turn: s.turn } };
+    return;
+  }
   if (host && (!Number.isInteger(m.to) || !s.players[m.to])) return;
   const to = host ? s.players[m.to].token : s.host;
   if (host && m.type === "cue" && ["ready", "go", "out"].includes(m.cue))

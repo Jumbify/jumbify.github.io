@@ -1,5 +1,5 @@
 import { loop, realtime, controller } from "./realtime.js";
-import { arena, step } from "./arena.js";
+import { arena, step, snapshot, restore } from "./arena.js";
 import { age, gains } from "./motion.js";
 
 const colors = [
@@ -299,13 +299,15 @@ export function dispose() {
   current = null;
 }
 export function packet(data) {
-  if (data.cue && current?.turn === data.turn) current.cue?.(data.cue);
+  if (data.arena && current?.turn === data.turn) current.display?.(data.arena);
+  else if (data.cue && current?.turn === data.turn) current.cue?.(data.cue);
   else current?.net.receive(data);
 }
 export function knockout(room, g, send, escape) {
   const { turn, players, host, me, round, phase } = g;
+  const leader = host || g.owner;
   if (current?.turn === turn) {
-    if (host) current.sync();
+    if (leader) current.sync();
     return;
   }
   dispose();
@@ -349,7 +351,7 @@ export function knockout(room, g, send, escape) {
       : bot("#a9adc4", true) + bot("#a9adc4", true);
     room.innerHTML = `<section class="ko-results${final ? " ko-final" : ""}" >
       <div class="ko-spot${stars.length ? "" : " ko-double"}" style="--bots:${stars.length || 2}"><i class="ko-lamps"></i><i class="ko-beam"></i><div>${bots}</div></div>
-      <div class="ko-verdict"><small>Knockout · Round ${round}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (host ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : "<p>Next round coming up…</p>"}</div></section>`;
+      <div class="ko-verdict"><small>Knockout · Round ${round}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : "<p>Next round coming up…</p>"}</div></section>`;
     // The name fills its line, however long it is.
     const lead = room.querySelector("h2 b");
     const ruler = document.createElement("canvas").getContext("2d");
@@ -358,7 +360,7 @@ export function knockout(room, g, send, escape) {
       "--ems",
       Math.max(3.4, ruler.measureText(lead.textContent.toUpperCase()).width / 100 + lead.textContent.length * 0.03),
     );
-    if (host && final)
+    if (leader && final)
       room.querySelector("#reset").onclick = () => send({ type: "reset" });
     return;
   }
@@ -370,6 +372,7 @@ export function knockout(room, g, send, escape) {
     .join("");
   let path,
     stop = () => {},
+    unbind = () => {},
     world;
   const net = realtime(g, send, (value) => {
     if (path && path.textContent !== value) path.textContent = value;
@@ -383,6 +386,7 @@ export function knockout(room, g, send, escape) {
     net,
     sync() {
       resend();
+      if (g.phonesOnly) return;
       world.bodies.forEach((p) =>
         send({
           type: "cue",
@@ -394,59 +398,14 @@ export function knockout(room, g, send, escape) {
     },
     close() {
       stop();
+      unbind();
       net.close();
     },
   };
   if (host) {
     room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Knockout</small><h2>Round ${round}</h2><p>First to 3 wins, 7 rounds at most</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
-    room.querySelector("#reset").onclick = () => {
-      if (confirm("Leave the match and clear scores?")) send({ type: "reset" });
-    };
-    const sound = room.querySelector("#sound");
-    const label = () =>
-      (sound.textContent = muted || !audio ? "Enable effects" : "Mute effects");
-    sound.onclick = () => {
-      muted = audio ? !muted : false;
-      if (!muted) enableSound();
-      label();
-    };
-    label();
-    world = arena(players.length, round);
-    current.sync();
-    const stage = room.querySelector("canvas");
-    const art = painter(stage, world, players);
-    const tip = room.querySelector("#tip");
-    const labels = room.querySelectorAll(".ko-scores div");
-    function effect(type, p) {
-      art.burst(type, p);
-      if (type === "dash") tone(165, 700, 0.16);
-      if (type === "hit") tone(180, 45, 0.13);
-      if (type === "out") {
-        labels[p.id].classList.add("out");
-        fling(stage, p);
-        tone(620, 65, 0.38);
-        send({ type: "cue", to: p.id, cue: "out", turn });
-      }
-    }
-    stop = loop((dt) => {
-      if (world.winner !== null) return;
-      const before = Math.ceil(-world.time);
-      const full = world.radius;
-      step(world, net.read, dt, effect);
-      if (full === 260 && world.radius < full) {
-        tip.textContent = "The ring is shrinking!";
-        tip.className = "alert";
-      }
-      if (before > 0 && Math.ceil(-world.time) !== before) {
-        if (before === 1) {
-          tone(660, 960, 0.28);
-          current.sync();
-        } else tone(330, 330, 0.12);
-      }
-      resend();
-    }, art.draw);
   } else {
-    room.innerHTML = `<section class="ko-phone" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">Relay</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div><div class="ko-me">${bot(colors[me])}</div><p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
+    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? '<canvas width="1280" height="1280" aria-label="Knockout arena"></canvas>' : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
     path = room.querySelector("#path");
     const button = room.querySelector("#dash");
     const pad = room.querySelector(".ko-phone");
@@ -462,13 +421,13 @@ export function knockout(room, g, send, escape) {
       button.disabled = !running || charging;
       room.querySelector(".ko-phone p").textContent =
         cue === "out"
-          ? "Knocked out! Watch the TV."
+          ? g.phonesOnly ? "Knocked out!" : "Knocked out! Watch the TV."
           : running
             ? "Drag to steer · Tap to dash"
-            : "Get ready · Watch the TV";
+            : g.phonesOnly ? "Get ready" : "Get ready · Watch the TV";
     };
     current.cue("ready");
-    stop = controller(room.querySelector("#stick"), button, {
+    unbind = controller(room.querySelector("#stick"), button, {
       move: net.move,
       press() {
         if (button.disabled) return;
@@ -484,4 +443,81 @@ export function knockout(room, g, send, escape) {
       },
     });
   }
+  if (g.owner) {
+    path.insertAdjacentHTML("afterend",
+      ' · <button class="quiet" id="sound"></button> · <button class="quiet" id="reset">End match</button>');
+  }
+  if (leader) {
+    room.querySelector("#reset").onclick = () => {
+      if (confirm("Leave the match and clear scores?")) send({ type: "reset" });
+    };
+    const sound = room.querySelector("#sound");
+    const label = () =>
+      (sound.textContent = muted || !audio ? "Enable effects" : "Mute effects");
+    sound.onclick = () => {
+      muted = audio ? !muted : false;
+      if (!muted) enableSound();
+      label();
+    };
+    label();
+  }
+  if (!host && !g.phonesOnly) return;
+  world = arena(players.length, round);
+  const stage = room.querySelector("canvas");
+  const art = painter(stage, world, players);
+  const updatePad = () => {
+    const cue = !world.bodies[me].alive ? "out" : world.time < 0 ? "ready" : "go";
+    if (stage.parentElement.dataset.cue !== cue) current.cue(cue);
+  };
+  if (!leader) {
+    current.display = (frame) => {
+      restore(world, frame);
+      updatePad();
+      art.draw();
+    };
+    art.draw();
+    return;
+  }
+  current.sync();
+  let published = -Infinity;
+  const tip = room.querySelector("#tip");
+  const labels = room.querySelectorAll(".ko-scores div");
+  function effect(type, p) {
+    art.burst(type, p);
+    if (type === "dash") tone(165, 700, 0.16);
+    if (type === "hit") tone(180, 45, 0.13);
+    if (type === "out") {
+      labels[p.id]?.classList.add("out");
+      fling(stage, p);
+      tone(620, 65, 0.38);
+      if (host) send({ type: "cue", to: p.id, cue: "out", turn });
+    }
+  }
+  stop = loop((dt) => {
+    if (world.winner !== null) return;
+    const before = Math.ceil(-world.time);
+    const full = world.radius;
+    step(world, net.read, dt, effect);
+    if (tip && full === 260 && world.radius < full) {
+      tip.textContent = "The ring is shrinking!";
+      tip.className = "alert";
+    }
+    if (before > 0 && Math.ceil(-world.time) !== before) {
+      if (before === 1) {
+        tone(660, 960, 0.28);
+        current.sync();
+      } else tone(330, 330, 0.12);
+    }
+    resend();
+  }, () => {
+    art.draw();
+    if (g.phonesOnly) {
+      updatePad();
+      // Cap relay traffic independently of the phone's refresh rate.
+      if (world.time - published >= 1 / 25) {
+        send({ type: "arena", arena: snapshot(world), turn });
+        published = world.time;
+      }
+    }
+  });
 }

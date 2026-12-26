@@ -49,7 +49,7 @@ const speed = (color, frames) =>
 
 const steer = svg(
   "ko-steer",
-  "A thumb drags the stick to move a fighter on the TV, then taps Dash to charge",
+  "A thumb drags the stick to move a fighter in the ring, then taps Dash to charge",
   `<rect x="12" y="46" width="238" height="148" rx="24" fill="#171a45" stroke="#7d86dd" stroke-width="4"/>
 <circle cx="82" cy="120" r="50" fill="#262a60" stroke="${pink}" stroke-width="4"/>
 <path d="M82 78l7 9H75zM82 162l7-9H75zM40 120l9-7v14zM124 120l-9-7v14z" fill="#8f98ee"/>
@@ -377,7 +377,7 @@ ${pip(78, "")}${pip(136, "")}${pip(
 export default [
   {
     title: "Steer with your thumb",
-    text: "Drag the stick on your phone. Watch the TV to see where you’re going.",
+    text: "Drag the stick on your phone. Steer your fighter inside the ring.",
     art: steer,
   },
   {

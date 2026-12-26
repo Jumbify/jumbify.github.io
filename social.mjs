@@ -204,7 +204,7 @@ export function view(s, me) {
         choices: s.players.map((p) => p.name),
         note:
           me in s.entries
-            ? "Vote locked. Watch the TV!"
+            ? "Vote locked. Waiting for the reveal."
             : "Pick one person, including yourself. Votes stay secret.",
       }
     : {

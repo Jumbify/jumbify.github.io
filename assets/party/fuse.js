@@ -182,10 +182,40 @@ function drop(list, before, after) {
   });
 }
 
+function controls(panel, end, send) {
+  const labelText = end ? "Play again" : "Back to lobby";
+  panel.insertAdjacentHTML("beforeend",
+    `<div class="sf-controls"><button id="reset" class="${end ? "" : "quiet"}">${labelText}</button>
+     <button id="sf-audio" class="quiet"></button></div>`);
+  const sound = panel.querySelector("#sf-audio");
+  function label() {
+    sound.textContent =
+      muted || audio?.state !== "running" ? "Enable effects" : "Mute effects";
+  }
+  label();
+  sound.onclick = () => {
+    muted = !muted && audio?.state === "running";
+    if (!muted) unlockFuse();
+    audio?.addEventListener("statechange", label, { once: true });
+    label();
+  };
+  panel.querySelector("#reset").onclick = () => {
+    if (end || confirm("End this game and reset lives?"))
+      send({ type: "reset" });
+  };
+}
+
 export function renderFuse(room, g, send, escape) {
   const { players, me, host, phase, turn, holder, targets, task } = g;
   const lit = phase === "lit",
     end = phase === "survivor";
+  const managesRoom = host || g.owner;
+  // Keep the owner's ticking in sync even as their phone changes into a puzzle.
+  if (managesRoom) {
+    clearInterval(timer);
+    if (lit && !g.paused)
+      timer = setInterval(() => tone(), [0, 850, 440, 205][g.tempo]);
+  }
   const name = (i) => escape(players[i].name);
   // The fuse only burns across between rounds. A pass is too quick for it, and
   // nothing may cover a challenge while the real one is burning.
@@ -209,6 +239,7 @@ export function renderFuse(room, g, send, escape) {
         '<div class="panel sf" data-turn="' +
         turn +
         '"><h2>Pass to…</h2><div class="sf-pass"></div></div>';
+      if (managesRoom) controls(room.firstChild, end, send);
       list = room.querySelector(".sf-pass");
       // Set once so the buttons never resize under a finger.
       list.classList.toggle("sf-few", targets.length < 5);
@@ -240,7 +271,7 @@ export function renderFuse(room, g, send, escape) {
   )?.getBoundingClientRect();
   // The host keeps focus until the reset button changes meaning at the end.
   const focused =
-    host &&
+    managesRoom &&
     phase !== "survivor" &&
     room.contains(document.activeElement) &&
     document.activeElement.id;
@@ -251,8 +282,11 @@ export function renderFuse(room, g, send, escape) {
     turn +
     '"></div>';
   const panel = room.firstChild;
-  if (task)
-    return play(panel, task, (answer) => send({ type: "solve", turn, answer }));
+  if (task) {
+    play(panel, task, (answer) => send({ type: "solve", turn, answer }));
+    if (managesRoom) controls(panel, end, send);
+    return;
+  }
   const star = end ? g.winner : holder;
   const mine = star === me;
   const headline = g.paused
@@ -285,7 +319,7 @@ export function renderFuse(room, g, send, escape) {
         : players[me].score
           ? "You have " + players[me].score + " of 3 lives"
           : "You’re out · Watch the finish!";
-  if (host && lit && !g.paused) panel.dataset.tempo = g.tempo;
+  if (lit && !g.paused) panel.dataset.tempo = g.tempo;
   const icon = end ? bomb("sf-out-cold") : lit ? bomb() : scorch;
   // Most lives first. A blast starts from the order before it.
   const order = (lives) =>
@@ -340,39 +374,16 @@ export function renderFuse(room, g, send, escape) {
     (players.length < 5 ? players.length : players.length < 7 ? 3 : 4) +
     '">' +
     order(lives).map(seat).join("") +
-    "</div>" +
-    (host
-      ? '<div class="sf-controls"><button id="reset"' +
-        (end ? ">Play again" : ' class="quiet">Back to lobby') +
-        '</button><button id="sf-audio" class="quiet"></button></div>'
-      : "");
+    "</div>";
+  if (managesRoom) controls(panel, end, send);
   if (blast) {
     const before = [...lives];
     before[holder]++;
     drop(panel.querySelector(".sf-seats"), order(before), order(lives));
   }
-  if (!host) return;
-  const sound = panel.querySelector("#sf-audio");
-  function label() {
-    sound.textContent =
-      muted || audio?.state !== "running" ? "Enable effects" : "Mute effects";
-  }
-  label();
-  sound.onclick = () => {
-    muted = !muted && audio?.state === "running";
-    if (!muted) unlockFuse();
-    audio?.addEventListener("statechange", label, { once: true });
-    label();
-  };
-  panel.querySelector("#reset").onclick = () => {
-    if (end || confirm("End this game and reset lives?"))
-      send({ type: "reset" });
-  };
+  if (!managesRoom) return;
   if (focused)
     document.getElementById(focused)?.focus({ preventScroll: true });
-  clearInterval(timer);
-  if (lit && !g.paused)
-    timer = setInterval(() => tone(), [0, 850, 440, 205][g.tempo]);
   if (lastTurn !== turn) {
     if (!lit) tone(true);
     const carried = panel.querySelector(".sf-seats .sf-bomb");
