@@ -100,7 +100,7 @@ const pass = scene(
   `<rect x="13" y="9" width="192" height="222" rx="26" fill="#0a0d1c" stroke="#7180b8" stroke-width="3"/>
 <rect x="21" y="17" width="176" height="206" rx="19" fill="#43264b"/>
 ${text(109, 49, 22, "#fff", "Pass to…")}
-${passButton(64, "Mia", 3)}${passButton(141, "Leo", 2)}
+${passButton(64, "Mia", 2)}${passButton(141, "Leo", 1)}
 <rect x="29" y="141" width="160" height="66" rx="13" fill="none" stroke="#ff4f69" stroke-width="5">${show(1.5)}</rect>
 <path d="M310 170Q352 88 423 142" fill="none" stroke="#ffcf42" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 11" opacity=".75"/>
 <g opacity=".45">${face(258, 44, "#8fa0c8")}</g>${text(258, 91, 18, "#b6c1e2", "Ava")}
@@ -124,7 +124,7 @@ ${face(258, 178, "#55acff")}${text(258, 226, 18, "#fff", "You")}
 </g>`,
 );
 
-/* 3. The blast costs Leo a last life, leaving Mia as the survivor. */
+/* 3. The blast costs Leo his last life, leaving Mia as the survivor. */
 const seat = (x, name, fill = "#fff", opacity = 0.09) =>
   `<rect x="${x}" y="54" width="142" height="174" rx="18" fill="${fill}" fill-opacity="${opacity}"/>${text(x + 71, 176, 22, "#fff", name)}`;
 const burst =
@@ -132,7 +132,7 @@ const burst =
 
 const survive = scene(
   "sf3",
-  "The bomb explodes on Leo, who loses a last life. Mia is the last one standing and wins.",
+  "The bomb explodes on Leo, who loses his last life. Mia is the last one standing and wins.",
   `<g opacity="0">${anim("opacity", [0, 1], [2, 1], [2.1, 0], [5.8, 0], [6, 1])}${text(240, 39, 26, "#ffcf42", "Tick… tick… tick…")}</g>
 <g>${show(2.1, 3.7)}${text(240, 41, 34, "#ff6b52", "BOOM! −1 life")}</g>
 <g opacity="0">${show(3.9)}${text(240, 40, 30, "#ffcf42", "Mia wins!")}</g>
@@ -173,18 +173,18 @@ ${hearts(394, 203, 2)}
 
 export default [
   {
-    title: "Beat the challenge",
-    text: "Bomb on your phone? Solve a quick puzzle. Here, match the ink, not the word.",
+    title: "Tap the ink color",
+    text: "Solve the puzzle to pass the bomb. Here, RED is printed in blue, so tap Blue.",
     art: solve,
   },
   {
-    title: "Pass it on",
-    text: "Pick who gets it next. No throwing it straight back unless only two remain.",
+    title: "The fuse keeps burning",
+    text: "Tap a name to pass the bomb. The timer doesn’t reset.",
     art: pass,
   },
   {
-    title: "Don’t get caught",
-    text: "Boom! Leo loses a life. You get three. Last player standing wins!",
+    title: "Down to Mia and Leo",
+    text: "You start with three lives. Each blast costs you one. Last player left wins.",
     art: survive,
   },
 ];

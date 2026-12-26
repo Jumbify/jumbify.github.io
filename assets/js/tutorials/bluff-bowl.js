@@ -150,18 +150,18 @@ ${pop(4)}</g></g>
 
 export default [
   {
-    title: "Write a believable fake",
-    text: "A love apple? Try “cherry.” Make up a fake answer your friends might buy.",
+    title: "Make up an answer",
+    text: "“Love apple” sounds like it could mean cherry. Type that and see who buys it.",
     art: write,
   },
   {
-    title: "Vote for the truth",
-    text: "Pick the real answer from the bluffs. You can’t vote for your own.",
+    title: "Which one’s real?",
+    text: "Find the real answer among the bluffs. You can’t vote for your own.",
     art: vote,
   },
   {
-    title: "Fool friends, earn points",
-    text: "Get 2 for finding or writing the truth, plus 1 for each player you fool.",
+    title: "Two people bought it",
+    text: "You get 1 point for each friend you fooled and 2 for spotting the truth.",
     art: score,
   },
 ];

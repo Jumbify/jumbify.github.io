@@ -121,17 +121,17 @@ ${pop(162, 46, 3.5, `<rect x="-50" y="-17" width="100" height="34" rx="9" fill="
 export default [
   {
     title: "Write two punchlines",
-    text: "Answer two prompts in secret. A different rival is writing for each one.",
+    text: "Answer both prompts on your phone. Each time, someone else gets the same prompt.",
     art: write,
   },
   {
-    title: "Vote for the funniest",
-    text: "Snack Butler or Hey, Drop That? Vote for your favorite. Writers sit this one out.",
+    title: "What would your dog say?",
+    text: "Pick the funnier answer. If you wrote one of these, you sit out this vote.",
     art: vote,
   },
   {
-    title: "Every vote is a point",
-    text: "See who wrote what and score. The highest total after two rounds wins!",
+    title: "Two votes for Mia",
+    text: "Each vote earns a point. Whoever has the most after two rounds wins.",
     art: score,
   },
 ];

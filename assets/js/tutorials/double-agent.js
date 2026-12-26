@@ -184,18 +184,18 @@ const accusations = scene(
 
 export default [
   {
-    title: "Check your secret role",
-    text: "The Handler and hidden Agent see GUITAR. Can the Analysts figure it out?",
+    title: "Keep your role secret",
+    text: "The Handler and the Agent know the word. The Agent tries to throw you off.",
     art: roles,
   },
   {
-    title: "Ask out loud",
-    text: "Ask yes or no questions. The Handler taps answers. The Agent tries to mislead you.",
+    title: "“Is it musical?”",
+    text: "Ask yes or no questions out loud. The Handler taps Solved when you guess the word.",
     art: questions,
   },
   {
-    title: "Expose the Agent",
-    text: "Solving earns 2 points and a right vote earns 1. A tied vote lets the Agent escape.",
+    title: "Who steered you wrong?",
+    text: "Vote for the Agent. A correct vote earns a point, even if the Agent escapes on a tie.",
     art: accusations,
   },
 ];
