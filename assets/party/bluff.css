@@ -5,10 +5,9 @@
 body[data-mode="bluff"] {
   --theme: #61dcc7;
   --pop: #f5fa68;
-  /* Mown turf and yard lines. */
-  --day: repeating-linear-gradient(90deg, #ffffff99 0 3px, #9bd67a 3px 8vw, #8dcb6c 8vw 16vw);
-  --night: repeating-linear-gradient(90deg, #ffffff30 0 3px, #16350f 3px 8vw, #1b3f13 8vw 16vw);
-  --night-panel: #0f2c1c;
+  --day: repeating-linear-gradient(90deg, #ffffffb0 0 4px, #9bd67a 4px 8vw, #8bc96a 8vw 16vw);
+  --night: repeating-linear-gradient(90deg, #ffffff38 0 4px, #16350f 4px 8vw, #1c4214 8vw 16vw);
+  --night-panel: #0b2518;
 }
 [data-game="bluff"] {
   --paper: #d5eeda;
@@ -35,126 +34,435 @@ body[data-mode="bluff"] {
   transform: rotate(-4deg);
   box-shadow: 0 0.8cqw #072a33;
 }
-body[data-mode="bluff"] #room .panel {
-  border: 6px double #123e47;
-  border-radius: 8px;
+
+/* Trivia as the big match: a scoreboard over the pitch. Anything that can
+   change is a two-tone tile with hinges, and it flips when it does. */
+body[data-mode="bluff"] {
+  --board: #fbf6e0;
+  --rule: #14402c;
+  --tile: #17452f;
+  --tile-low: #113725;
+  --cream: #fff7dc;
+  --gold: #ffd94a;
+  --serif: 900 1em/1.15 Georgia, "Times New Roman", serif;
+  /* No seam across the middle: it would strike through the words. */
+  --hinge: linear-gradient(#04160d, #04160d);
+  --flap:
+    var(--hinge) 0 50% / 4px 7px no-repeat,
+    var(--hinge) 100% 50% / 4px 7px no-repeat,
+    linear-gradient(var(--tile) 50%, var(--tile-low) 50%);
+  --enter: bb-enter;
+  --enter-time: 460ms;
+  --join: bb-turn;
+  --lock: bb-turn;
+  --gain: bb-turn;
 }
-[data-theme="light"] body[data-mode="bluff"] #room .panel {
-  background: #f4fae9;
-}
-body[data-mode="bluff"] .round :is(.picks, .answers) div {
-  background: #d6eee0;
-}
-[data-theme="dark"] [data-game="bluff"] {
-  --paper: #0b444a;
+[data-theme="dark"] body[data-mode="bluff"] {
+  --board: #0b2518;
+  --rule: #e9d98f;
+  --tile: #22593f;
+  --tile-low: #1a4831;
 }
 
+/* The pitch: hash marks, painted yard numbers and bunting. */
+[data-mode="bluff"] > .backdrop {
+  display: block;
+}
+[data-mode="bluff"] > .backdrop i {
+  --paint: #ffffffd9;
+  position: absolute;
+  inset: 0;
+}
+[data-theme="dark"] [data-mode="bluff"] > .backdrop i {
+  --paint: #ffffff5c;
+}
+[data-mode="bluff"] > .backdrop i:nth-child(1) {
+  background:
+    repeating-linear-gradient(90deg, var(--paint) 0 4px, transparent 4px 1.6vw) 0 12px / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, var(--paint) 0 4px, transparent 4px 1.6vw) 0 calc(100% - 12px) / 100% 14px no-repeat;
+}
+[data-mode="bluff"] > .backdrop i:nth-child(2) {
+  inset: auto 0 34px;
+  color: var(--paint);
+  font: 900 max(40px, 5.6vh) / 1 Georgia, serif;
+}
+[data-mode="bluff"] > .backdrop i:nth-child(2)::before {
+  content: "10  20  30  40  50  40  30  20  10";
+  display: block;
+  font-style: normal;
+  text-align: center;
+  white-space: pre;
+  word-spacing: 3.1vw;
+}
+[data-mode="bluff"] > .backdrop i:nth-child(3) {
+  inset: 0 0 auto;
+  height: 26px;
+  background:
+    linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 3px no-repeat,
+    conic-gradient(from -32deg at 50% 100%, var(--one) 64deg, transparent 0) 0 0 / 96px 26px repeat-x,
+    conic-gradient(from -32deg at 50% 100%, var(--two) 64deg, transparent 0) 48px 0 / 96px 26px repeat-x;
+  --one: #ffd94a;
+  --two: #fffdf0;
+}
+[data-theme="dark"] [data-mode="bluff"] > .backdrop i:nth-child(3) {
+  --one: #a98718;
+  --two: #2d6b49;
+}
+[data-mode="bluff"] > .backdrop i:nth-child(n + 4) {
+  display: none;
+}
+body[data-mode="bluff"] header {
+  padding-top: 22px;
+}
+
+/* The board, with its double rule. */
+html[data-theme] body[data-mode="bluff"] #room .panel {
+  border: 7px double var(--rule);
+  border-radius: 4px;
+  background: var(--board);
+}
+html[data-theme] body[data-mode="bluff"] #room .lobby .panel:first-child {
+  background: var(--tile-low);
+  border-color: var(--gold);
+  color: var(--cream);
+}
+[data-mode="bluff"] .lobby .panel:first-child h2 {
+  color: var(--gold);
+}
+body[data-mode="bluff"] #room .panel :is(h2, h3, #start),
+[data-mode="bluff"] .round > .row small {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+body[data-mode="bluff"] #room .panel h3,
+body[data-mode="bluff"] #room .lobby h2,
+body[data-mode="bluff"] #start {
+  text-transform: uppercase;
+}
+[data-mode="bluff"] .round > .row {
+  padding-bottom: 0.45em;
+  border-bottom: 5px double var(--rule);
+}
 body[data-mode="bluff"] #room .round h2 {
-  font-family: Georgia, serif;
-  letter-spacing: -0.02em;
+  font-family: Georgia, "Times New Roman", serif;
   text-wrap: balance;
 }
-[data-mode="bluff"] .round :is(.picks, .answers) {
+body[data-mode="bluff"] #room .round #clock {
+  padding: 0.12em 0.4em;
+  border-radius: 4px;
+  background: var(--flap);
+  color: var(--gold);
+  font-family: Georgia, serif;
+  font-weight: 900;
+}
+body[data-mode="bluff"] #room .round #clock.urgent {
+  color: #ffc2a8;
+}
+
+/* The team sheet. A tile flips to a tick as each player locks in. */
+[data-mode="bluff"] :is(.crew .person, .roster span)::before {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.35em;
+  margin-right: 0.45em;
+  border-radius: 3px;
+  background: linear-gradient(var(--tile) 50%, var(--tile-low) 50%);
+  color: transparent;
+  font: 900 0.9em/1 system-ui;
+  vertical-align: 0;
+}
+[data-mode="bluff"] .roster .done::before {
+  background: linear-gradient(var(--gold) 50%, #f3c62c 50%);
+  color: #14301f;
+}
+[data-mode="bluff"] .tick {
+  display: none;
+}
+[data-mode="bluff"] .roster {
+  gap: 0.4em 1.5em;
+  font-weight: 800;
+}
+[data-mode="bluff"] .roster span:not(.done) {
+  opacity: 0.8;
+}
+.bb-tip {
+  margin-top: 1em;
+}
+body[data-mode="bluff"] #hurry {
+  text-align: left;
+}
+.bb-ready {
+  width: min(190px, 30vh);
+  aspect-ratio: 432 / 372;
+  margin: 8px auto 16px;
+  background:
+    url(./bluff-shades.svg) center / contain no-repeat,
+    url(./bluff-trophy.svg) center / contain no-repeat;
+}
+.bb-tip b {
+  font: italic 900 1.05em/1.3 Georgia, serif;
+}
+body[data-mode="bluff"] #room .round input {
+  border: 3px solid var(--rule);
+  border-radius: 4px;
+}
+body[data-mode="bluff"] #room .round form button {
+  width: 100%;
+  border-radius: 6px;
+}
+
+/* Answers are scoreboard tiles. On a phone they stand proud of the board. */
+[data-mode="bluff"] .round .picks > * {
+  gap: 0.7em;
+  border: 0;
+  border-radius: 4px;
+  background: var(--flap);
+  color: var(--cream);
+  font: 900 1em/1.2 Georgia, "Times New Roman", serif;
   text-wrap: pretty;
 }
-[data-mode="bluff"] .round .picks > * {
-  border: 2px solid #123e47;
-  color: #10282d;
-  font-weight: 800;
+html[data-theme] body[data-mode="bluff"] #room .round .picks > * {
+  background: var(--flap);
+  color: var(--cream);
+}
+html[data-theme] body[data-mode="bluff"] #room .round .picks > button {
+  min-height: 54px;
+  box-shadow: 0 4px #d9a900;
+}
+html[data-theme="light"] body[data-mode="bluff"] #room .round .picks > button {
+  box-shadow: 0 4px #04160d;
+}
+html[data-theme] body[data-mode="bluff"] #room .round .picks > button:active {
+  box-shadow: none;
+}
+[data-mode="bluff"] .round .picks b {
+  flex: none;
+  min-width: 1em;
+  background: none;
+  color: var(--gold);
+  font-size: 1.35em;
+  line-height: 1;
 }
 [data-mode="bluff"] .round .picks span {
   flex: 1;
   min-width: 0;
 }
-[data-mode="bluff"] .round .picks b {
-  flex: none;
-  background: #123e47;
-}
 [data-mode="bluff"] .round em {
   font-style: normal;
 }
-.bb-tag {
-  flex: none;
-  padding: 0.15em 0.6em;
-  border-radius: 1em;
-  background: #123e47;
-  color: white;
-  font-size: 0.8em;
-  font-weight: 800;
-}
 /* Your own bluff stays readable, and says why it cannot be picked. */
-body[data-mode="bluff"] #room .picks button:disabled {
+html[data-theme] body[data-mode="bluff"] #room .round .picks > button:disabled {
   opacity: 1;
-  background: #dde5e1;
-  border-style: dashed;
+  background: none;
+  color: inherit;
+  outline: 2px dashed var(--rule);
+  outline-offset: -2px;
+  box-shadow: none;
 }
-.bb-tip {
-  margin-top: 1em;
-  padding: 0.6em 0.8em;
-  border-left: 5px solid #d99a00;
-  border-radius: 4px;
-  background: #fff1a4;
-  color: #10282d;
+[data-mode="bluff"] .round .picks button:disabled b {
+  color: inherit;
 }
-[data-mode="bluff"] .roster span {
-  padding: 0.3em 0.75em;
-  border: 2px solid #123e4755;
-  border-radius: 2em;
-  opacity: 1;
-  font-weight: 800;
+[data-mode="bluff"] .picks button:disabled {
+  flex-wrap: wrap;
 }
-[data-mode="bluff"] .roster .done {
-  border-color: #11634c;
-  background: #a2f4c7;
-  color: #10382c;
+[data-mode="bluff"] .round .picks button:disabled span {
+  flex-basis: 40%;
 }
-[data-theme="dark"] [data-mode="bluff"] .roster span:not(.done) {
-  border-color: #ffffff59;
-  background: #ffffff12;
+.picks .bb-tag {
+  flex: none;
+  font: italic 700 0.88em/1 Georgia, serif;
 }
-/* The Truth card already carries this line. */
+
+/* Results. The Truth tile already carries the note. */
 body[data-mode="bluff"][data-phase="report"] .result > .note {
   display: none;
 }
-[data-mode="bluff"] .round .answers > div {
-  position: relative;
-  color: #10282d;
+[data-mode="bluff"] .round .answers {
+  gap: 0.45em;
 }
-[data-mode="bluff"] .answers > div:has(.bb-points) {
-  padding-right: 3.4em;
+html[data-theme] body[data-mode="bluff"] #room .round .answers > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  padding: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--flap);
+  color: var(--cream);
+  animation: bb-turn-over 460ms calc(var(--at) + var(--since)) backwards;
+}
+[data-mode="bluff"] .round .answers .bb-face {
+  position: relative;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15em;
+  padding: 0.6em 0.8em;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  animation: bb-face 230ms calc(var(--at) + 230ms + var(--since)) step-end backwards;
+}
+[data-mode="bluff"] :is(.answers .bb-face > *, .picks > div > span) {
+  color: var(--cream);
+}
+[data-mode="bluff"] .answers .bb-face .bb-points {
+  color: var(--gold);
+}
+[data-mode="bluff"] .answers .bb-face b {
+  font: var(--serif);
+  font-size: 1.12em;
+}
+[data-mode="bluff"] .answers .bb-face:has(.bb-points) {
+  padding-right: 3.2em;
 }
 [data-mode="bluff"] .answers strong {
   display: inline;
   font-size: 1em;
   letter-spacing: 0;
 }
-[data-mode="bluff"] .answers .bb-mine {
-  outline: 3px dashed #123e47;
-}
-[data-theme="dark"] [data-mode="bluff"] .answers .bb-mine {
-  outline-color: #ffdf58;
-}
 [data-mode="bluff"] .answers .bb-truth {
   grid-column: 1 / -1;
 }
-[data-mode="bluff"] .answers .bb-truth b {
-  font: 900 1.4em/1.15 Georgia, serif;
+[data-mode="bluff"] .answers .bb-truth .bb-face {
+  align-items: center;
+  text-align: center;
+  background:
+    linear-gradient(#8a6a00, #8a6a00) 0 50% / 5px 9px no-repeat,
+    linear-gradient(#8a6a00, #8a6a00) 100% 50% / 5px 9px no-repeat,
+    linear-gradient(var(--gold) 50%, #f7cc33 50%);
 }
-.bb-points,
-.bb-you b {
-  border-radius: 0.4em;
-  padding: 0.1em 0.45em;
-  background: #ffdf58;
-  color: #10282d;
-  font-weight: 900;
+[data-mode="bluff"] .answers .bb-truth .bb-face > * {
+  color: #14301f;
+}
+[data-mode="bluff"] .answers .bb-truth b {
+  font-size: 1.7em;
+  text-transform: uppercase;
+}
+[data-mode="bluff"] .answers .bb-truth .bb-tag {
+  font: italic 900 1em/1.2 Georgia, serif;
 }
 .bb-points {
   position: absolute;
-  top: 0.5em;
-  right: 0.6em;
+  top: 50%;
+  right: 0.5em;
+  translate: 0 -50%;
+  color: var(--gold);
+  font: 900 1.6em/1 Georgia, serif;
+}
+.bb-yours {
+  animation: bb-show 250ms calc(var(--truth) + 500ms + var(--since)) backwards;
 }
 .bb-you {
+  margin-bottom: 0.5em;
   font-weight: 800;
+}
+.bb-you b {
+  font: 900 1.25em/1 Georgia, serif;
+}
+body[data-mode="bluff"]:not(.shared) .answers .bb-truth {
+  order: -1;
+}
+
+body[data-mode="bluff"]:not(.shared) #room .result h3 {
+  font-size: 19px;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+/* Standings: the score is a tile, and it spins as it counts. */
+[data-mode="bluff"] .standings {
+  row-gap: 3px;
+}
+[data-mode="bluff"] .standings div {
+  border-bottom: 1px solid var(--rule);
+  background: var(--board);
+}
+[data-mode="bluff"] .standings .me {
+  background: color-mix(in srgb, var(--gold) 30%, var(--board));
+}
+[data-mode="bluff"] .standings i {
+  font: 900 1em/1 Georgia, serif;
+  opacity: 1;
+}
+[data-mode="bluff"] .standings .lead {
+  font-weight: inherit;
+}
+[data-mode="bluff"] .standings b {
+  min-width: 2em;
+  padding: 0.15em 0.35em;
+  border-radius: 3px;
+  background: var(--flap);
+  color: var(--gold);
+  font: 900 1.05em/1.2 Georgia, serif;
+  text-align: center;
+}
+[data-mode="bluff"] .standings .gain {
+  font: 900 1.05em/1 Georgia, serif;
+  margin-right: 0.4em;
+}
+[data-mode="bluff"] .standings .tally b {
+  animation: bb-spin 200ms var(--tally) 3 linear;
+}
+[data-mode="bluff"] .place {
+  animation: bb-show 250ms calc(var(--truth) + 1650ms + var(--since)) backwards;
+}
+
+/* The final: a blank board flips to the name, then the trophy arrives and
+   puts its sunglasses on. */
+html[data-theme] body[data-mode="bluff"] #room .round .winner {
+  --win: bb-champion;
+  --win-at: calc(var(--truth) + 2050ms);
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.42em 0.8em 0.42em 2.75em;
+  border-radius: 6px;
+  background: var(--flap);
+  color: var(--gold);
+  text-align: center;
+}
+[data-mode="bluff"] .winner::before,
+[data-mode="bluff"] .winner::after {
+  content: "";
+  position: absolute;
+  left: 0.3em;
+  top: 50%;
+  width: 2.2em;
+  height: 1.9em;
+  margin-top: -0.95em;
+  background: url(./bluff-trophy.svg) center / contain no-repeat;
+  animation: bb-trophy 620ms calc(var(--truth) + 2550ms + var(--since)) backwards;
+}
+[data-mode="bluff"] .winner::after {
+  background-image: url(./bluff-shades.svg);
+  animation: bb-shades 520ms calc(var(--truth) + 3250ms + var(--since)) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+body[data-mode="bluff"]:not(.shared) #room .round .winner {
+  font-size: clamp(25px, 7.4vw, 34px);
+}
+
+/* The board flips over between screens. */
+[data-mode="bluff"] > .wipe {
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(5, 1fr);
+  perspective: 1400px;
+  animation: bb-hold calc(var(--enter-time) + 200ms) both;
+}
+[data-mode="bluff"] > .wipe i {
+  display: grid;
+  place-items: center;
+  margin: 1px;
+  border-radius: 4px;
+  background: var(--flap);
+  color: var(--cream);
+  font: 900 min(17vw, 20vh) / 1 Georgia, serif;
+  backface-visibility: hidden;
+  animation: bb-wipe var(--enter-time) calc(var(--d) * 22ms) both;
 }
 
 /* Up to 13 answers can scroll on a phone. Keep the clock in view. */
@@ -163,7 +471,7 @@ body[data-mode="bluff"][data-phase="vote"]:not(.shared) .round .row {
   top: 0;
   z-index: 2;
   padding: 8px 0;
-  background: inherit;
+  background: var(--board);
 }
 
 /* Keep Lock in on screen when a phone is held sideways. */
@@ -177,6 +485,13 @@ body[data-mode="bluff"][data-phase="vote"]:not(.shared) .round .row {
 }
 
 @media (min-width: 851px) {
+  .shared[data-mode="bluff"] {
+    --enter-time: 720ms;
+  }
+  .shared[data-mode="bluff"] .round .picks > div {
+    min-height: 3.2em;
+    animation: bb-turn 340ms calc(380ms + var(--i) * 60ms + var(--since)) backwards;
+  }
   /* Small rooms have space for larger answers and even rows. */
   .shared[data-mode="bluff"] .picks:not(:has(> :nth-child(7))) {
     font-size: 1.25em;
@@ -190,20 +505,167 @@ body[data-mode="bluff"][data-phase="vote"]:not(.shared) .round .row {
     grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
     line-height: 1.25;
   }
-  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) > div {
-    padding: 0.35em 0.5em;
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) .bb-face {
+    padding: 0.25em 0.6em;
+  }
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) > div:not(.bb-truth) b {
+    font: 800 1em/1.18 ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+  }
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) .bb-truth .bb-face {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 1em;
+  }
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) .bb-truth b {
+    font-size: 1.4em;
   }
   .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) .bb-points {
     position: static;
-    padding-block: 0;
+    translate: none;
+    font-size: 1.15em;
+  }
+  .shared[data-mode="bluff"] .split:has(.answers > :nth-child(8)) {
+    grid-template-columns: minmax(0, 1fr) 15.5em;
+    gap: 1em;
+  }
+  .shared[data-mode="bluff"] .split {
+    grid-template-columns: minmax(0, 1fr) 16.5em;
+  }
+  body.shared[data-mode="bluff"] header {
+    margin-bottom: 8px;
+  }
+  .shared[data-mode="bluff"] #qr canvas {
+    width: min(35vh, 100%);
+  }
+  body.shared[data-mode="bluff"] #room .round .winner {
+    font-size: 3.1em;
+  }
+  body.shared[data-mode="bluff"] #room .round:has(.answers > :nth-child(8)) .winner {
+    margin-block: 0.15em 0.25em;
+    font-size: 2em;
   }
 }
-.shared[data-mode="bluff"] .answers > div {
-  animation: bb-in 0.35s calc(var(--i, 0) * 80ms) ease-out backwards;
+
+@keyframes bb-enter {
+  0%, 52% {
+    opacity: 0;
+  }
+  53% {
+    opacity: 1;
+  }
 }
-@keyframes bb-in {
+@keyframes bb-hold {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes bb-wipe {
+  0% {
+    transform: rotateX(-90deg);
+  }
+  30%, 54% {
+    transform: none;
+  }
+  100% {
+    transform: rotateX(90deg);
+  }
+}
+@keyframes bb-turn {
   from {
     opacity: 0;
-    transform: translateY(0.6em);
+    transform: perspective(500px) rotateX(-90deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    transform: perspective(500px) rotateX(14deg);
+  }
+}
+@keyframes bb-turn-over {
+  from {
+    transform: perspective(700px);
+  }
+  50% {
+    transform: perspective(700px) rotateX(90deg);
+  }
+  50.1% {
+    transform: perspective(700px) rotateX(-90deg);
+  }
+  85% {
+    transform: perspective(700px) rotateX(10deg);
+  }
+  to {
+    transform: perspective(700px);
+  }
+}
+@keyframes bb-face {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes bb-show {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes bb-spin {
+  50% {
+    transform: perspective(200px) rotateX(90deg);
+  }
+  50.1% {
+    transform: perspective(200px) rotateX(-90deg);
+  }
+}
+@keyframes bb-champion {
+  from {
+    color: transparent;
+    transform: perspective(900px);
+  }
+  45% {
+    color: transparent;
+    transform: perspective(900px) rotateX(90deg);
+  }
+  45.1% {
+    color: var(--gold);
+    transform: perspective(900px) rotateX(-90deg);
+  }
+  85% {
+    transform: perspective(900px) rotateX(8deg);
+  }
+  to {
+    transform: perspective(900px);
+  }
+}
+@keyframes bb-trophy {
+  from {
+    opacity: 0;
+    transform: translateY(-2.2em) rotate(-16deg);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  62% {
+    transform: translateY(-0.28em) rotate(5deg);
+  }
+  80% {
+    transform: none;
+  }
+  90% {
+    transform: translateY(-0.07em);
+  }
+}
+@keyframes bb-shades {
+  from {
+    opacity: 0;
+    transform: translate(1.6em, -0.7em) rotate(24deg);
+  }
+  30% {
+    opacity: 1;
   }
 }

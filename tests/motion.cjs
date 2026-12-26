@@ -142,6 +142,38 @@ const base = process.argv[2] + "/partygames";
     assert.deepEqual(await tv.locator(".standings b").allTextContents(), totals);
     assert(await tv.isVisible(".pin-flag"));
     console.log("Reload during a reveal passed");
+
+    // Bluff Bowl: scores hold until the truth is out, and a reload skips ahead.
+    const board = await open(1280, 720);
+    await board.goto(base);
+    await board.click("#bluff");
+    await board.waitForSelector("#qr canvas");
+    for (const [i, phone] of phones.entries()) {
+      await phone.goto(board.url());
+      await phone.fill("#name", "Fox" + i);
+      await phone.click("#join button");
+      await phone.waitForSelector("#room .person");
+    }
+    await board.click("#start");
+    await board.click("#skipTutorial");
+    for (const [i, phone] of phones.entries()) {
+      await phone.fill(".round input", "Wrong " + i);
+      await phone.click(".round form button");
+    }
+    for (const phone of phones)
+      await phone.locator('.picks button:enabled:has-text("WRONG")').first().click();
+    await board.waitForSelector(".bb-truth", { state: "attached" });
+    assert.equal(await board.isVisible(".bb-truth .bb-face"), false);
+    assert.deepEqual(await board.locator(".standings b").allTextContents(), ["0", "0", "0"]);
+    assert.equal(await phones[0].isVisible(".bb-yours"), false);
+    await board.waitForSelector(".bb-truth .bb-face", { state: "visible" });
+    await board.waitForFunction(() =>
+      [...document.querySelectorAll(".standings b")].reduce((sum, b) => sum + Number(b.textContent), 0) === 3);
+    await phones[0].waitForSelector(".bb-yours", { state: "visible" });
+    await board.reload();
+    await board.waitForSelector(".bb-truth .bb-face", { state: "visible", timeout: 1000 });
+    assert.equal(await board.locator(".wipe").count(), 0);
+    console.log("Bluff Bowl reveal order passed");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

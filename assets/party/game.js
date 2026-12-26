@@ -551,9 +551,10 @@ function render() {
   draw();
   motion.settle(room);
   const list = room.querySelector(".standings");
-  // Pinpoint waits for its target. Other games start once the result has landed.
+  // Pinpoint waits for its target. Other games start once the result has landed,
+  // and one with a longer reveal sets game.tallyAt while it draws.
   if (list && game.mode !== "pinpoint")
-    motion.tally(list, players, motion.gains(players), motion.age() - 500);
+    motion.tally(list, players, motion.gains(players), motion.age() - (game.tallyAt ?? 500));
 }
 // The hub's cover art introduces each game to the room too.
 const cover = () =>

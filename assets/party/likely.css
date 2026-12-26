@@ -20,18 +20,162 @@ body[data-mode="likely"] {
   letter-spacing: 0;
   color: #a70c54;
 }
-body[data-mode="likely"] #room :is(.lobby, .round) h2 {
+
+/* An awards night with more ribbon than sense: candy stripes behind a frilled
+   card, and one satin sash that everyone is after. */
+body[data-mode="likely"] {
+  --wine: #8b1550;
+  --card: #fff6fb;
+  --frill: #ffffff;
+  --satin: #c81e6c;
+  --shine: #e4408b;
+  --deep: #98104c;
+  --gold: #ffd84d;
+  --enter: likely-enter;
+  --enter-time: 440ms;
+  --join: likely-pin;
+  --lock: likely-pin;
+  --sash:
+    linear-gradient(var(--gold), var(--gold)) 0 9% / 100% 5% no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 0 91% / 100% 5% no-repeat,
+    linear-gradient(var(--deep), var(--satin) 24%, var(--shine) 40%, var(--satin) 62%, var(--deep));
+}
+[data-theme="dark"] body[data-mode="likely"] {
+  --wine: #ffb8dc;
+  --card: #421b35;
+  --frill: #5c2a4b;
+}
+html[data-theme] body[data-mode="likely"] #room :is(.lobby, .joined, .round) h2,
+html[data-theme] body[data-mode="likely"] #room .panel h3 {
   font-family: Lobster, serif;
   font-weight: 400;
   letter-spacing: 0;
-  color: #912051;
+  color: var(--wine);
 }
-[data-theme="dark"] [data-game="likely"] {
-  --paper: #56203f;
+
+/* Scalloped trim along the top and bottom of every card. */
+html[data-theme] body[data-mode="likely"] #room :is(.lobby .panel:first-child, .panel) {
+  --lace: 1.1rem;
+  border: 0;
+  border-radius: 0;
+  padding-block: calc(var(--lace) + 0.9em);
+  background:
+    radial-gradient(circle at 50% 100%, var(--frill) 0.98rem, transparent 1.02rem) left top / 2.1rem var(--lace) round no-repeat,
+    radial-gradient(circle at 50% 0, var(--frill) 0.98rem, transparent 1.02rem) left bottom / 2.1rem var(--lace) round no-repeat,
+    linear-gradient(var(--frill), var(--frill)) 0 var(--lace) / 100% 0.45rem no-repeat,
+    linear-gradient(var(--frill), var(--frill)) 0 calc(100% - var(--lace)) / 100% 0.45rem no-repeat,
+    linear-gradient(var(--card), var(--card)) 0 50% / 100% calc(100% - 2 * var(--lace)) no-repeat;
+}
+html[data-theme] body[data-mode="likely"] #room .lobby .panel:first-child {
+  --card: #ffe67d;
+  --frill: #fff6c9;
+  --wine: #8b1550;
+  color: #43112c;
+}
+
+/* The awning, and two more frills at the foot of the stage. */
+[data-mode="likely"] > .backdrop {
+  display: block;
+}
+[data-mode="likely"] > .backdrop i {
+  --color: #fff;
+  position: absolute;
+  inset: auto 0 0;
+  height: 30px;
+  background: radial-gradient(circle at 50% 100%, var(--color) 29px, transparent 30px) 0 0 / 54px 30px round no-repeat;
+}
+[data-mode="likely"] > .backdrop i:nth-child(1) {
+  bottom: 26px;
+  --color: #ff86bf;
+}
+[data-mode="likely"] > .backdrop i:nth-child(2) {
+  bottom: 12px;
+  left: -27px;
+  --color: #ff9fcd;
+}
+[data-mode="likely"] > .backdrop i:nth-child(3) {
+  bottom: -4px;
+  --color: #ffc0de;
+}
+[data-mode="likely"] > .backdrop i:nth-child(n + 4) {
+  display: none;
+}
+[data-theme="dark"] [data-mode="likely"] > .backdrop i:nth-child(1) {
+  --color: #6d2350;
+}
+[data-theme="dark"] [data-mode="likely"] > .backdrop i:nth-child(2) {
+  --color: #571b40;
+}
+[data-theme="dark"] [data-mode="likely"] > .backdrop i:nth-child(3) {
+  --color: #421b35;
 }
 
 body[data-mode="likely"] #room .round h2 {
+  text-align: center;
   text-wrap: balance;
+}
+body[data-mode="likely"] .round :is(.note, .progress),
+body[data-mode="likely"] .round > p {
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Satin. Forked at both ends, gold along the edges. */
+.sash {
+  --fork: 0.42em;
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0.3em 1.3em 0.34em;
+  color: #fff;
+  font: 400 1em/1.15 Lobster, serif;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: 0 0.05em 0.06em #5c0730;
+  overflow-wrap: anywhere;
+  background: var(--sash);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--fork)) 50%, 100% 100%, 0 100%, var(--fork) 50%);
+}
+.sash-blank {
+  width: min(100%, 13em);
+  height: 2.3em;
+  margin-block: 1.1em 0.4em;
+  rotate: -2deg;
+}
+
+/* Everyone wears a rosette. It turns to satin when they vote. */
+[data-mode="likely"] :is(.crew .person, .roster span)::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 1.16em;
+  margin-right: 0.4em;
+  vertical-align: -0.22em;
+  background: currentColor;
+  -webkit-mask: url(./likely-rosette.svg) center / contain no-repeat;
+  mask: url(./likely-rosette.svg) center / contain no-repeat;
+}
+[data-mode="likely"] :is(.crew .person, .roster .done)::before {
+  background: #d3226f;
+}
+[data-theme="dark"] [data-mode="likely"] :is(.crew .person, .roster .done)::before {
+  background: #ff7ab8;
+}
+[data-mode="likely"] .tick {
+  display: none;
+}
+[data-mode="likely"] .roster {
+  justify-content: center;
+  gap: 0.35em 1.5em;
+  font-weight: 800;
+}
+[data-mode="likely"] .roster span:not(.done) {
+  opacity: 1;
+}
+[data-mode="likely"] .roster span:not(.done)::before {
+  opacity: 0.3;
 }
 
 /* Phone ballot */
@@ -39,16 +183,17 @@ body[data-mode="likely"] #room .round .picks button {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 8px;
-  min-height: 52px;
+  min-height: 56px;
   padding: 8px 14px;
-  background: #fff3f9;
-  color: #502039;
-  border-color: #912051;
-  box-shadow: 0 4px #912051;
-  line-height: 1.2;
+  border: 0;
+  border-radius: 10px;
+  background: #ffc9e2;
+  color: #4d0f2e;
+  box-shadow: 0 5px #c81e6c;
+  font: 400 1.35em/1.2 Lobster, serif;
 }
 body[data-mode="likely"] #room .round .picks button:active {
-  background: #ffe458;
+  background: var(--gold);
   box-shadow: none;
 }
 body[data-mode="likely"] .picks button span {
@@ -57,136 +202,337 @@ body[data-mode="likely"] .picks button span {
 }
 body[data-mode="likely"] .picks em {
   flex: none;
-  padding: 0.15em 0.55em;
-  border-radius: 1em;
-  background: #912051;
-  color: white;
-  font-size: 0.8em;
-  font-style: normal;
+  color: #8b1550;
+  font: 800 15px/1 system-ui;
 }
 /* Larger groups get two columns, so there is less to scroll in 30 seconds. */
 body[data-mode="likely"] .round .picks:has(> :nth-child(6)) {
   grid-template-columns: repeat(auto-fit, minmax(min(45%, 160px), 1fr));
-  gap: 10px 8px;
+  gap: 13px 10px;
 }
 body[data-mode="likely"] #room .round .picks:has(> :nth-child(6)) button {
-  padding-inline: 10px;
+  padding-inline: 12px;
+  font-size: 1.2em;
 }
 
-/* Sealed envelope after voting */
+/* Sealed after voting: the flap comes down, then the rosette goes on. */
 .likely-sealed {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(210px, 60%);
-  aspect-ratio: 8 / 5;
-  margin: 24px auto;
-  border: 3px solid #912051;
-  border-radius: 12px;
-  background:
-    linear-gradient(to bottom left, transparent 49%, #912051 49% 51%, transparent 51%) 0 0 / 50% 65% no-repeat,
-    linear-gradient(to bottom right, transparent 49%, #912051 49% 51%, transparent 51%) 100% 0 / 50% 65% no-repeat,
-    #ffe7f3;
+  display: block;
+  width: min(260px, 72%);
+  margin: 20px auto;
 }
-.likely-sealed span {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: 22px;
-  border: 3px solid #912051;
-  border-radius: 50%;
-  background: #ffe458;
-  color: #502039;
-  font: 900 26px/1 system-ui;
+.likely-flap {
+  transform-origin: 50% 42px;
+  animation: likely-flap 260ms var(--since) ease-in backwards;
+}
+.likely-seal {
+  transform-origin: 120px 102px;
+  animation: likely-pin 320ms calc(240ms + var(--since)) ease-out backwards;
 }
 
-/* Who has voted, on the TV */
-body[data-mode="likely"] .roster span {
-  padding: 0.35em 0.85em;
-  border: 2px dashed #912051;
-  border-radius: 2em;
-  opacity: 1;
-  background: #fff3f9;
-  color: #502039;
-  font-weight: 800;
-}
-body[data-mode="likely"] .roster .done {
-  border: 2px solid #11634c;
-  background: #a2f4c7;
-  color: #10382c;
-}
-body[data-mode="likely"] .round .progress:not(:empty) {
-  font-weight: 800;
-}
-
-/* Reveal */
-body[data-mode="likely"] .round .award {
-  padding: 0.7em;
-  border-radius: 18px;
+/* Reveal. Every sash unrolls left to right behind its roll. */
+html[data-theme] body[data-mode="likely"] #room .award {
+  margin: 0.2em 0 0.6em;
   text-align: center;
-  background: radial-gradient(circle at 50% 0, #fff6b8, #ffe7f3 65%);
-  box-shadow: 0 5px #912051;
+  color: var(--wine);
 }
-[data-theme="dark"] body[data-mode="likely"] #room .award {
-  color: #912051;
+.sashes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em 0.8em;
 }
-html[data-theme="dark"] body[data-mode="likely"] #room :is(.lobby, .round) h2 {
-  color: #ffb8dc;
+body[data-mode="likely"] #room .award .sash {
+  margin: 0;
+  font-size: clamp(38px, 11vw, 52px);
+  rotate: -2deg;
 }
-body[data-mode="likely"] .round .award .outcome {
-  overflow-wrap: anywhere;
+body[data-mode="likely"] #room .award:has(.sash + .sash) .sash {
+  font-size: 30px;
+}
+body[data-mode="likely"] :is(.award .sash, .winner) {
+  --out: calc(var(--enter-time) - 120ms + var(--i, 0) * 140ms + var(--since));
+  animation: var(--win, likely-unroll) 620ms var(--out) cubic-bezier(0.45, 0, 0.3, 1) backwards;
+}
+body[data-mode="likely"] :is(.award .sash, .winner)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #5c0730, var(--shine) 35%, #ffd0e4 50%, var(--satin) 70%, #5c0730) right / 0.62em 100% no-repeat;
+  opacity: 0;
+  animation: likely-roll 620ms var(--out) cubic-bezier(0.45, 0, 0.3, 1) backwards;
 }
 body[data-mode="likely"] .round .award strong {
-  letter-spacing: 0.01em;
-  line-height: 1.2;
-  transform: rotate(-1.5deg);
+  display: block;
+  margin-top: 0.35em;
+  font: 400 clamp(25px, 7vw, 34px)/1.2 Lobster, serif;
+  letter-spacing: 0;
+  text-wrap: balance;
+  animation: likely-title 460ms calc(var(--enter-time) + 460ms + var(--sashes) * 140ms + var(--since)) backwards;
+}
+/* The note can mention a tie, so it waits for the sashes. */
+body[data-mode="likely"] .award + .note {
+  animation: likely-title 300ms calc(var(--enter-time) + 1000ms + var(--sashes, 1) * 140ms + var(--since)) backwards;
+}
+.award strong::before,
+.award strong::after {
+  content: "★";
+  margin: 0 0.4em;
+  color: #d3226f;
+  font: 0.7em/1 system-ui;
+  vertical-align: 0.12em;
+}
+[data-theme="dark"] :is(.award strong::before, .award strong::after) {
+  color: var(--gold);
 }
 body[data-mode="likely"]:not(.shared) .result h3 {
   font-size: 22px;
   line-height: 1.2;
+  text-align: center;
 }
-/* Without a winner, the note is the whole result. */
+/* Nobody gets the sash. The note is the whole result. */
 body[data-mode="likely"][data-phase="report"] #room .result:not(:has(.award)) > .note {
-  padding: 0.9em;
-  border: 3px dashed #912051;
-  border-radius: 18px;
-  background: #ffe7f3;
-  color: #912051;
-  font-size: 1.35em;
-  font-weight: 800;
-  line-height: 1.25;
+  max-width: 17em;
+  margin: 0.6em auto;
+  color: var(--wine);
+  font: 400 1.7em/1.25 Lobster, serif;
   text-align: center;
   text-wrap: balance;
 }
 
+/* Final scores were secret all night, so they settle before the crowning. */
+[data-mode="likely"] .standings div {
+  border-bottom: 3px dotted color-mix(in srgb, currentColor 35%, transparent);
+  background: var(--card);
+}
+[data-mode="likely"] .standings .me {
+  background: color-mix(in srgb, var(--gold) 32%, var(--card));
+}
+[data-mode="likely"] .standings :is(b, i) {
+  color: var(--wine);
+  font: 400 1.25em/1 Lobster, serif;
+  opacity: 1;
+}
+[data-mode="likely"] .standings .lead {
+  font-weight: inherit;
+}
+[data-mode="likely"] .standings .lead {
+  position: relative;
+}
+[data-mode="likely"] .standings .lead span {
+  padding-right: 1.6em;
+}
+[data-mode="likely"] .standings .lead::after {
+  content: "";
+  position: absolute;
+  right: 2em;
+  top: calc(50% - 0.55em);
+  width: 1.6em;
+  height: 1.05em;
+  background: url(./likely-crown.svg) center / contain no-repeat;
+  animation: likely-pin 340ms calc(2500ms + var(--since)) backwards;
+}
+[data-mode="likely"] .round:has(.winner) .place {
+  animation: likely-show 300ms calc(2500ms + var(--since)) backwards;
+}
+html[data-theme] body[data-mode="likely"] #room .round .winner {
+  --win: likely-crowning;
+  --i: 0;
+  --out: calc(1950ms + var(--since));
+  --fork: 0.42em;
+  position: relative;
+  width: fit-content;
+  min-width: min(100%, 8em);
+  margin: 0.95em auto 0.35em;
+  padding: 0.24em 1.2em 0.28em;
+  color: #fff;
+  text-shadow: 0 0.05em 0.06em #5c0730;
+  background: var(--sash);
+  clip-path: polygon(0 -3em, 100% -3em, 100% 0, calc(100% - var(--fork)) 50%, 100% 100%, 0 100%, var(--fork) 50%, 0 0);
+}
+/* It waits rolled up at one end. */
+[data-mode="likely"] #room .winner::after {
+  animation-name: likely-crown-roll;
+}
+[data-mode="likely"] .winner::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.72em);
+  bottom: calc(100% - 0.1em);
+  width: 1.44em;
+  height: 0.94em;
+  background: url(./likely-crown.svg) center / contain no-repeat;
+  animation: likely-crown 420ms calc(2550ms + var(--since)) backwards;
+}
+
+body[data-mode="likely"]:not(.shared) #room .round .winner {
+  font-size: clamp(28px, 9vw, 40px);
+}
+
+/* Between screens a giant sash rolls across and takes the old scene with it. */
+[data-mode="likely"] > .wipe {
+  display: block;
+  animation: likely-hold var(--enter-time) both;
+}
+[data-mode="likely"] > .wipe::before {
+  content: "";
+  position: absolute;
+  inset: -20vh -14vw;
+  background:
+    linear-gradient(90deg, #5c0730, var(--shine) 30%, #ffd0e4 50%, var(--satin) 72%, #5c0730) left / 7vmax 100% no-repeat,
+    linear-gradient(90deg, #5c0730, var(--shine) 30%, #ffd0e4 50%, var(--satin) 72%, #5c0730) right / 7vmax 100% no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 0 17vh / 100% 2.2vh no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 17vh) / 100% 2.2vh no-repeat,
+    linear-gradient(var(--deep), var(--satin) 26%, var(--shine) 45%, var(--satin) 66%, var(--deep));
+  transform: translateX(120%) rotate(-5deg);
+  animation: likely-sweep var(--enter-time) cubic-bezier(0.45, 0.1, 0.45, 0.95) backwards;
+}
+
 @media (min-width: 540px) and (max-height: 535px) {
   .likely-sealed {
-    width: 130px;
-    margin: 10px auto;
-  }
-  .likely-sealed span {
-    width: 38px;
-    height: 38px;
-    margin-top: 14px;
-    font-size: 20px;
+    width: 150px;
+    margin: 8px auto;
   }
 }
-.result:has(.likely-fresh) .award {
-  animation: likely-in 0.35s ease-out backwards;
+
+/* TV */
+@media (min-width: 851px) {
+  .shared[data-mode="likely"] {
+    --enter-time: 700ms;
+  }
+  body.shared[data-mode="likely"] #room > .panel h2 {
+    margin-block: 0.25em 0.4em;
+    font-size: 2.3em;
+  }
+  .shared[data-mode="likely"] .roster {
+    max-width: 38em;
+    margin-inline: auto;
+    font-size: 1.15em;
+  }
+  body.shared[data-mode="likely"] #room .award .sash {
+    font-size: 3.6em;
+  }
+  body.shared[data-mode="likely"] #room .award:has(.sash + .sash) .sash {
+    font-size: 2.2em;
+  }
+  body.shared[data-mode="likely"] #room .award:has(.sash:nth-child(4)) .sash {
+    font-size: 1.5em;
+  }
+  body.shared[data-mode="likely"] #room .award strong {
+    font-size: 2em;
+  }
+  body.shared[data-mode="likely"] #room > .panel .winner {
+    font-size: 3.2em;
+  }
+  body.shared[data-mode="likely"] #room .split .award .sash {
+    font-size: 2.1em;
+  }
+  body.shared[data-mode="likely"] #room .split .award:has(.sash + .sash) .sash {
+    font-size: 1.4em;
+  }
+  body.shared[data-mode="likely"] #room .split .award strong {
+    font-size: 1.5em;
+  }
+  .shared[data-mode="likely"] .split .result > :is(h3, .note) {
+    text-align: center;
+  }
 }
-.result:has(.likely-fresh) .award strong {
-  animation: likely-stamp 0.4s 0.45s ease-out backwards;
+
+@keyframes likely-enter {
+  0%, 38% {
+    opacity: 0;
+  }
+  39% {
+    opacity: 1;
+  }
 }
-@keyframes likely-in {
+@keyframes likely-hold {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes likely-sweep {
+  0% {
+    transform: translateX(-120%) rotate(-5deg);
+  }
+  36%, 44% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes likely-pin {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(-0.5em) rotate(-25deg) scale(1.35);
   }
 }
-@keyframes likely-stamp {
+@keyframes likely-flap {
+  from {
+    transform: scaleY(-0.7);
+  }
+}
+@keyframes likely-unroll {
+  from {
+    visibility: hidden;
+    clip-path: polygon(0 0, 0 0, 0 50%, 0 100%, 0 100%, var(--fork) 50%);
+  }
+  1% {
+    visibility: visible;
+  }
+}
+@keyframes likely-crowning {
+  from {
+    color: transparent;
+    text-shadow: none;
+    clip-path: polygon(0 0, 0.62em 0, 0.62em 0, 0.62em 50%, 0.62em 100%, 0 100%, 0 50%, 0 0);
+  }
+  1% {
+    color: #fff;
+  }
+}
+@keyframes likely-roll {
+  from {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  90% {
+    opacity: 1;
+  }
+}
+@keyframes likely-crown-roll {
+  from {
+    opacity: 1;
+    transform: translateX(calc(-100% + 0.62em));
+  }
+  90% {
+    opacity: 1;
+  }
+}
+@keyframes likely-title {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-0.4em);
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes likely-show {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes likely-crown {
   from {
     opacity: 0;
-    transform: rotate(-7deg) scale(0.7);
+    transform: translateY(-1.3em) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(0.08em) rotate(4deg);
   }
 }

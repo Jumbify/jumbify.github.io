@@ -1,4 +1,4 @@
-import { enhanceLikely } from "./likely.js";
+import { enhanceLikely, likelyAward } from "./likely.js";
 import { enhancePunch } from "./punch.js";
 import { enhanceMeld } from "./meld.js";
 import { enhanceBluff } from "./bluff.js";
@@ -265,9 +265,7 @@ export function renderRound(room, g, send, escape) {
     winners.length === 1
       ? escape(winners[0].name) + " wins!"
       : "Tie for first!";
-  const outcome = g.outcome
-    ? `<div class="award"><b class="outcome">🏆 ${escape(g.outcome)}</b><strong>${escape(g.award || "")}</strong></div>`
-    : "";
+  const outcome = g.outcome ? likelyAward(g, escape) : "";
   const lastRound = mode !== "punch";
   const pin = mode === "pinpoint";
   const title = end ? heading : pin && g.guess != null ? "You’re locked in" : escape(g.prompt);

@@ -107,8 +107,10 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await fits(tv, phones, "Bluff Bowl voting");
     await Promise.all(phones.map((p) => p.locator(".picks button:enabled").first().click()));
     await tv.waitForSelector('[data-phase="report"]');
-    assert.match(await tv.locator(".answers div").first().innerText(), /Truth/);
     await fits(tv, phones, "Bluff Bowl results");
+    await tv.waitForSelector(".bb-truth .bb-face", { state: "visible" });
+    assert.match(await tv.locator(".answers > div").last().innerText(), /The truth/);
+    await fits(tv, phones, "Bluff Bowl truth");
     await Promise.all([tv, ...phones].map((p) => p.close()));
 
     [tv, phones] = await room("likely", 16);

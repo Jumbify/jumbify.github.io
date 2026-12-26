@@ -165,9 +165,14 @@ const assert = require("node:assert/strict");
             await phones[index].locator(".picks button").first().click();
             await tv.waitForSelector('[data-phase="revealPair"]');
             assert.equal(await tv.locator(".punch-card").count(), 2);
+            // Who won, who wrote it and even a tie wait for the spotlight.
+            assert.equal(await tv.innerText(".punch-card.won .punch-by"), "");
+            assert.equal(await tv.isVisible(".note"), false);
+            await tv.waitForSelector(".note", { state: "visible" });
             assert.match(await tv.innerText(".note"), new RegExp("Matchup " + (j + 1) + " of 3"));
             assert.doesNotMatch(await tv.innerText(".note"), /You chose/);
             await phones[index].waitForSelector('[data-phase="revealPair"]');
+            await phones[index].waitForSelector(".note", { state: "visible" });
             assert.match(await phones[index].innerText(".note"), /You chose A/);
             assert.match(await tv.innerText(".punch-card.won"), /1 vote/);
           }
@@ -185,7 +190,7 @@ const assert = require("node:assert/strict");
         await tv.waitForSelector('[data-phase="report"]');
         if (mode === "likely") {
           for (const screen of [tv, ...phones]) {
-            await screen.waitForSelector(".award");
+            await screen.waitForSelector(".award strong", { state: "visible" });
             assert.match(await screen.innerText(".award"), /Fox0.*People’s Choice/s);
             assert.doesNotMatch(await screen.innerText("#room"), /[0-9] votes?/);
           }
@@ -194,8 +199,13 @@ const assert = require("node:assert/strict");
           assert.match(await tv.innerText("#room"), /Everyone matched/);
           assert.match(await phones[0].innerText(".meld-you"), /\+3/);
         }
-        if (mode === "bluff")
-          assert.match(await tv.innerText(".bb-truth"), /Truth/);
+        if (mode === "bluff") {
+          // Blank until the bluffs are out, and last for screen readers too.
+          assert.equal(await tv.isVisible(".bb-truth .bb-face"), false);
+          assert.equal(await tv.locator(".answers > div:last-child.bb-truth").count(), 1);
+          await tv.waitForSelector(".bb-truth .bb-face", { state: "visible" });
+          assert.match(await tv.innerText(".bb-truth"), /The truth/);
+        }
         if (round < rounds) await tv.click("#next");
       }
       await tv.click("#again");
