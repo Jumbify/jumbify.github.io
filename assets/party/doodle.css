@@ -269,3 +269,397 @@ body.doodle #room.dd-solved .play::before {
 @keyframes dd-highlight {
   35% { box-shadow: -3px -2px #30c9ed, 4px 3px #fc5177; }
 }
+
+/* The drawing is the star. It takes the full height, or the full width of an
+   upright phone, and everything else fits beside or below it. It keeps one
+   size from the blank paper to the answer. --board is the paper inside its
+   border, always 4:3 so strokes land under the finger. */
+body.doodle:has(#board) {
+  --edge: 8px;
+  --board: min(100vw - 2 * var(--edge) - 6px, 95vh);
+  main {
+    width: auto;
+    margin: 0 var(--edge);
+    padding: 12px 0 14px;
+  }
+  #room {
+    max-width: none;
+  }
+  #board {
+    box-sizing: content-box;
+    width: var(--board);
+    max-width: none;
+    margin: 0 auto;
+  }
+  #room h2.row {
+    justify-content: space-between;
+    margin: 4px 0 10px;
+  }
+  h2 > span {
+    min-width: 0;
+  }
+}
+/* Phones. Nobody needs to scroll while a drawing is on, except to look back at
+   old guesses. The hint arrives below the drawing so nothing moves. */
+body.doodle:not(.shared):has(#board) {
+  header {
+    display: none;
+  }
+  #room {
+    --rest: 235px;
+    --board: min(100vw - 2 * var(--edge) - 6px, max(96px, (var(--visible) - var(--rest)) * 4 / 3));
+    display: flex;
+    flex-direction: column;
+  }
+  #room > small, #reset {
+    align-self: start;
+  }
+  .play {
+    max-width: none;
+    margin: 0;
+  }
+  #room:has(#tools, #guess) > div:has(> .play) {
+    &, .play, > div {
+      display: contents;
+    }
+  }
+  #guess, #tools {
+    order: 1;
+  }
+  #room:has(#guess) #hint {
+    order: 2;
+    margin: 0 0 8px;
+  }
+  #feed {
+    order: 3;
+  }
+  #dd-cheers {
+    width: 100%;
+  }
+  #reset {
+    order: 5;
+  }
+  &.short #room {
+    > small {
+      display: none;
+    }
+    h2.row {
+      font-size: 18px;
+    }
+  }
+}
+/* The artist's tools dock by the thumbs and the latest guesses use what is
+   left: whole ones where they fit, one line when tight, or none. */
+body.doodle:not(.shared) #room:has(#tools) {
+  --tool: clamp(46px, 7.6vh, 62px);
+  --rest: calc(125px + 3 * var(--tool));
+  height: calc(var(--visible) - 26px);
+  #feed {
+    container-type: size;
+    display: flex;
+    flex: 1;
+    flex-flow: column wrap;
+    min-height: 0;
+    margin: 12px 0 0;
+    overflow: hidden;
+  }
+  #feed div {
+    width: calc(100% - 13px);
+    margin-bottom: 8px;
+  }
+  @container (max-height: 85px) {
+    #feed div {
+      padding-block: 3px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    #feed div::before {
+      content: none;
+    }
+  }
+  @container (max-height: 33px) {
+    #feed div {
+      display: none;
+    }
+  }
+  #tools {
+    order: 4;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  #tools button {
+    min-height: var(--tool);
+  }
+  #reset {
+    min-height: 0;
+    padding: 6px 0 0;
+  }
+}
+
+/* Sideways, the drawing takes the full height and the rest sits beside it. */
+@media (orientation: landscape) and (min-width: 540px) {
+  body.doodle:not(.shared):has(#board) #room {
+    --board: min(100vw - 2 * var(--edge) - 230px, max(96px, (var(--visible) - 32px) * 4 / 3));
+    display: grid;
+    grid-template: repeat(4, auto) minmax(0, 1fr) repeat(2, auto) / max-content minmax(0, 420px);
+    justify-content: center;
+    column-gap: 18px;
+    > * {
+      grid-column: 2;
+    }
+    h2.row {
+      font-size: 22px;
+    }
+    > div:has(> .play) {
+      display: contents;
+      > div:last-child {
+        grid-area: 5 / 2;
+      }
+    }
+    > small, #reset {
+      justify-self: start;
+    }
+    .play, #board {
+      grid-area: 1 / 1 / span 7;
+      align-self: start;
+    }
+    .play {
+      position: sticky;
+      top: 10px;
+    }
+    &:has(#tools, #guess) {
+      height: calc(var(--visible) - 26px);
+    }
+    #guess {
+      grid-area: 3 / 2;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin: 0 0 8px;
+    }
+    #guess input {
+      flex: 1 1 140px;
+    }
+    #guess button {
+      flex: 1 1 80px;
+    }
+    &:has(#guess) #hint {
+      grid-area: 4 / 2;
+    }
+    #feed {
+      grid-area: 5 / 2;
+      margin: 0;
+    }
+    &:has(#guess) #feed {
+      display: flex;
+      flex-flow: column wrap;
+      overflow: hidden;
+    }
+    &:has(#guess) #feed div {
+      width: calc(100% - 13px);
+    }
+    #tools {
+      grid-area: 6 / 2;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 7px;
+      margin: 0;
+      padding-top: 8px;
+      button {
+        grid-column: span 4;
+      }
+      button:nth-child(n + 7) {
+        grid-column: span 3;
+      }
+      #heard {
+        grid-column: span 6;
+      }
+    }
+    #reset {
+      grid-area: 7 / 2;
+    }
+  }
+  body.doodle.short:not(.shared) #room:has(#tools) {
+    --tool: clamp(44px, (var(--visible) - 144px) / 4, 62px);
+    &:has(#reset) {
+      --tool: clamp(44px, (var(--visible) - 172px) / 4, 62px);
+    }
+    #reset {
+      margin: 0;
+    }
+  }
+}
+
+/* TV. Turn, clock, guesses and scores share one column that ends level with
+   the drawing. The blank paper is already there while the artist picks. */
+@media (min-width: 851px) {
+  body.doodle.shared:is([data-phase="pick"], :has(#board)) {
+    --edge: 2.2vh;
+    --board: min((100vh - 2 * var(--edge) - 6px) * 4 / 3, 100vw - 3 * var(--edge) - 41vh);
+    display: block;
+    header {
+      display: none;
+    }
+    main {
+      display: block;
+      width: auto;
+      margin: 0;
+      padding: var(--edge);
+    }
+    #room:has(#board), &[data-phase="pick"] #room > .panel {
+      display: grid;
+      grid-template: repeat(3, auto) minmax(0, 1fr) / max-content minmax(0, 30em);
+      justify-content: center;
+      column-gap: calc(var(--edge) + 4px);
+      height: calc(100vh - 2 * var(--edge));
+      font-size: clamp(14px, min(2.4vh, 1.6vw), 64px) !important;
+      > :not(#options) {
+        grid-column: 2;
+      }
+    }
+    /* This column gets no box of its own beside the paper. */
+    &[data-phase="pick"] #room > .panel {
+      max-width: none;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    #room small {
+      justify-self: start;
+      margin: 0;
+      font-size: 0.8em;
+    }
+    #room h2.row {
+      align-items: start;
+      margin: 0.35em 0;
+      font-size: 1.6em;
+      line-height: 1.1;
+    }
+    #room #clock {
+      font-size: 1.15em;
+    }
+    #hint:not(:empty), #hurry {
+      margin: 0 0 0.7em;
+    }
+    #hint {
+      font-size: 1.1em;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+    }
+    &[data-phase="reveal"] #hint {
+      font-size: 1em;
+      letter-spacing: normal;
+    }
+    #hurry {
+      text-align: left;
+    }
+    .play, #options {
+      align-self: start;
+      grid-area: 1 / 1 / span 4;
+    }
+    #options {
+      box-sizing: content-box;
+      place-items: center;
+      width: var(--board);
+      aspect-ratio: 4 / 3;
+      margin: 0;
+      border: 3px solid var(--key);
+      border-radius: 2px;
+      background: white;
+      box-shadow: -2px -2px #30c9ed, 3px 3px var(--key), 5px 5px #fc5177;
+    }
+    .dd-sketch {
+      width: 45%;
+    }
+    .stage {
+      display: contents;
+    }
+    .stage .panel {
+      grid-area: 4 / 2;
+      display: grid;
+      grid-template: repeat(2, auto) minmax(0, 1fr) repeat(2, auto) / auto 1fr;
+      align-items: start;
+      max-height: none;
+      padding: 0.8em;
+      overflow: hidden;
+      > * {
+        grid-column: 1 / -1;
+      }
+    }
+    #dd-cheers {
+      width: 100%;
+      margin-bottom: 0.4em;
+      > * {
+        max-width: none;
+        min-height: 0;
+        padding: 0.2em;
+        font-size: 1.4em;
+      }
+      b {
+        font-size: 0.7em;
+      }
+    }
+    .panel h3, .stage p {
+      grid-row: 2;
+      margin: 0;
+    }
+    .panel h3 {
+      font-size: 1.4em;
+    }
+    /* Guesses fill what the scores leave. One that doesn't fit whole wraps
+       into a second column, out of sight. */
+    #feed {
+      grid-row: 3;
+      display: flex;
+      flex-flow: column wrap;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      padding-top: 0.4em;
+      overflow: hidden;
+    }
+    #feed div {
+      width: calc(100% - 13px);
+      margin-bottom: 0.4em;
+      line-height: 1.25;
+    }
+    #scores {
+      grid-row: 4;
+    }
+    .dd-score {
+      gap: 0.3em;
+      margin: 0.15em 0;
+      padding: 0.2em 0.4em;
+      line-height: 1.25;
+      i {
+        min-width: 1em;
+      }
+      .dd-gain {
+        padding: 0.05em 0.25em;
+        font-size: 0.85em;
+      }
+    }
+    /* A small room leaves space for larger type. */
+    .stage:not(:has(.dd-score:nth-child(7))) :is(#feed, #scores) {
+      font-size: 1.2em;
+    }
+    /* The result needs that space more than old guesses do. */
+    &[data-phase="reveal"] .stage:has(.dd-score:nth-child(4)) :is(h3, #feed) {
+      display: none;
+    }
+    #room .stage :is(#reset, #music) {
+      grid-row: 5;
+      min-height: 0;
+      margin-top: 0.6em;
+      padding: 0;
+      font-size: 0.8em;
+    }
+    .stage #reset {
+      grid-column: 1;
+    }
+    #music {
+      grid-column: 2;
+      justify-self: end;
+    }
+  }
+}

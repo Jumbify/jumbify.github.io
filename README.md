@@ -282,6 +282,12 @@ Best Artist uses base points.
 Erase removes ink with its own remembered width (initially Huge). Pick any
 color to resume drawing at the previous pen width. Undo also reverses erasing.
 
+Strokes are stored in a fixed 800 by 600 space. `fitBoard` matches the bitmap
+to the pixels the board covers, and `--board` in doodle.css sets its size.
+Run `node tests/doodle.cjs http://localhost:8787` for the drawing’s size,
+sharpness and accuracy on TVs and phones with a full room. Add a folder path
+to save screenshots.
+
 For a spoken answer, tap
 “Someone got it” and select the player within 12 seconds. During selection
 typed guesses are locked. Cancelling resumes the paused drawing timer. Typed guesses accept common plurals, articles and spelling variants.

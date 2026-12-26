@@ -2,7 +2,7 @@ import { gameId } from "./tutorial.js";
 import { accessReady, showAccess, openPass } from "./access.js";
 import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presentation.js";
 import { pinSettings } from "./pinpoint.js";
-import { rank, awards, artistPoints, comebackBonus, cheers } from "./doodle.js";
+import { rank, awards, artistPoints, comebackBonus, cheers, fitBoard } from "./doodle.js";
 import { music } from "./music.js";
 import * as motion from "./motion.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
@@ -862,15 +862,18 @@ function draw() {
       (artist
         ? "Pick a word"
         : escape(players[turn].name) + " is choosing") +
-      '<b id="clock"></b></h2><div id="options"></div><p>' +
+      '<b id="clock"></b></h2><div id="options"></div>' +
+      (host ? '<div class="stage"><div class="panel">' : "") +
+      "<p>" +
       (artist
         ? "Out of time? You’ll draw the easy word."
         : "Type your guess or call it out.") +
       (bonus ? ` Comeback bonus if solved: +${bonus}` : "") +
-      "</p>" +
+      '</p><div id="scores">' +
       scores(players, true) +
+      "</div>" +
       reset +
-      "</div>";
+      (host ? "</div></div></div>" : "</div>");
     if (!artist) $("options").innerHTML = waitingPencil();
     game.choices?.forEach((word, index) => {
       const b = document.createElement("button");
@@ -887,30 +890,25 @@ function draw() {
       $("options").append(b);
     });
     tick();
-  } else if (phase === "judge") {
+  } else if (phase === "judge" && artist) {
     key = null;
     room.innerHTML =
-      '<div class="panel compact"><small>Spoken answer</small><h2 class="row">' +
-      (artist
-        ? "Who guessed first?"
-        : escape(players[turn].name) + " is confirming the answer") +
-      '<b id="clock"></b></h2><div id="winners"></div>' +
+      '<div class="panel compact"><small>Spoken answer</small>' +
+      '<h2 class="row">Who guessed first?<b id="clock"></b></h2><div id="winners"></div>' +
       reset +
       "</div>";
-    if (artist) {
-      players.forEach((p, i) => {
-        if (i === me) return;
-        const button = document.createElement("button");
-        button.textContent = p.name;
-        button.onclick = () => send({ type: "award", player: i });
-        $("winners").append(button);
-      });
-      const cancel = document.createElement("button");
-      cancel.className = "quiet";
-      cancel.textContent = "Keep drawing";
-      cancel.onclick = () => send({ type: "cancel" });
-      $("winners").after(cancel);
-    }
+    players.forEach((p, i) => {
+      if (i === me) return;
+      const button = document.createElement("button");
+      button.textContent = p.name;
+      button.onclick = () => send({ type: "award", player: i });
+      $("winners").append(button);
+    });
+    const cancel = document.createElement("button");
+    cancel.className = "quiet";
+    cancel.textContent = "Keep drawing";
+    cancel.onclick = () => send({ type: "cancel" });
+    $("winners").after(cancel);
     tick();
   } else if (phase === "final") {
     const ranked = [...players].sort((a, b) => b.score - a.score);
@@ -930,16 +928,19 @@ function draw() {
         : "<p>Waiting for the host…</p>") +
       "</div>";
   } else {
-    const drawing = phase === "draw";
+    // Everyone but the artist keeps the drawing while an answer is confirmed.
+    const judging = phase === "judge";
+    const drawing = phase === "draw" || judging;
     const { label, points } = game.level ?? { label: "Easy", points: 100 };
     const title = drawing
       ? artist
         ? "Draw " + escape(word)
-        : escape(players[turn].name) + " is drawing"
+        : escape(players[turn].name) +
+          (judging ? " is confirming the answer" : " is drawing")
       : escape(word) +
         " · " +
         (winner ? escape(winner) + " got it!" : "Time’s up!");
-    const next = phase + turn + "-" + game.round;
+    const next = drawing + "-" + turn + "-" + game.round;
     if (key !== next) {
       room.innerHTML =
         "<small>Round " +
@@ -952,9 +953,7 @@ function draw() {
         players.length +
         " · " +
         label +
-        '</small><h2 class="row">' +
-        title +
-        '<b id="clock"></b></h2><div id="hint"></div><div class="' +
+        '</small><h2 class="row"><span></span><b id="clock"></b></h2><div id="hint"></div><div class="' +
         (host ? "stage" : "") +
         '"><div class="play"><canvas id="board" width="800" height="600"></canvas>' +
         (drawing && artist
@@ -990,7 +989,14 @@ function draw() {
           input.focus();
         };
     }
+    if (key !== next) {
+      sizing.disconnect();
+      sizing.observe($("board"));
+    }
     key = next;
+    room.querySelector("h2 span").innerHTML = title;
+    // Guesses are locked, but the keyboard and any typing stay.
+    if ($("guess")) $("guess").querySelector("button").disabled = judging;
     if (!drawing && winner) {
       const earned = (p, base) => {
         const { gain = base, bonus } = p.stats || {};
@@ -1013,10 +1019,11 @@ function draw() {
     feed();
     $("scores").innerHTML =
       host || !drawing ? scores(players, true, !drawing) : "";
-    const ctx = $("board").getContext("2d");
-    ctx.clearRect(0, 0, 800, 600);
+    fitBoard($("board"));
+    $("board").getContext("2d").clearRect(0, 0, 800, 600);
     lines.forEach((l) => paint(l));
-    if (drawing && !$("clock").classList.contains("dd-timer")) {
+    if (judging) $("clock").classList.remove("dd-timer");
+    else if (drawing && !$("clock").classList.contains("dd-timer")) {
       $("clock").style.setProperty("--duration", game.drawDuration + "ms");
       $("clock").classList.add("dd-timer");
       $("clock").style.setProperty("--elapsed", game.remaining - game.drawDuration + "ms");
@@ -1049,6 +1056,12 @@ function draw() {
         send({ type: "reset" });
     };
 }
+// Sharpen the picture whenever its size on the screen changes.
+function refit() {
+  if ($("board") && fitBoard($("board"))) game.lines.forEach((l) => paint(l));
+}
+const sizing = new ResizeObserver(refit);
+window.addEventListener("resize", refit);
 function paint({ color, size, points }) {
   const c = $("board").getContext("2d");
   c.globalCompositeOperation =
@@ -1089,11 +1102,11 @@ function followStroke({ points, color, begin }) {
   const x =
     board.offsetLeft +
     board.clientLeft +
-    (board.clientWidth * points.at(-2)) / board.width;
+    (board.clientWidth * points.at(-2)) / 800;
   const y =
     board.offsetTop +
     board.clientTop +
-    (board.clientHeight * points.at(-1)) / board.height;
+    (board.clientHeight * points.at(-1)) / 600;
   pen.style.transition = begin ? "none" : "transform 35ms linear";
   pen.style.transform = `translate(${x}px, ${y}px) translateY(-81.82%)`;
   const fade = pen.getAnimations().find((a) => a.id === "dd-rest");

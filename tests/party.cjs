@@ -244,7 +244,7 @@ const { chromium } = require("playwright"),
           const board = document.querySelector("#board");
           return (
             board &&
-            board.getContext("2d").getImageData(400, 300, 1, 1).data[3] > 0 ===
+            board.getContext("2d").getImageData(board.width / 2, board.height / 2, 1, 1).data[3] > 0 ===
               expected
           );
         }, painted);
