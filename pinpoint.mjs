@@ -186,10 +186,17 @@ export function start(s) {
     points: s.players.map(() => 0),
   };
   s.phase = "write";
-  s.until = Date.now() + 60000;
+  s.until = Date.now() + 120000;
 }
 
 export function advance(s) {
+  if (s.phase === "report") {
+    if (s.round < s.rounds) {
+      s.round++;
+      start(s);
+    }
+    return;
+  }
   const { guesses, guide, target, points } = s.pin;
   if (s.phase === "vote") {
     for (const [seat, guess] of Object.entries(guesses)) {
@@ -208,7 +215,8 @@ export function advance(s) {
     s.players.forEach((p, i) => (p.score += points[i]));
   } else s.pin.skipped = true;
   s.phase = "report";
-  s.until = null;
+  // Allow the staged reveal to finish before moving on. Skips have no animation.
+  s.until = s.round === s.rounds ? null : Date.now() + (s.pin.skipped ? 4000 : 9000);
 }
 
 export function submit(s, me, value) {
@@ -240,6 +248,7 @@ export function view(s, me) {
     return {
       ...common,
       target,
+      autoNext: s.until != null,
       marks: Object.values(guesses),
       guesses,
       points,
