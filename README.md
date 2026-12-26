@@ -46,7 +46,14 @@ the hint, and standard gamepad input also works without that name.
 Run `node tests/controller.cjs http://localhost:8787` with Playwright to
 simulate the controller. Verify Edge input and live gameplay separately on hardware.
 
-Open /partygames and select a title to share its page. All ten games offer two ways to host.
+Open /partygames and host a party before picking a game. Everyone joins once.
+The host can choose any game that fits the group, adjust settings and start.
+Use **Change game** during setup to return to the party with the same code and
+players. After a match, **Play again** opens setup. Switching games clears
+scores and settings. The original two-hour room expiry still applies.
+
+Individual game links open directly to that game's hosting options. Both the
+catalog and individual titles support two ways to host.
 
 - **Big screen** creates a dedicated display on a TV or laptop. Everyone joins from a phone.
 - **Phones only** asks for your nickname and counts you as a player. Share the QR code,
@@ -59,6 +66,7 @@ Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions
 With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
 for all ten phone lobbies and starts. Use the same URL with these browser checks.
 
+- `tests/shared-party.cjs` checks game changes and reconnects in both hosting modes.
 - `tests/phone-matches.cjs` plays nine games through results and reset. Append game IDs
   to select individual games, for example `node tests/phone-matches.cjs http://localhost:8787 signal agent`.
 - `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match.

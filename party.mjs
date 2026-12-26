@@ -32,6 +32,38 @@ export default {
   },
 };
 
+const limits = {
+  create: [2, 10], knockout: [2, 8], signal: [4, 10], "short-fuse": [3, 12],
+  ...Object.fromEntries(Object.entries(modes).map(([id, mode]) =>
+    [id, [mode.min ?? 3, mode.max]])),
+};
+const partyMax = Math.max(...Object.values(limits).map(([, max]) => max));
+
+function newLobby(game, host, phonesOnly, expires) {
+  const mode = game && Object.hasOwn(modes, game) ? game : null;
+  return {
+    party: game === "party",
+    mode,
+    pack: "Family",
+    fuse: game === "short-fuse",
+    arcade: game === "knockout",
+    signal: game === "signal",
+    host,
+    phonesOnly,
+    phase: "lobby",
+    players: [],
+    turn: 0,
+    lines: [],
+    guesses: [],
+    used: [],
+    selected: ["Classic"],
+    custom: [],
+    rounds: modes[mode]?.rounds ?? 1,
+    round: 1,
+    expires,
+  };
+}
+
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -53,27 +85,7 @@ export class Room extends DurableObject {
       const host = crypto.randomUUID();
       const params = new URL(req.url).searchParams;
       const game = params.get("game");
-      const mode = game && Object.hasOwn(modes, game) ? game : null;
-      this.s = {
-        mode,
-        pack: "Family",
-        fuse: game === "short-fuse",
-        arcade: game === "knockout",
-        signal: game === "signal",
-        host,
-        phonesOnly: params.get("phonesOnly") === "1",
-        phase: "lobby",
-        players: [],
-        turn: 0,
-        lines: [],
-        guesses: [],
-        used: [],
-        selected: ["Classic"],
-        custom: [],
-        rounds: modes[mode]?.rounds ?? 1,
-        round: 1,
-        expires: Date.now() + ttl,
-      };
+      this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl);
       await this.save();
       return Response.json({ code: this.ctx.id.name, token: host });
     }
@@ -112,6 +124,7 @@ export class Room extends DurableObject {
       stats,
       online: this.connected(token),
     }));
+    const seats = s.party ? s.players.filter(p => !p.away).length : undefined;
     for (const w of this.ctx.getWebSockets()) {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
@@ -120,6 +133,14 @@ export class Room extends DurableObject {
       const role = s.phonesOnly
         ? { phonesOnly: true, owner: token === s.host, host: false }
         : { host: token === s.host };
+      if (s.party) {
+        w.send(JSON.stringify({
+          party: true, phase: "lobby", players, me, ...role, max: partyMax,
+          seats,
+          limits: token === s.host ? limits : undefined,
+        }));
+        continue;
+      }
       if (s.tutorial) {
         w.send(JSON.stringify({
           phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
@@ -366,7 +387,7 @@ export class Room extends DurableObject {
             "Game in progress. To rejoin, use the same nickname.",
           );
         else {
-          const max = s.fuse ? 12 : s.arcade ? 8 : (modes[s.mode]?.max ?? 10);
+          const max = s.party ? partyMax : limits[gameId(s)][1];
           if (s.players.length >= max) return w.close(4000, "Room full");
           if (!wanted || seat) return w.close(4000, "Choose another name");
           s.players.push({ token: m.token, name: wanted, score: 0 });
@@ -375,11 +396,27 @@ export class Room extends DurableObject {
       w.serializeAttachment(m.token);
       const returning = s.players.find((p) => p.token === m.token);
       if (returning) {
-        if (s.phase === "lobby")
-          returning.needsTutorial = !Array.isArray(m.seen) || !m.seen.includes(gameId(s));
+        if (s.phase === "lobby") {
+          returning.seen = Object.keys(limits).filter(id => Array.isArray(m.seen) && m.seen.includes(id));
+          returning.needsTutorial = !returning.seen.includes(gameId(s));
+        }
         delete returning.checkAt;
         delete returning.away;
       }
+    } else if (m.type === "selectGame") {
+      if (token !== s.host || s.phase !== "lobby" || typeof m.game !== "string") return;
+      if (s.party ? !Object.hasOwn(limits, m.game) : m.game !== "party") return;
+      const players = s.players.filter(p => !p.away);
+      if (s.party && players.length > limits[m.game][1]) return;
+      // Only carry room identity and seats across engines. Discard private hands,
+      // timers, drawing data and scores together.
+      const next = newLobby(m.game, s.host, s.phonesOnly, s.expires);
+      next.players = players.map(({ token, name, seen = [], checkAt }) => ({
+        token, name, seen, checkAt, score: 0, needsTutorial: !seen.includes(m.game),
+      }));
+      this.s = next;
+    } else if (s.party) {
+      return;
     } else if (s.tutorial) {
       if (m.type !== "skipTutorial" || m.turn !== s.turn ||
           (token !== s.host && !s.players.some(p => p.token === token))) return;
@@ -579,7 +616,11 @@ export class Room extends DurableObject {
       s.tutorial = { phase: s.phase, left: s.until == null ? null : s.until - now };
       s.phase = "tutorial";
       s.until = now + tutorialMs;
-      for (const p of s.players) delete p.needsTutorial;
+      for (const p of s.players) {
+        p.seen ??= [];
+        if (!p.seen.includes(gameId(s))) p.seen.push(gameId(s));
+        delete p.needsTutorial;
+      }
     }
     await this.save();
     this.broadcast(delta);
