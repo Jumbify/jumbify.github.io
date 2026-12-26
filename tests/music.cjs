@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
   try {
     const url = process.argv[2] + "/partygames";
     for (const id of [
+      "pinpoint",
+      "agent",
       "create",
       "signal",
       "knockout",
@@ -63,11 +65,13 @@ const assert = require("node:assert/strict");
       await tv.waitForFunction(() => songs[0].context.state === "suspended");
       await tv.reload();
       await tv.waitForSelector('#music[aria-pressed="false"]');
-      assert.deepEqual(requests, [
-        "/assets/party/music/" +
-          (id === "create" ? "doodle" : id === "short-fuse" ? "knockout" : id) +
-          ".mp3",
-      ]);
+      const expected = {
+        create: "doodle",
+        "short-fuse": "knockout",
+        pinpoint: "meld",
+        agent: "signal",
+      };
+      assert.deepEqual(requests, [`/assets/party/music/${expected[id] || id}.mp3`]);
       await tv.click("#music");
       await tv.waitForFunction(() => songs[0]?.context.state === "running");
       await tv.close();
