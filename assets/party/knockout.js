@@ -1,5 +1,6 @@
 import { loop, realtime, controller } from "./realtime.js";
 import { arena, step } from "./arena.js";
+import { age, gains } from "./motion.js";
 
 const colors = [
   "#ff5979",
@@ -12,9 +13,57 @@ const colors = [
   "#40ffd1",
 ];
 const tau = 2 * Math.PI;
+const display = "Bangers, Impact, sans-serif";
+// The bot on the cover, for everything outside the arena canvas. CSS picks the
+// eyes, so a phone can knock its own bot out.
+const bot = (color, out) => `<svg class="ko-bot${out ? " ko-dazed" : ""}" viewBox="-60 -60 120 120" aria-hidden="true">
+  <circle r="55" fill="#121231"/><circle r="47" fill="${color}"/>
+  <path d="M-46 9A47 47 0 0 0 46 9Q0 44-46 9" fill="#121231" opacity=".28"/>
+  <rect x="-37" y="-24" width="74" height="38" rx="19" fill="#121231"/>
+  <g class="ko-eyes" fill="#fff"><ellipse cx="-14" cy="-5" rx="6" ry="9"/><ellipse cx="14" cy="-5" rx="6" ry="9"/></g>
+  <path class="ko-crosses" d="M-21-12l14 14m0-14l-14 14M7-12l14 14m0-14l-14 14" stroke="#fff" stroke-width="5" stroke-linecap="square"/>
+</svg>`;
+
+// A bot leaves the ring towards the room. It flies over the whole page, so the
+// last one out is still going as the result slams in behind it.
+function fling(canvas, p) {
+  const box = canvas.getBoundingClientRect();
+  const scale = box.width / 640;
+  const x = box.left + (320 + p.x) * scale;
+  const y = box.top + (320 + p.y) * scale;
+  const far = Math.hypot(p.x, p.y) || 1;
+  const out = p.x / far;
+  const spin = p.x < 0 ? -1 : 1;
+  // Up towards the camera first, so the room sees who it was.
+  const at = (dx, dy, turn, size) =>
+    `translate(${x + dx}px, ${y + dy}px) translate(-50%, -50%) rotate(${turn * spin}deg) scale(${size})`;
+  const flying = document.createElement("div");
+  flying.className = "ko-flung";
+  flying.style.width = 56 * scale + "px";
+  flying.innerHTML = bot(colors[p.id], true);
+  document.body.append(flying);
+  const done = () => flying.remove();
+  flying
+    .animate(
+      [
+        { transform: at(0, 0, 0, 1), easing: "cubic-bezier(.1,.6,.5,1)" },
+        {
+          transform: at(out * innerWidth * 0.12, (innerHeight / 2 - y) * 0.5 - innerHeight * 0.12, 300, 4),
+          offset: 0.5,
+          easing: "cubic-bezier(.5,0,.9,.6)",
+        },
+        { transform: at(out * innerWidth * 0.7, innerHeight * 1.7, 800, 8) },
+      ],
+      { duration: 1050 },
+    )
+    .finished.then(done, done);
+}
 function painter(canvas, world, players) {
   const c = canvas.getContext("2d");
-  const sparks = [];
+  const shards = [];
+  const calls = [];
+  const struck = {};
+  let kick = -1;
   // Shorten very wide names so they stay legible. The scoreboard has the rest.
   c.font = "900 15px system-ui";
   const names = players.map((p, i) => {
@@ -37,118 +86,186 @@ function painter(canvas, world, players) {
       c.stroke();
     }
   }
-  function text(label, x, y, size, color, max = 500) {
-    c.font = "900 " + size + "px system-ui";
+  function text(label, x, y, size, color, max = 500, face = "system-ui") {
+    c.font = (face === display ? "" : "900 ") + size + "px " + face;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.lineWidth = 5;
+    c.lineWidth = face === display ? size / 9 : 5;
     c.lineJoin = "round";
     c.strokeStyle = "#0b0d28";
     c.strokeText(label, x, y, max);
     c.fillStyle = color;
     c.fillText(label, x, y, max);
   }
+  // Fixed parts of the arena: four floodlights on the corners and the pools
+  // they throw. Drawn once, since they never change.
+  const rig = document.createElement("canvas");
+  rig.width = rig.height = 1280;
+  {
+    const g = rig.getContext("2d");
+    g.setTransform(2, 0, 0, 2, 640, 640);
+    for (let i = 0; i < 4; i++) {
+      g.save();
+      g.rotate((i * tau) / 4 + tau / 8);
+      const beam = g.createLinearGradient(400, 0, 60, 0);
+      beam.addColorStop(0, "#ffffff70");
+      beam.addColorStop(1, "#ffffff00");
+      g.fillStyle = beam;
+      g.beginPath();
+      g.moveTo(398, -34);
+      g.lineTo(60, -150);
+      g.lineTo(60, 150);
+      g.lineTo(398, 34);
+      g.fill();
+      g.fillStyle = "#121231";
+      g.beginPath();
+      g.moveTo(388, -50);
+      g.lineTo(424, -38);
+      g.lineTo(424, 38);
+      g.lineTo(388, 50);
+      g.fill();
+      g.fillStyle = "#fffbd6";
+      for (let y = -36; y <= 36; y += 18) g.fillRect(390, y - 6, 12, 12);
+      g.restore();
+    }
+  }
   function burst(type, p) {
-    for (let i = 0; i < (type === "out" ? 32 : 14); i++) {
+    if (type !== "dash") kick = world.time;
+    if (type === "hit") {
+      // The physics names one of the pair. The other is touching it.
+      const other = world.bodies
+        .filter((b) => b.alive && b !== p)
+        .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      struck[p.id] = world.time;
+      if (other) struck[other.id] = world.time;
+    }
+    if (type === "out") calls.push({ x: p.x * 0.8, y: p.y * 0.8, born: world.time, color: colors[p.id] });
+    for (let i = 0; i < (type === "out" ? 26 : 10); i++) {
       const a = Math.random() * tau,
-        s = 55 + Math.random() * 185;
-      sparks.push({
+        v = 70 + Math.random() * (type === "out" ? 330 : 190);
+      shards.push({
         x: p.x,
         y: p.y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        size: 5 + Math.random() * 7,
         born: world.time,
         color: type === "hit" ? "white" : colors[p.id],
       });
     }
   }
+  // In from the left, past the mark, then back onto it.
+  const slam = (t) =>
+    t < 0.16 ? -520 * (1 - t / 0.16) + 26 : t < 0.32 ? 26 * (1 - (t - 0.16) / 0.16) : 0;
   function draw() {
     const r = world.radius,
-      t = world.time;
+      t = world.time,
+      jolt = Math.max(0, 1 - (t - kick) / 0.18);
     c.setTransform(2, 0, 0, 2, 640, 640);
     c.clearRect(-320, -320, 640, 640);
-    for (let i = 0; i < 3; i++) disk(0, 0, 274 + i * 17, null, "#5362c644", 1);
-    c.save();
-    c.rotate(t * 0.12);
-    c.setLineDash([4, 12]);
-    disk(0, 0, 292, null, "#909afe77", 5);
-    c.restore();
-    const rim = r < 115 ? "#ff526f" : "#a5ff54";
-    disk(0, 10, r + 9, "#0a0b23", "#6e61cd", 3);
-    const floor = c.createRadialGradient(0, 0, 0, 0, 0, r + 1);
-    floor.addColorStop(0, "#414b99");
-    floor.addColorStop(1, "#21235b");
-    disk(0, 0, r + 6, floor, "#10132c", 8);
+    if (kick >= 0 && jolt) c.translate(Math.sin(t * 110) * 4 * jolt, 0);
+    const rim = r < 115 ? "#ff526f" : "#bcff43";
+    disk(0, 13, r + 11, "#07081c");
+    disk(0, 0, r + 11, "#121231");
     c.save();
     c.beginPath();
     c.arc(0, 0, r, 0, tau);
     c.clip();
-    c.strokeStyle = "#8798ff28";
-    c.lineWidth = 1;
-    for (let i = -280; i <= 280; i += 35) {
-      c.beginPath();
-      c.moveTo(i, -280);
-      c.lineTo(i, 280);
-      c.moveTo(-280, i);
-      c.lineTo(280, i);
-      c.stroke();
-    }
-    disk(0, 0, 78, null, "#c9ceff40", 3);
+    c.fillStyle = "#3a42a0";
+    c.fillRect(-320, -320, 640, 640);
     c.rotate(-0.23);
+    c.fillStyle = "#2c2f80";
+    c.fillRect(40, -480, 480, 960);
     // The countdown takes this spot first.
-    if (t >= 0.65) text("KO", 0, 0, 66, "#828be2");
+    if (t >= 0.65) {
+      c.font = "190px " + display;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#ffffff1f";
+      c.fillText("KO", 0, 8);
+    }
     c.restore();
-    c.save();
-    c.shadowColor = rim;
-    c.shadowBlur = 18;
-    disk(0, 0, r + 2, null, rim, 4);
-    c.restore();
-    c.save();
-    c.rotate(-t * 0.16);
-    c.setLineDash([9, 10]);
-    disk(0, 0, Math.max(0, r - 6), null, rim, 3);
-    c.restore();
+    disk(0, 0, r + 3, null, rim + "44", 16);
+    disk(0, 0, r + 2, null, rim, 6);
+    c.drawImage(rig, -320, -320, 640, 640);
     for (const p of world.bodies) {
       if (!p.alive) continue;
       const color = colors[p.id];
+      const speed = Math.hypot(p.vx, p.vy);
       c.save();
       c.translate(p.x, p.y);
-      disk(0, 7, 24, "#05072399");
-      disk(0, 0, 24, color, "#090d2d", 3);
-      disk(-2, -4, 18, "#ffffff30");
+      disk(5, 9, 25, "#07081c80");
+      // Hard speed lines behind a dash.
+      if (speed > 260) {
+        c.save();
+        c.rotate(Math.atan2(p.vy, p.vx));
+        c.fillStyle = color + "b0";
+        const tail = Math.min(70, speed / 7);
+        for (const y of [-15, 0, 15]) {
+          c.beginPath();
+          c.moveTo(-14, y - 5);
+          c.lineTo(-24 - tail * (y ? 0.7 : 1), y);
+          c.lineTo(-14, y + 5);
+          c.fill();
+        }
+        c.restore();
+      }
+      c.save();
+      const dent = Math.max(0, 1 - (t - (struck[p.id] ?? -9)) / 0.16) * 0.2;
+      c.scale(1 + dent, 1 - dent);
+      disk(0, 0, 26, "#121231");
+      disk(0, 0, 21.5, color);
       c.save();
       c.rotate(p.face);
       c.fillStyle = color;
+      c.strokeStyle = "#121231";
+      c.lineWidth = 3;
       c.beginPath();
-      c.moveTo(36, 0);
-      c.lineTo(27, -6);
-      c.lineTo(27, 6);
+      c.moveTo(41, 0);
+      c.lineTo(28, -9);
+      c.lineTo(28, 9);
+      c.closePath();
+      c.stroke();
       c.fill();
       c.restore();
       c.beginPath();
-      c.roundRect(-18, -11, 36, 19, 10);
-      c.fillStyle = "#111735";
+      c.roundRect(-17, -11, 34, 18, 9);
+      c.fillStyle = "#121231";
       c.fill();
       for (const x of [-7, 7])
         disk(x + Math.cos(p.face) * 3, -2 + Math.sin(p.face) * 3, 3.6, "white");
+      c.restore();
       c.strokeStyle = "white";
-      c.lineWidth = 2.5;
+      c.lineWidth = 3;
       c.beginPath();
-      c.arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + tau * (1 - p.cool / 1.6));
+      c.arc(0, 0, 23.5, -Math.PI / 2, -Math.PI / 2 + tau * (1 - p.cool / 1.6));
       c.stroke();
-      text(names[p.id], 0, p.y < -225 ? 40 : -39, 15, color, 118);
+      text(names[p.id], 0, p.y < -225 ? 42 : -41, 15, color, 118);
       c.restore();
     }
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const a = sparks[i],
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const a = shards[i],
         age = t - a.born;
-      if (age > 0.4) {
-        sparks.splice(i, 1);
+      if (age > 0.45) {
+        shards.splice(i, 1);
         continue;
       }
-      disk(a.x + a.vx * age, a.y + a.vy * age, 4 - 9 * age, a.color);
+      const size = a.size * (1 - age / 0.45);
+      c.save();
+      c.translate(a.x + a.vx * age, a.y + a.vy * age);
+      c.transform(1, 0, -0.6, 1, 0, 0);
+      c.fillStyle = a.color;
+      c.fillRect(-size, -size / 2, size * 2, size);
+      c.restore();
     }
-    if (t < 0.65) text(t < 0 ? Math.ceil(-t) : "GO!", 0, 0, 112, "#fff65b");
+    for (const a of calls) {
+      const age = t - a.born;
+      if (age < 0.8) text("KO!", a.x + slam(age), a.y, 64, a.color, 500, display);
+    }
+    if (t < 0.65) {
+      const count = Math.ceil(-t);
+      text(t < 0 ? count : "GO!", slam(t < 0 ? count + t : t), 6, 190, "#fff65b", 500, display);
+    }
   }
   return { draw, burst };
 }
@@ -192,51 +309,65 @@ export function knockout(room, g, send, escape) {
     return;
   }
   dispose();
-  const list = players.map((p, i) => [p, i]);
-  // Rank between rounds. Keep seat order on the live scoreboard.
-  if (phase !== "playing") list.sort(([a], [b]) => b.score - a.score);
+  // The scoreboard is up during play too, so points count from there.
+  const won = gains(players);
   const top = Math.max(...players.map((p) => p.score));
-  const scores = list
-    .map(
-      ([p, i]) =>
-        '<div style="--p:' +
-        colors[i] +
-        '"' +
-        ((phase === "podium" && p.score === top) ||
-        (phase === "break" && i === g.winner)
-          ? ' class="lead"'
-          : "") +
-        "><b>" +
-        (i + 1) +
-        "</b><em>" +
-        (!host && i === me ? "You · " : "") +
-        escape(p.name) +
-        "</em><span>" +
-        p.score +
-        "</span></div>",
-    )
-    .join("");
   const reset = '<button class="quiet" id="reset">Back to lobby</button>';
+  const you = (i) => (!host && i === me ? "You · " : "");
   if (phase !== "playing") {
-    const winners = players.filter((p) => p.score === top);
     const final = phase === "podium";
-    const result = final
-      ? winners.length === 1
-        ? escape(winners[0].name) + " wins the match!"
-        : "Match tied!"
-      : g.winner < 0
-        ? "Double KO!"
-        : escape(players[g.winner].name) + " takes the round!";
+    const seats = players.map((p, i) => i);
+    const stars = final
+      ? seats.filter((i) => players[i].score === top)
+      : seats.filter((i) => i === g.winner);
+    const [star] = stars;
+    const mineAlone = stars.length === 1 && star === me && !host;
+    const headline =
+      stars.length === 1
+        ? `<b>${mineAlone ? "You" : escape(players[star].name)}</b> <span>${
+            final
+              ? (mineAlone ? "win" : "wins") + " the match!"
+              : (mineAlone ? "take" : "takes") + " the round!"
+          }</span>`
+        : `<b>${final ? "Match tied!" : "Double KO!"}</b>`;
+    const rank = (i) => 1 + players.filter((p) => p.score > players[i].score).length;
+    const rows = seats
+      .sort((a, b) => players[b].score - players[a].score)
+      .map(
+        (i) =>
+          `<div class="${stars.includes(i) ? "lead" : ""}"><i>${rank(i)}</i>${bot(colors[i])}<span>${you(i)}${escape(players[i].name)}</span>${won[i] ? `<em class="gain">+${won[i]}</em>` : ""}<b>${players[i].score}</b></div>`,
+      )
+      .join("");
     const mine = players[me]?.score;
-    const place = players.filter((p) => p.score > mine).length + 1;
+    const place = host ? 0 : rank(me);
     const own = host
       ? ""
       : `<p class="ko-own">${players.filter((p) => p.score === mine).length > 1 ? "Tied for " : ""}${place}${["st", "nd", "rd"][place - 1] || "th"} place · ${mine} ${mine === 1 ? "win" : "wins"}</p>`;
-    room.innerHTML = `<section class="ko-results"><small>Knockout · Round ${round}</small><h2>${result}</h2>${own}<div class="ko-scores">${scores}</div>${final ? (host ? '<button id="reset">Play again</button>' : "Waiting for the host…") : "Next round coming up…"}</section>`;
+    // Nobody won a double knockout, so its two bots are nobody's color.
+    const bots = stars.length
+      ? stars.map((i) => bot(colors[i])).join("")
+      : bot("#a9adc4", true) + bot("#a9adc4", true);
+    room.innerHTML = `<section class="ko-results${final ? " ko-final" : ""}" >
+      <div class="ko-spot${stars.length ? "" : " ko-double"}" style="--bots:${stars.length || 2}"><i class="ko-lamps"></i><i class="ko-beam"></i><div>${bots}</div></div>
+      <div class="ko-verdict"><small>Knockout · Round ${round}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (host ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : "<p>Next round coming up…</p>"}</div></section>`;
+    // The name fills its line, however long it is.
+    const lead = room.querySelector("h2 b");
+    const ruler = document.createElement("canvas").getContext("2d");
+    ruler.font = "100px " + display;
+    lead.parentNode.style.setProperty(
+      "--ems",
+      Math.max(3.4, ruler.measureText(lead.textContent.toUpperCase()).width / 100 + lead.textContent.length * 0.03),
+    );
     if (host && final)
       room.querySelector("#reset").onclick = () => send({ type: "reset" });
     return;
   }
+  const scores = players
+    .map(
+      (p, i) =>
+        `<div style="--p:${colors[i]}"><b>${i + 1}</b><em>${escape(p.name)}</em><span>${p.score}</span></div>`,
+    )
+    .join("");
   let path,
     stop = () => {},
     world;
@@ -267,7 +398,7 @@ export function knockout(room, g, send, escape) {
     },
   };
   if (host) {
-    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Round ${round} / 7</small><h2>Knockout</h2><p>First to 3 wins</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
+    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Knockout</small><h2>Round ${round}</h2><p>First to 3 wins, 7 rounds at most</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
     room.querySelector("#reset").onclick = () => {
       if (confirm("Leave the match and clear scores?")) send({ type: "reset" });
     };
@@ -282,7 +413,8 @@ export function knockout(room, g, send, escape) {
     label();
     world = arena(players.length, round);
     current.sync();
-    const art = painter(room.querySelector("canvas"), world, players);
+    const stage = room.querySelector("canvas");
+    const art = painter(stage, world, players);
     const tip = room.querySelector("#tip");
     const labels = room.querySelectorAll(".ko-scores div");
     function effect(type, p) {
@@ -291,6 +423,7 @@ export function knockout(room, g, send, escape) {
       if (type === "hit") tone(180, 45, 0.13);
       if (type === "out") {
         labels[p.id].classList.add("out");
+        fling(stage, p);
         tone(620, 65, 0.38);
         send({ type: "cue", to: p.id, cue: "out", turn });
       }
@@ -313,14 +446,18 @@ export function knockout(room, g, send, escape) {
       resend();
     }, art.draw);
   } else {
-    room.innerHTML = `<section class="ko-phone" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">Relay</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div><p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
+    room.innerHTML = `<section class="ko-phone" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">Relay</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div><div class="ko-me">${bot(colors[me])}</div><p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
     path = room.querySelector("#path");
     const button = room.querySelector("#dash");
     const pad = room.querySelector(".ko-phone");
     let running = false,
-      charging = false;
+      charging = false,
+      known = age() < 60000;
     current.cue = (cue) => {
+      // A phone that reloads after being knocked out doesn't replay it.
+      pad.classList.toggle("ko-settled", cue === "out" && !known);
       running = cue === "go";
+      known ||= running;
       pad.dataset.cue = cue;
       button.disabled = !running || charging;
       room.querySelector(".ko-phone p").textContent =

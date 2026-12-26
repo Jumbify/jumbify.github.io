@@ -23,6 +23,13 @@ const assert = require("node:assert/strict");
         console.error(e);
       });
     }
+    await tv.addInitScript(() => {
+      window.flung = 0;
+      new MutationObserver((all) => {
+        for (const m of all)
+          for (const n of m.addedNodes) if (n.className === "ko-flung") window.flung++;
+      }).observe(document, { childList: true, subtree: true });
+    });
     await tv.goto(process.argv[2] + "/partygames");
     await tv.click("#knockout");
     await tv.waitForSelector("#qr canvas");
@@ -69,6 +76,22 @@ const assert = require("node:assert/strict");
       if (round !== 2)
         assert.match(await tv.innerText(".ko-results h2"), /Sky/);
       else assert.match(await tv.innerText(".ko-results h2"), /Berry/);
+      const board = () => tv.locator(".standings > div").evaluateAll((rows) =>
+        rows.map((r) => [r.querySelector("span").textContent, r.querySelector("b").textContent]));
+      const wins = [["Sky", "1"], ["Berry", "0"]];
+      if (round === 1) {
+        assert.equal(await tv.evaluate(() => window.flung), 1, "the loser leaves the screen");
+        await tv.waitForTimeout(1300);
+        assert.deepEqual(await board(), wins);
+        assert.equal(await tv.locator(".ko-flung, .wipe").count(), 0);
+        // A reload lands on the result instead of slamming it in again.
+        await tv.reload();
+        await tv.waitForSelector(".ko-results");
+        assert.deepEqual(await board(), wins);
+        assert.equal(await tv.evaluate(() => document.getAnimations()
+          .filter((a) => a.effect.target.closest("#room") && a.playState === "running").length), 0);
+        assert(await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+      }
     }
     await tv.waitForSelector(".ko-stage");
     await tv.reload();
@@ -82,7 +105,7 @@ const assert = require("node:assert/strict");
     await a.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.75);
     await a.mouse.down();
     await tv.waitForSelector(".ko-results");
-    assert.match(await tv.innerText(".ko-results h2"), /Sky wins/);
+    assert.match(await tv.innerText(".ko-results h2"), /Sky\s+wins/);
     await tv.click("#reset");
     await tv.waitForSelector("#qr canvas");
     assert.deepEqual(errors, []);
