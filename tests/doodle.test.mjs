@@ -17,12 +17,12 @@ test("turn movements, comeback and spoken solves", () => {
   recordTurn(group, blue, green, 300, null);
   assert.deepEqual(
     group.map((p) => p.score),
-    [50, 250, 300],
+    [75, 325, 300],
   );
   assert.deepEqual(awards(group), [
-    { title: "Best Artist", names: ["Blue"], detail: "150 drawing pts" },
+    { title: "Best Artist", names: ["Blue"], detail: "225 drawing pts" },
     { title: "Fastest Guesser", names: ["Blue"], detail: "1.23s" },
-    { title: "Biggest Comeback", names: ["Green"], detail: "+2 places" },
+    { title: "Biggest Comeback", names: ["Green"], detail: "+1 place" },
   ]);
   recordTurn(group, green, null, 0);
   assert(group.every((p) => !p.stats.gain && !p.stats.move));
@@ -51,9 +51,9 @@ test("comeback bonuses use the gap before scoring and respect both caps", () => 
     [150, 25, 25],
     [299, 25, 25],
     [300, 50, 50],
-    [450, 50, 75],
-    [600, 50, 100],
-    [1200, 50, 100],
+    [450, 75, 75],
+    [600, 75, 100],
+    [1200, 75, 100],
   ]) {
     const group = players();
     const [leader, artist, guesser] = group;
@@ -61,9 +61,9 @@ test("comeback bonuses use the gap before scoring and respect both caps", () => 
     recordTurn(group, artist, guesser, 200, 1200);
     assert.deepEqual(
       group.map((p) => p.score),
-      [gap, 100 + artistBonus, 200 + guessBonus],
+      [gap, 150 + artistBonus, 200 + guessBonus],
     );
-    assert.equal(artist.stats.art, 100);
+    assert.equal(artist.stats.art, 150);
     recordTurn(group, artist, null, 0);
     assert(group.every((p) => p.stats.bonus === 0 && p.stats.gain === 0));
   }
@@ -73,11 +73,11 @@ test("a spoken solve can put a trailing player ahead and the bonus then switches
   const group = players();
   const [red, blue, green] = group;
   red.score = 150;
-  recordTurn(group, red, blue, 300, null);
+  recordTurn(group, green, blue, 300, null);
   assert.equal(blue.score, 325);
-  assert.equal(red.score, 300);
+  assert.equal(green.score, 250);
   assert.equal(red.stats.bonus, 0);
-  recordTurn(group, blue, green, 100, 900);
+  recordTurn(group, blue, red, 100, 900);
   assert.equal(blue.stats.bonus, 0);
-  assert.equal(green.stats.bonus, 50);
+  assert.equal(red.stats.bonus, 25);
 });
