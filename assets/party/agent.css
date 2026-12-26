@@ -21,259 +21,567 @@
   text-shadow: 1cqw 1cqw #14251f;
   transform: rotate(-7deg);
 }
+/* The room is a manila folder and every screen is a typed page in it.
+   Black bars hide what isn't known yet. Only things you can press look raised. */
 body[data-mode="agent"] {
   --theme: #24766a;
   --pop: #ffc865;
-  /* A manila folder, half open. */
-  --day: linear-gradient(170deg, #d8bb7c 0 26%, #c4a565 26.1% 26.5%, #e6cf9c 26.6%) fixed;
-  --night: linear-gradient(170deg, #282a18 0 26%, #0f100a 26.1% 26.5%, #1d1f14 26.6%) fixed;
-  --night-panel: #2e3120;
+  --day: linear-gradient(#cfae69, #d8bb7c 30vh) fixed;
+  --night: linear-gradient(#11120b, #1d1f14 30vh) fixed;
+  --night-panel: #3a3c2a;
+  --typed: "American Typewriter", "Courier Prime", "Courier New", Courier, serif-monospace, monospace;
+  --folder: #e6cf9c;
+  --fold: #b8955280;
+  --page: #fffaf0;
+  --type: #231f14;
+  --line: #231f1440;
+  --bar: #17140d;
+  --red: #b3261e;
+  --green: #17633f;
+  --amber: #7d4d00;
+  --mug: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m7 7 1.6-5Q12 .5 15.4 2L17 7h4.5v2.2h-19V7zM7.2 10.2h9.6Q16.600 17 12 17t-4.800-6.800zM2 24q.6-6 6-7.200l4 3.200 4-3.200q5.400 1.200 6 7.200z"/></svg>');
+  --rough: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><path fill-rule="evenodd" d="M0 0h200v80H0zM14 9l4 2-3 2zM41 22l6 1-2 3zM63 7l3 3-5 1zM88 31l7-1-3 4zM109 12l3 2-4 3zM133 26l6 2-5 2zM157 9l4 4-6 0zM181 28l5-1-2 4zM22 48l5 2-6 2zM53 61l4-2 1 4zM79 54l3 3-5 0zM104 66l7-2-2 4zM126 47l4 1-3 4zM149 62l5 3-7 0zM172 51l3-2 2 5zM191 68l4 1-5 2zM34 72l5-1-2 3zM96 46l2 3-4-1zM8 34l3-1 0 4zM118 74l4-2 0 4z"/></svg>');
+  --enter: agent-file;
+  --join: agent-clip;
+  --lock: agent-clip;
+  --gain: agent-clip;
+  --beat: agent-key;
+  font-family: var(--typed);
 }
-.dossier, .wire {
-  padding: .85em;
-  border-radius: .8em;
-  background: #162b2a;
-  color: #fff4da;
-  margin: .7em 0;
-  text-align: center;
+html[data-theme="dark"] body[data-mode="agent"] {
+  --folder: #2a2b1c;
+  --fold: #0d0e0780;
+  --page: #3a3c2a;
+  --type: #f6eed8;
+  --line: #f6eed84d;
+  --bar: #0b0c07;
+  --red: #ffa08f;
+  --green: #98e8bb;
+  --amber: #ffd27d;
 }
-.dossier { font-weight: 800; }
-.dossier summary { cursor: pointer; }
-.dossier strong, .wire strong {
-  display: block;
-  color: #ffc865;
-  font-size: 1.45em;
-}
-.dossier p { color: inherit; font-weight: 500; }
-.replies, .tape {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5em;
-  justify-content: center;
-}
-.replies button {
-  flex: 1;
-  padding: .8em .35em;
-}
-.replies button:last-child { flex-basis: 100%; }
-.tape span {
-  background: #ffc865;
-  color: #192620;
-  margin-top: .45em;
-  border-radius: .4em;
-  padding: .25em .55em;
-  font-weight: 800;
-}
-body[data-mode="agent"] #room [data-reply="Yes"] { background: #7be3be; }
-body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
 
-[data-mode="agent"] .dossier {
-  border: 2px solid #ffc86566;
+/* The folder behind the page: a tab, the fold, and loose papers. */
+[data-mode="agent"] > .backdrop { display: block; }
+[data-mode="agent"] > .backdrop i { position: absolute; }
+[data-mode="agent"] > .backdrop i:nth-child(1) {
+  inset: 7vh -2vw -2vh;
+  background: var(--folder);
+  border-top: 2px solid var(--fold);
 }
-[data-mode="agent"] .dossier strong,
-[data-mode="agent"] .wire strong {
-  letter-spacing: normal;
-  line-height: 1.2;
+[data-mode="agent"] > .backdrop i:nth-child(2) {
+  left: 38%;
+  top: 2.4vh;
+  width: 24%;
+  height: calc(4.6vh + 2px);
+  background: var(--folder);
+  border: solid var(--fold);
+  border-width: 2px 2px 0;
+  border-radius: 12px 12px 0 0;
 }
-/* Inline, so the role and word stay on one line when they fit. */
-[data-mode="agent"] .dossier.known b {
-  color: #ffc865;
-  font-size: 1.35em;
-  line-height: 1.2;
+[data-mode="agent"] > .backdrop i:is(:nth-child(3), :nth-child(4)) {
+  width: 46vw;
+  height: 72vh;
+  background:
+    linear-gradient(90deg, transparent 0 8%, var(--bar) 8% 34%, transparent 34% 40%, var(--line) 40% 92%, transparent 92%) 0 12% / 100% 1.6vh no-repeat,
+    linear-gradient(90deg, transparent 0 8%, var(--line) 8% 60%, transparent 60% 64%, var(--bar) 64% 92%, transparent 92%) 0 52% / 100% 1.6vh no-repeat,
+    repeating-linear-gradient(transparent 0 4.4vh, var(--line) 4.4vh 4.7vh),
+    var(--page);
+  box-shadow: 0 2px 10px #0004;
 }
-[data-mode="agent"] details.dossier {
-  padding: 0;
+[data-mode="agent"] > .backdrop i:nth-child(3) { right: -5vw; top: 22vh; rotate: 5deg; }
+[data-mode="agent"] > .backdrop i:nth-child(4) { left: -6vw; top: 34vh; rotate: -4deg; }
+[data-mode="agent"] > .backdrop i:nth-child(5) {
+  inset: auto 0 0;
+  height: 9vh;
+  background: linear-gradient(var(--folder), color-mix(in srgb, var(--folder), #000 9%));
+  border-top: 2px solid var(--fold);
 }
-[data-mode="agent"] .dossier summary {
+
+/* The page */
+body[data-mode="agent"] #room .panel {
+  position: relative;
+  color: var(--type);
+  background: var(--page);
+  border-radius: 2px;
+  box-shadow: 0 1px 0 var(--fold), 0 10px 26px #0003;
+  overflow-x: clip;
+}
+/* A paper clip on the edge of the page. */
+[data-mode="agent"] #room > .panel::before,
+[data-mode="agent"] #room > :is(.lobby, .joined) .panel::before {
+  content: "";
+  position: absolute;
+  left: 64%;
+  top: -27px;
+  width: 17px;
+  height: 46px;
+  border: 3px solid #6f7a80;
+  border-radius: 9px;
+  box-shadow: inset 0 -11px 0 -8px var(--page), inset 0 0 0 3px var(--page), inset 0 0 0 5px #6f7a80;
+}
+[data-theme="dark"] [data-mode="agent"] #room .panel::before { border-color: #aab4b8; }
+body[data-mode="agent"] #room .lobby .panel:first-child { background: var(--folder); position: sticky; }
+body[data-mode="agent"] #room :is(h2, h3, small, strong, button, #clock, input),
+body[data-mode="agent"] #room .round h2 {
+  font-family: var(--typed);
+  letter-spacing: 0;
+}
+body[data-mode="agent"] #room .panel :is(h2, h3) { color: var(--type); font-weight: 700; }
+body[data-mode="agent"] #room .panel small { font-weight: 700; letter-spacing: .04em; }
+body[data-mode="agent"] #room .round > .row {
+  padding-bottom: .5em;
+  border-bottom: 3px double var(--line);
+}
+body[data-mode="agent"] #room #clock { font-weight: 700; }
+body[data-mode="agent"] #room #clock.urgent { color: var(--red); }
+
+body[data-mode="agent"][data-phase] #roundHelp { color: var(--type); background: var(--page); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 10px 26px #0006; }
+body[data-mode="agent"][data-phase] #roundHelp h2 { font: 700 1.6em var(--typed); letter-spacing: 0; }
+
+/* Typewriter keys */
+body[data-mode="agent"] #room button:not(.quiet) {
+  color: #231f14;
+  background: #fff3d6;
+  border: 2px solid #231f14;
+  border-radius: 6px;
+  box-shadow: 0 4px #231f14;
+}
+[data-theme="dark"] [data-mode="agent"] #room button:not(.quiet) { border-color: #0b0c07; box-shadow: 0 4px #0b0c07; }
+body[data-mode="agent"] #room button:not(.quiet):active { box-shadow: 0 1px #231f14; }
+body[data-mode="agent"] #room :is(#start, #next, #again) { background: #ffc865; }
+body[data-mode="agent"] #room #pace button[aria-pressed="true"] { background: #231f14; color: #fff3d6; box-shadow: none; }
+
+/* Everyone is a suspect. */
+[data-mode="agent"] :is(.crew .person, .standings span)::before,
+.picks .photo::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: .35em;
+  vertical-align: -.12em;
+  background: var(--seat);
+  mask: var(--mug) center / contain no-repeat;
+}
+[data-theme="dark"] [data-mode="agent"] :is(.crew .person, .standings span)::before {
+  background: color-mix(in oklab, var(--seat), #fff 55%);
+}
+
+/* Black bars */
+.bar,
+.agent-name span::after,
+.roles li::after {
+  background: var(--bar);
+}
+.bar {
+  display: inline-block;
+  width: 4.6em;
+  height: 1.15em;
+  vertical-align: -.2em;
+}
+
+/* Private role */
+.dossier {
+  margin: .8em 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--type);
+  background: color-mix(in srgb, var(--folder), var(--page) 30%);
+  border: 1px solid var(--fold);
+}
+[data-theme="dark"] .dossier { background: #23241a; }
+.dossier.known { padding: .8em; }
+.dossier.known b,
+.dossier strong { font-size: 1.4em; line-height: 1.2; }
+.dossier summary {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6em;
+  gap: .6em;
   min-height: 52px;
-  padding: 0.5em 0.85em;
-  border-radius: 0.7em;
+  padding: .5em .85em;
+  cursor: pointer;
   list-style: none;
 }
-[data-mode="agent"] .dossier summary::-webkit-details-marker {
-  display: none;
-}
-[data-mode="agent"] .dossier summary::after {
+.dossier summary::-webkit-details-marker { display: none; }
+.dossier summary::after {
   content: "";
-  width: 0.5em;
-  height: 0.5em;
-  border: solid #ffc865;
+  width: .5em;
+  height: .5em;
+  border: solid;
   border-width: 0 3px 3px 0;
   transform: translateY(-25%) rotate(45deg);
 }
-[data-mode="agent"] .dossier[open] summary::after {
-  transform: translateY(25%) rotate(225deg);
+.dossier[open] summary::after { transform: translateY(25%) rotate(225deg); }
+.dossier summary:focus-visible { outline-offset: -5px; }
+.dossier > strong { position: relative; margin: 0 .5em; padding: .15em; overflow: hidden; }
+.dossier:not([open])::after {
+  content: "";
+  display: block;
+  height: 1.5em;
+  margin: 0 1em 1em;
+  background: var(--bar);
 }
-[data-mode="agent"] .dossier summary:focus-visible {
-  outline: 3px solid #80e3ff;
-  outline-offset: -5px;
+.dossier > strong::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bar);
+  transform: translateX(105%);
 }
-[data-mode="agent"] details.dossier > :is(strong, p) {
-  margin: 0;
-  padding: 0 0.85em;
-}
-[data-mode="agent"] details.dossier > p {
-  padding: 0.35em 0.85em 0.9em;
-}
+/* The bar slides off when you tap, not when the page redraws. */
+.dossier[open]:not([data-kept]) > strong::after { animation: agent-unbar .32s cubic-bezier(.5, 0, .3, 1); }
+.dossier > p { margin: 0; padding: .35em .85em .9em; font-weight: 500; }
 
 /* Handler controls. Solved ends the round, so it sits apart from the answers. */
-[data-mode="agent"] .replies {
+.replies {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 8px;
-  margin: 0.8em 0;
+  gap: 12px 8px;
+  margin: .8em 0;
 }
-[data-mode="agent"] .replies button {
-  min-height: 60px;
-  padding: 0.4em 0.2em;
-  font-size: 1.1em;
-}
-[data-mode="agent"] .replies [data-reply="solved"] {
-  grid-column: 1 / -1;
-  min-height: 52px;
-  margin-top: 8px;
-}
-/* button:not(.quiet) outranks the shared button color in rounds.css. */
-body[data-mode="agent"] #room button[data-reply="Yes"]:not(.quiet) {
-  background: #7be3be;
-}
-body[data-mode="agent"] #room button[data-reply="No"]:not(.quiet) {
-  background: #ff947a;
-}
-body[data-mode="agent"] #room button[data-reply="solved"]:not(.quiet) {
-  background: #fff4da;
-}
-[data-mode="agent"] .replies [data-reply="solved"]::before {
-  content: "✓ " / "";
-}
+.replies button { min-height: 60px; padding: .4em .2em; font-size: 1.15em; text-transform: uppercase; }
+.replies [data-reply="solved"] { grid-column: 1 / -1; min-height: 52px; margin-top: 8px; }
+body[data-mode="agent"] #room .replies button[data-reply="Yes"] { background: #b9ecd0; }
+body[data-mode="agent"] #room .replies button[data-reply="No"] { background: #ffc3b5; }
+body[data-mode="agent"] #room .replies button[data-reply="solved"] { background: #ffc865; }
+.replies [data-reply="solved"]::before { content: "✓ " / ""; }
 
-/* The answer board, shared by the TV and phones. */
-[data-mode="agent"] .wire {
-  container-type: inline-size;
-}
-[data-mode="agent"] .signal-line {
+/* The transcript. Two rows of six: the first row earns the first letter. */
+.wire { container-type: inline-size; margin: .8em 0 0; }
+.signal-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35em 1em;
+  gap: .35em 1em;
   min-height: 2.6em;
-  text-align: left;
 }
-[data-mode="agent"] .wire [data-last="Yes"] {
-  color: #7be3be;
-}
-[data-mode="agent"] .wire [data-last="No"] {
-  color: #ff947a;
-}
-[data-mode="agent"] .clue {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-[data-mode="agent"] .clue b {
-  min-width: 1.6em;
-  padding: 0 0.3em;
-  border-radius: 0.25em;
-  background: #fff4da;
-  color: #162b2a;
-  font-size: 1.5em;
-  font-weight: 900;
-  line-height: 1.6;
-  text-align: center;
-}
-/* Two rows of six: the first row earns the first letter. */
-[data-mode="agent"] .tape {
+.signal-line strong { font-size: 1.45em; line-height: 1.2; }
+.wire :is([data-last="Yes"], [data-reply="Yes"]) { color: var(--green); }
+.wire :is([data-last="No"], [data-reply="No"]) { color: var(--red); }
+.wire :is([data-last="Maybe"], [data-reply="Maybe"]) { color: var(--amber); }
+.clue { display: flex; align-items: center; gap: .5em; font-weight: 700; }
+.clue b { font-size: 1.9em; line-height: 1.1; }
+.clue b + .bar { margin-left: -.35em; }
+.tape {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4em;
-  margin: 0.6em 0;
+  gap: .5em .7em;
+  margin: .6em 0;
+  counter-reset: answer;
 }
-[data-mode="agent"] .tape :is(span, i) {
+.tape :is(span, i) {
+  counter-increment: answer;
   display: grid;
   place-items: center;
-  min-height: 2em;
+  align-content: end;
+  min-height: 2.5em;
+  border-bottom: 2px solid var(--line);
+  font-size: clamp(10.5px, 4.3cqw, 1em);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.tape :is(span, i)::before {
+  content: counter(answer) / "";
+  justify-self: start;
+  font-size: .62em;
+  font-weight: 500;
+  color: var(--type);
+  opacity: .75;
+}
+[data-mode="agent"].shared .tape span { text-transform: uppercase; }
+.tape span { border-color: currentColor; }
+.wire .count { text-align: center; font-size: .9em; }
+
+/* The suspects */
+[data-mode="agent"] .picks { gap: 12px; }
+body[data-mode="agent"] #room .picks > * {
+  gap: .7em;
+  border-radius: 3px;
+  color: #231f14;
+}
+.picks .photo {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 2.5em;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--seat) 26%, #f3e6c8);
+}
+.picks .photo::before { width: 82%; height: 82%; margin: 0; }
+.picks small { display: block; text-transform: none; }
+[data-mode="agent"] .picks button { min-height: 56px; padding: 6px 12px 6px 6px; }
+[data-mode="agent"] .picks button:disabled { order: 1; }
+[data-mode="agent"] .picks :is(button:disabled, .cleared) .photo { filter: grayscale(1); }
+.envelope {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  min-height: 11.5em;
+  padding: 0 1em 1em;
+  text-align: center;
+  font-weight: 700;
+  color: #231f14;
+  background:
+    linear-gradient(to bottom left, transparent calc(50% - 1px), #a88443 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 50% 6em no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 1px), #a88443 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 100% 0 / 50% 6em no-repeat,
+    #ecd7a6;
+  border: 1px solid #a88443;
+  animation: agent-tuck .4s var(--since) cubic-bezier(.3, 0, .2, 1) backwards;
+}
+[data-mode="agent"] #room .envelope p { margin: 0; }
+[data-mode="agent"] #room .envelope p:first-child { font-size: 1.35em; }
+
+/* The report. The name's bar goes first, then the verdict is stamped, then the
+   roles are declassified and the standings move (scores in agent.js). */
+.case {
+  --name-at: calc(900ms + var(--since));
+  --stamp-at: calc(1700ms + var(--since));
+  --roles-at: calc(2150ms + var(--since));
+  --scores-at: calc(2500ms + var(--since));
+  position: relative;
+  container-type: inline-size;
+  margin-top: .8em;
+}
+body[data-mode="agent"] #room .round .case .agent-name { margin: 0; font-size: 1em; line-height: 1.2; }
+.agent-name small { display: block; font-size: 1.05em; text-transform: none; }
+.agent-name span {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  margin: .1em 0;
+  padding: .1em .15em;
+  font-size: min(3.2em, calc(96cqw / (var(--longest) * 1.03)));
+  white-space: nowrap;
+}
+.agent-name span::after,
+.roles li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(105%);
+  animation: agent-unbar .5s var(--name-at) cubic-bezier(.6, 0, .25, 1) backwards;
+}
+.finding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5em 1em;
+  min-height: 4.2em;
+}
+[data-mode="agent"] #room .finding p { margin: 0; animation: agent-type .3s var(--roles-at) backwards; }
+.stamp {
+  flex: none;
+  margin-right: .3em;
+  padding: .02em .3em 0;
+  border: .13em solid;
+  outline: .05em solid;
+  outline-offset: .06em;
+  rotate: -8deg;
+  font-size: 2.3em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--red);
+  mask: var(--rough) center / cover;
+  animation: agent-stamp .3s var(--stamp-at) cubic-bezier(.5, 0, .9, .6) backwards;
+}
+.stamp.caught { color: var(--green); }
+.roles { margin: .5em 0 0; padding: 0; list-style: none; column-gap: 1.6em; }
+.roles:has(:nth-child(7)) { columns: 2; }
+.roles li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  padding: .22em 0;
+  break-inside: avoid;
+  overflow: hidden;
+}
+.roles b { min-width: 0; overflow-wrap: anywhere; }
+.roles li::before { content: ""; order: 1; flex: 1; min-width: .6em; border-bottom: 2px dotted var(--line); }
+.roles span { order: 2; flex: none; }
+.roles .spy { color: var(--red); font-weight: 700; }
+.roles li::after { inset: .2em 0; animation-duration: .34s; animation-delay: calc(var(--roles-at) + var(--row) * 45ms); }
+[data-mode="agent"] .round:has(.case) .place { animation: agent-type .3s calc(2500ms + var(--since)) backwards; }
+[data-mode="agent"] .standings span { display: flex; align-items: baseline; }
+[data-mode="agent"] .standings .lead { font-weight: inherit; }
+[data-mode="agent"] .standings div { border-color: var(--line); }
+
+/* The last file closes and the winner is stamped on its cover. */
+.case.closed { min-height: 13.5em; perspective: 60em; }
+.flap {
+  position: absolute;
+  z-index: 1;
+  inset: -.7em -.5em -.5em -.7em;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .6em;
+  padding: 1.4em 1em 1em;
+  color: #231f14;
+  background: linear-gradient(90deg, #c4a565 0 .5em, transparent .5em), #e6cf9c;
+  border-radius: 2px 10px 10px 2px;
+  box-shadow: 0 5px 16px #0004;
+  transform-origin: 0 50%;
+  animation: agent-close .55s calc(3700ms + var(--since)) cubic-bezier(.55, 0, .85, .6) backwards;
+}
+.flap::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  right: 8%;
+  width: 34%;
+  height: .8em;
+  background: #e6cf9c;
+  border-radius: 8px 8px 0 0;
+}
+.flap small { padding: .2em 1.2em; background: #fffaf0; border: 1px solid #a88443; }
+body[data-mode="agent"] #room .round .flap .winner {
+  --win: agent-stamp;
+  max-width: 92%;
   margin: 0;
-  padding: 0;
-  border-radius: 0.4em;
-  font-size: clamp(11px, 4.4cqw, 1em);
-  line-height: 1.2;
-}
-[data-mode="agent"] .tape i {
-  border: 2px dashed #fff4da4d;
-}
-[data-mode="agent"] .count {
-  font-size: 0.9em;
-}
-
-@media (max-width: 365px) {
-  [data-mode="agent"] .wire {
-    padding-inline: 0.6em;
-  }
-  [data-mode="agent"] .tape {
-    gap: 4px;
-  }
+  padding: .12em .45em;
+  border: .12em solid;
+  outline: .045em solid;
+  outline-offset: .07em;
+  rotate: -5deg;
+  color: #b3261e;
+  text-align: center;
+  font-size: min(3em, calc(80cqw / (var(--word) * .9)));
+  line-height: 1.12;
+  mask: var(--rough) center / cover;
+  animation: agent-stamp .3s calc(4450ms + var(--since)) cubic-bezier(.5, 0, .9, .6) backwards;
 }
 
-/* Voting: seats you can't pick drop below the suspects. */
-[data-mode="agent"] .picks button {
-  min-height: 52px;
+@media (max-width: 850px) {
+  [data-mode="agent"] .split:has(.case) { display: flex; flex-direction: column; gap: 1em; }
+  [data-mode="agent"] .split:has(.case) .result { order: -1; }
+  .finding { flex-wrap: wrap; justify-content: end; }
+  .finding p { flex: 1 0 100%; }
+  .case.closed { min-height: 17em; }
+  .flap { align-content: start; padding-top: 4em; }
 }
-[data-mode="agent"] .picks button:disabled {
-  order: 1;
-  border-style: dashed;
+@media (max-width: 480px) {
+  .tape { gap: 4px; }
+  [data-mode="agent"] > .backdrop i:is(:nth-child(3), :nth-child(4)) { width: 92vw; }
+  .roles:has(:nth-child(7)) { columns: 1; }
 }
-
 @media (min-width: 540px) and (max-height: 535px) {
-  body[data-mode="agent"]:not(.shared) #room .round h2 {
-    margin: 8px 0;
-  }
-  [data-mode="agent"]:not(.shared) .round .note {
-    margin: 8px 0;
-  }
-  [data-mode="agent"]:not(.shared) :is(.dossier, .replies) {
-    margin: 8px 0;
-  }
-  [data-mode="agent"]:not(.shared) .dossier.known {
-    padding-block: 0.4em;
-  }
+  body[data-mode="agent"]:not(.shared) #room .round h2,
+  [data-mode="agent"]:not(.shared) .round .note,
+  [data-mode="agent"]:not(.shared) :is(.dossier, .replies) { margin: 8px 0; }
+  [data-mode="agent"]:not(.shared) .dossier.known { padding-block: .4em; }
   [data-mode="agent"]:not(.shared) .replies:has(> :nth-child(4)) {
     grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
   }
-  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"] {
-    grid-column: auto / -1;
-    margin: 0 0 0 12px;
-  }
-  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"]:only-child {
-    grid-column: 1 / -1;
-    margin: 0;
-  }
+  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"] { grid-column: auto / -1; margin: 0 0 0 12px; }
+  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"]:only-child { grid-column: 1 / -1; margin: 0; }
 }
-
 @media (min-width: 851px) {
-  [data-mode="agent"].shared .wire {
-    padding: 1em 1.2em;
+  .shared .tape :is(span, i) { font-size: 1.35em; min-height: 2.2em; }
+  .shared .signal-line strong { font-size: 1.7em; }
+  /* Photos on the page, not buttons in a list. */
+  .shared[data-mode="agent"] .picks { grid-template-columns: repeat(auto-fit, minmax(6.6em, 1fr)); gap: .8em; }
+  body[data-mode="agent"].shared #room .picks > div {
+    flex-direction: column;
+    gap: .35em;
+    padding: .45em .45em .35em;
+    text-align: center;
+    background: #fffdf6;
+    box-shadow: 0 .12em .4em #0005;
+    line-height: 1.15;
   }
-  [data-mode="agent"].shared .wire strong {
-    font-size: 1.8em;
-  }
-  [data-mode="agent"].shared .clue b {
-    font-size: 1.9em;
-    line-height: 1.35;
-  }
+  .shared[data-mode="agent"] .picks:has(> :nth-child(8)) { grid-template-columns: repeat(6, 1fr); }
+  .shared .picks > :nth-child(odd) { rotate: -1.6deg; }
+  .shared .picks > :nth-child(3n + 2) { rotate: 1.8deg; }
+  .shared .picks .photo { width: 100%; aspect-ratio: 1.5; }
+  .shared .picks .photo::before { width: 100%; height: 88%; }
+  .shared .picks span { font-size: .86em; overflow-wrap: anywhere; }
+  .shared[data-mode="agent"] .split:has(.case) { grid-template-columns: minmax(0, 1fr) 15em; gap: 2em; }
+  .shared[data-mode="agent"] .split:has(.standings > :nth-child(7)) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  /* The swinging cover may not count as page height, or a redraw mid-swing
+     would pick smaller type. The padding leaves room for the paper clip. */
+  .shared[data-mode="agent"]:has(.flap) main { overflow-y: clip; margin-top: -30px; padding-top: 30px; }
+  .shared .agent-name span { padding-block: .02em; }
+  .shared[data-mode="agent"] .side { margin-top: .8em; }
 }
 
-[data-mode="agent"] .wire [data-last],
-[data-mode="agent"] .clue.fresh b {
-  animation: agent-pop 0.3s ease-out;
+/* A new page: bars cover the screen, then slide off line by line. */
+[data-mode="agent"] > .wipe { display: block; animation: agent-hold .62s; }
+[data-mode="agent"] > .wipe::before,
+[data-mode="agent"] > .wipe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(var(--bar) 0 11vh, transparent 11vh 26vh);
+  animation: agent-unbar .5s cubic-bezier(.6, 0, .3, 1) both;
 }
-@keyframes agent-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
+[data-mode="agent"] > .wipe::after {
+  background: repeating-linear-gradient(transparent 0 13vh, var(--bar) 13vh 24vh, transparent 24vh 26vh);
+  animation-delay: .11s;
+}
+@media (max-width: 850px) {
+  [data-mode="agent"] > .wipe { animation-duration: .4s; }
+  [data-mode="agent"] > .wipe::before,
+  [data-mode="agent"] > .wipe::after { animation-duration: .32s; }
+  [data-mode="agent"] > .wipe::after { animation-delay: .07s; }
+}
+[data-mode="agent"] > .backdrop i:nth-child(3) { animation: agent-tuck-right .5s ease-out; }
+[data-mode="agent"] > .backdrop i:nth-child(4) { animation: agent-tuck-left .5s 60ms ease-out backwards; }
+/* Each answer is a new turn. Type it on the same page instead of turning it. */
+[data-mode="agent"][data-phase="write"]:has(.tape span) {
+  --enter: none;
+  > .wipe { display: none; }
+  > .backdrop i { animation: none; }
+}
+.wire [data-last],
+.tape span:has(+ i),
+.tape span:last-child,
+.clue.fresh b { animation: agent-type .22s var(--since) backwards; }
+.clue.fresh .bar { animation: agent-peel .4s var(--since) cubic-bezier(.6, 0, .25, 1) backwards; }
+
+@keyframes agent-hold { from { opacity: 1; } }
+@keyframes agent-file {
+  from { opacity: 0; transform: translate(-1.5%, -1.5%); }
+}
+@keyframes agent-unbar {
+  from { transform: none; }
+  to { transform: translateX(105%); }
+}
+@keyframes agent-peel {
+  from { transform: translateX(-1.9em); }
+}
+/* Struck onto the page like a key. */
+@keyframes agent-type {
+  from { opacity: 0; transform: translateY(-.25em); }
+  50% { opacity: 1; transform: translateY(.06em); }
+}
+@keyframes agent-key {
+  from { transform: translateY(.12em); }
+  20% { transform: none; }
+}
+@keyframes agent-clip {
+  from { opacity: 0; transform: translateY(-.7em) rotate(-6deg); }
+}
+@keyframes agent-tuck {
+  from { opacity: 0; transform: translateY(-1.5em); }
+}
+@keyframes agent-tuck-right { from { transform: translateX(12vw); } }
+@keyframes agent-tuck-left { from { transform: translateX(-12vw); } }
+@keyframes agent-stamp {
+  from { opacity: 0; transform: scale(1.7); }
+  60% { opacity: 1; }
+  80% { transform: scale(.95); }
+}
+@keyframes agent-close {
+  /* Flat while it waits, or its corner would push the page off the TV. */
+  from { visibility: hidden; transform: none; }
+  1% { visibility: visible; transform: rotateY(-88deg); }
+  88% { transform: none; }
+  94% { transform: rotateY(-4deg); }
 }

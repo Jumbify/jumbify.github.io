@@ -1,14 +1,7 @@
-/* Mind Meld. Sizes are in em so fit() in game.js can scale the TV. */
+/* Mind Meld. Two minds, mint and pink, always drifting toward each other.
+   Sizes are in em so fit() in game.js can scale the TV. */
 .extra.meld {
   background: url(./meld.svg) center/cover;
-}
-body[data-mode="meld"] {
-  --theme: #af99ff;
-  --pop: #79f3d3;
-  /* Two minds, one on each side. */
-  --day: radial-gradient(circle at 0 70%, #9ff0dc, transparent 42vmax), radial-gradient(circle at 100% 30%, #ffbdee, transparent 42vmax), #c4b2ff;
-  --night: radial-gradient(circle at 0 70%, #17605a, transparent 42vmax), radial-gradient(circle at 100% 30%, #7a2467, transparent 42vmax), #2a1057;
-  --night-panel: #391b70;
 }
 [data-game="meld"] {
   --paper: #2b1c5c;
@@ -31,196 +24,327 @@ body[data-mode="meld"] {
   text-shadow: 0 0 2cqw #279da7;
   letter-spacing: -0.065em;
 }
-[data-theme="light"] body[data-mode="meld"] #room .panel {
-  background: #f6f0ff;
+
+body[data-mode="meld"] {
+  --theme: #af99ff;
+  --pop: #79f3d3;
+  --day: #c4b2ff;
+  --night: #2a1057;
+  --night-panel: #391b70;
+  --mint: #79f3d3;
+  --pink: #ffa6e9;
+  --alone: #d9cbfb;
+  --mist: #f8f3ff;
+  --tint: 26%;
+  --dreamy: Georgia, "Times New Roman", serif;
+  --skull: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="436 178 200 243"><path d="M445 317q-2-130 87-130 94 0 94 123t-93 121l-22-28-32 17-19-37-36 0Z"/></svg>');
+  --enter: meld-emerge;
+  --enter-time: 380ms;
+  --join: meld-drop;
+  --lock: meld-drop;
+  --gain: meld-drop;
+  --beat: meld-breathe;
 }
-body[data-mode="meld"] #room :is(h2, h3, #start) {
-  font-family: Georgia, serif;
-}
-body[data-mode="meld"] #room .round h2 {
-  font-family: Georgia, serif;
-  letter-spacing: -0.02em;
-}
-body[data-mode="meld"] .round .answers div {
-  background: #d5fbf1;
+html[data-theme="dark"] body[data-mode="meld"] {
+  --alone: #b8a5ec;
+  --mist: #391b70;
+  --tint: 20%;
 }
 
+/* A mind on each side of the room. */
+[data-mode="meld"] > .backdrop { display: block; }
+[data-mode="meld"] > .backdrop i:nth-child(-n + 2) {
+  position: absolute;
+  left: -26vmax;
+  top: 50%;
+  width: 62vmax;
+  height: 56vmax;
+  margin-top: -24vmax;
+  border-radius: 58% 42% 47% 53% / 52% 56% 44% 48%;
+  background: radial-gradient(closest-side, var(--mint) 35%, transparent);
+  opacity: .8;
+  animation: meld-near 1s ease-out;
+}
+[data-mode="meld"] > .backdrop i:nth-child(2) {
+  --side: 1;
+  left: auto;
+  right: -26vmax;
+  margin-top: -34vmax;
+  background: radial-gradient(closest-side, var(--pink) 35%, transparent);
+}
+[data-theme="dark"] [data-mode="meld"] > .backdrop i { opacity: .5; }
 
-/* Two minds drift together while everyone thinks. */
-[data-mode="meld"] .meld-orbs {
+body[data-mode="meld"] #room .panel {
+  background:
+    radial-gradient(90% 120% at 0 100%, color-mix(in srgb, var(--mint) var(--tint), transparent), transparent 60%),
+    radial-gradient(90% 120% at 100% 0, color-mix(in srgb, var(--pink) var(--tint), transparent), transparent 60%),
+    var(--mist);
+  border-radius: 46px 34px 50px 38px / 38px 50px 36px 46px;
+  overflow-x: clip;
+}
+body[data-mode="meld"] #room :is(h2, h3, #start, #next, #again, .round h2) {
+  font-family: var(--dreamy);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+body[data-mode="meld"] #room button:not(.quiet) {
+  color: #211a42;
+  border-radius: 22px 18px 24px 17px / 18px 24px 17px 22px;
+}
+body[data-mode="meld"] .round input {
+  padding: 16px 20px;
+  font: italic 700 1.25em var(--dreamy);
+  border-radius: 24px 19px 26px 20px / 20px 26px 19px 24px;
+}
+
+body[data-mode="meld"][data-phase] #roundHelp { border-radius: 30px 24px 34px 26px; }
+body[data-mode="meld"][data-phase] #roundHelp h2 { font: italic 700 1.7em var(--dreamy); letter-spacing: 0; }
+
+/* Everyone is a mind. It fills in once they answer. */
+[data-mode="meld"] :is(.crew .person, .roster span, .standings span)::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1.1em;
+  margin-right: .35em;
+  vertical-align: -.2em;
+  background: var(--seat);
+  mask: var(--skull) center / contain no-repeat;
+}
+[data-theme="dark"] [data-mode="meld"] :is(.crew .person, .roster span, .standings span)::before {
+  background: color-mix(in oklab, var(--seat), #fff 55%);
+}
+[data-mode="meld"] .round .roster { justify-content: center; }
+[data-mode="meld"] .round .roster span { opacity: 1; }
+[data-mode="meld"] .round .roster span:not(.done) { font-weight: 500; }
+[data-mode="meld"] .round .roster span:not(.done)::before { opacity: .28; }
+[data-mode="meld"] .round .roster .tick { display: none; }
+
+/* The heads lean closer as answers come in. */
+.head { overflow: visible; }
+.head path { fill: none; stroke: #211a42; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.head.mint path:first-child { fill: #50efcb; }
+.head.pink path:first-child { fill: #fb98e7; }
+.head path:nth-child(2) { stroke: #fff; stroke-width: 12; }
+.head path:nth-child(4) { stroke: #ff7490; stroke-width: 14; }
+.minds {
+  --apart: 2.6em;
   display: flex;
   justify-content: center;
-  margin: 0.4em 0;
+  height: 7em;
+  margin: .3em 0;
 }
-[data-mode="meld"] .meld-orbs i {
-  width: 3.4em;
-  height: 3.4em;
-  border: 0.16em solid #211a42;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffffffc4, transparent 42%), #50efcbd9;
-  transform: translateX(-0.1em);
-}
-[data-mode="meld"] .meld-orbs i + i {
-  margin-left: -0.9em;
-  background: radial-gradient(circle at 35% 30%, #ffffffc4, transparent 42%), #fb98e7d9;
-  transform: translateX(0.1em);
-}
-[data-mode="meld"] .meld-sent .meld-orbs i + i {
-  margin-left: -1.9em;
-}
+.minds .head { height: 100%; animation: meld-bob 3.2s ease-in-out infinite alternate; }
+.minds .mint { translate: calc(var(--apart) * -1); transition: translate .6s cubic-bezier(.3, 1.3, .5, 1); }
+.minds .pink { margin-left: -1.5em; translate: var(--apart); animation-delay: -1.4s; transition: translate .6s cubic-bezier(.3, 1.3, .5, 1); }
+.round:has(.done) .minds { --apart: 1.9em; }
+.round:has(.done ~ .done ~ .done) .minds { --apart: 1.1em; }
+.round:has(.done ~ .done ~ .done ~ .done ~ .done ~ .done) .minds { --apart: .5em; }
+.meld-sent .minds { --apart: 0em; animation: meld-drop .5s var(--since) backwards; }
 /* The writing tip is no use once the answer is in. */
-[data-mode="meld"] .round .note:has(+ .meld-sent) {
-  display: none;
-}
+[data-mode="meld"] .round .note:has(+ .meld-sent) { display: none; }
+[data-mode="meld"] .round:has(.minds) .progress,
+[data-mode="meld"] .round:has(.meld-sent) > p { text-align: center; }
 
-/* Who has locked in */
-[data-mode="meld"] .round:has(.meld-orbs) .progress,
-[data-mode="meld"] .round:has(.meld-sent) > p {
-  text-align: center;
-}
-[data-mode="meld"] .round .roster {
-  justify-content: center;
-}
-[data-mode="meld"] .round .roster span {
-  padding: 0.3em 0.75em;
-  border: 0.12em dashed #7a63c4;
-  border-radius: 2em;
-  opacity: 1;
-  font-weight: 700;
-}
-[data-mode="meld"] .round .roster .done {
-  border: 0.12em solid #11634c;
-  background: #a2f4c7;
-  color: #10382c;
-}
-
-/* Phone answer */
-[data-mode="meld"] .round form button {
-  width: 100%;
-}
-[data-mode="meld"] #meldHint {
-  margin: 12px 0 0;
-  font-size: 0.92em;
-}
+/* Phones */
+[data-mode="meld"] .round form button { width: 100%; }
+[data-mode="meld"] #meldHint { margin: 12px 0 0; font-size: .92em; }
 [data-mode="meld"] .round .meld-you {
   display: flex;
   align-items: center;
-  gap: 0.7em;
-  margin: 0.8em 0;
-  padding: 0.7em;
-  border: 2px solid #7a63c4;
-  border-radius: 14px;
+  gap: .7em;
+  margin: .8em 0;
   font-weight: 750;
 }
-[data-mode="meld"] .round .meld-you span {
-  min-width: 0;
-}
+[data-mode="meld"] .round .meld-you span { min-width: 0; overflow-wrap: anywhere; }
 [data-mode="meld"] .round .meld-you b {
   flex: none;
-  padding: 0.25em 0.4em;
-  border-radius: 0.35em;
-  background: #ddd3f7;
-  color: #18162a;
-  font: 900 1.7em/1 system-ui;
+  display: grid;
+  place-items: center;
+  min-width: 2.1em;
+  aspect-ratio: 1.12;
+  border-radius: 58% 42% 47% 53% / 52% 56% 44% 48%;
+  color: #211a42;
+  background: var(--alone);
+  font: italic 700 1.8em/1 var(--dreamy);
 }
-[data-mode="meld"] .round .meld-you.hit b {
-  background: #79f3d3;
-}
+[data-mode="meld"] .round .meld-you.hit b { background: linear-gradient(110deg, var(--mint) 35%, var(--pink) 75%); }
 
-/* Results */
-body[data-mode="meld"] #room .round .meld-results {
-  align-items: start;
-}
-body[data-mode="meld"] #room .round .meld-results > div {
-  gap: 0.35em;
-  background: #d5fbf1;
-  color: #18162a;
-}
-body[data-mode="meld"] #room .round .meld-results > .solo {
-  background: #e6dcfa;
-}
-body[data-mode="meld"] #room .round .meld-results > .winning {
-  background: #a2f4c7;
-}
-body[data-mode="meld"] #room .round .meld-results > .winning:first-child {
-  grid-column: 1 / -1;
-}
-[data-mode="meld"] .meld-results .meld-answer {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-  width: 100%;
-  margin: 0;
-  line-height: 1.2;
-}
-[data-mode="meld"] .meld-results .meld-answer b {
-  min-width: 0;
-}
-[data-mode="meld"] .meld-results .winning .meld-answer {
-  font-size: 1.25em;
-}
-[data-mode="meld"] .meld-results em {
-  flex: none;
-  margin-left: auto;
-  font-style: normal;
-  font-weight: 900;
-}
-[data-mode="meld"] .meld-results ul {
+/* Results. Each answer is one blob per person. Matching ones drift in from
+   apart and fuse, then the answer comes up inside. */
+.goo-filter { position: absolute; }
+.meld-results {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3em;
+  justify-content: center;
+  align-items: center;
+  gap: .3em .7em;
+  margin: .4em 0;
+  overflow: clip;
+  overflow-clip-margin: 1.2em;
+}
+.meld-results > div {
+  --fuse-at: calc(var(--delay) + 250ms + var(--since));
+  position: relative;
+  isolation: isolate;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: .85em 2em .95em;
+  color: #211a42;
+  text-align: center;
+}
+.meld-results > div:not(.solo) { min-width: min(100%, calc(var(--n) * 3.4em)); padding: 1.5em 2.4em; }
+.meld-results > .top:not(.solo) { font-size: 1.35em; }
+.meld-results.full > .top { flex-basis: 100%; font-size: 1.5em; }
+.shared .meld-results.wordy { display: grid; grid-template-columns: 1fr 1fr; gap: .25em .5em; }
+.shared .meld-results.wordy > div { min-width: 0; font-size: 1em; padding: .35em 1em; }
+.shared .meld-results.wordy .meld-answer b { font-size: 1em; }
+.shared .meld-results.wordy .blobs i { border-radius: 1.4em; }
+.blobs { position: absolute; z-index: -1; inset: 0; filter: url(#goo); }
+.blobs i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 48% 52% 46% 54% / 50% 54% 46% 50%;
+  background: var(--mint);
+  animation: meld-fuse 1s var(--fuse-at) backwards;
+}
+.blobs .pink { background: var(--pink); }
+.solo .blobs i {
+  background: var(--alone);
+  border-radius: 34% 38% 32% 36% / 48% 52% 46% 50%;
+  animation: meld-alone .7s var(--fuse-at) backwards;
+}
+[data-mode="meld"] #room .meld-answer {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .5em;
   margin: 0;
+  line-height: 1.15;
+  animation: meld-surface .4s calc(var(--fuse-at) + 650ms) cubic-bezier(.2, 1.5, .4, 1) backwards;
+}
+.solo .meld-answer { animation-delay: calc(var(--fuse-at) + 150ms) !important; }
+.meld-answer b { min-width: 0; overflow-wrap: anywhere; font: italic 700 1.35em/1.12 var(--dreamy); }
+.meld-answer em { flex: none; font-style: normal; font-weight: 900; }
+.meld-results ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 .9em;
+  margin: .1em 0 0;
   padding: 0;
   list-style: none;
+  font-size: .86em;
+  animation: meld-show .35s calc(var(--fuse-at) + 800ms) backwards;
 }
-[data-mode="meld"] .meld-results li {
-  max-width: 100%;
-  padding: 0.12em 0.6em;
-  border-radius: 1em;
-  background: #ffffffb8;
-  font-size: 0.86em;
+.meld-results li { max-width: 100%; overflow-wrap: anywhere; }
+[data-mode="meld"] .round:has(.meld-results) :is(.note, .place, .meld-you) {
+  animation: meld-show .35s calc(1900ms + var(--since)) backwards;
 }
-body[data-mode="meld"] #room .round .meld-results .meld-badge {
-  padding: 0.2em 0.6em;
-  border-radius: 0.3em;
-  background: #11634c;
-  color: #fff;
+[data-mode="meld"] .round:has(.full) .note { font: italic 700 1.3em/1.2 var(--dreamy); }
+[data-mode="meld"] .standings .lead { font-weight: inherit; }
+[data-mode="meld"] .standings span { display: flex; align-items: baseline; }
+
+/* The heads close in on the winner's name. */
+body[data-mode="meld"] #room .round .winner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: .1em 0;
+  font-size: clamp(26px, 8vw, 44px);
+  text-align: center;
+  container-type: inline-size;
+  animation: none;
+}
+.winner .head { flex: none; height: 2.6em; animation: meld-meet .8s calc(3100ms + var(--since)) cubic-bezier(.35, 0, .3, 1.25) backwards; }
+.winner .mint { --side: -1; margin-right: -.32em; rotate: 7deg; }
+.winner .pink { --side: 1; margin-left: -.32em; rotate: -7deg; }
+.winner span {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: .3em .7em;
+  color: #211a42;
+  background: linear-gradient(100deg, var(--mint) 25%, var(--pink) 75%);
+  border-radius: 46% 54% 50% 50% / 56% 48% 52% 44%;
+  overflow-wrap: anywhere;
+  animation: meld-surface .5s calc(3560ms + var(--since)) cubic-bezier(.2, 1.4, .4, 1) backwards;
+}
+/* A full meld or a winner brings the whole room together. */
+[data-mode="meld"]:has(.meld-results.full) > .backdrop i:nth-child(-n + 2) { --meet: 1150ms; }
+[data-mode="meld"]:has(.winner) > .backdrop i:nth-child(-n + 2) { --meet: 3100ms; }
+[data-mode="meld"]:is(:has(.meld-results.full), :has(.winner)) > .backdrop i:nth-child(-n + 2) {
+  transform: translateX(calc(var(--side, -1) * -44vw)) scale(1.35);
+  animation: meld-together 1s calc(var(--meet) + var(--age, -9s)) cubic-bezier(.5, 0, .3, 1) backwards;
 }
 
-[data-theme="dark"] [data-mode="meld"] .round .roster span:not(.done) {
-  border-color: #a99be0;
+@media (max-width: 850px) {
+  [data-mode="meld"] .split { display: flex; flex-direction: column; }
+  [data-mode="meld"] .split .side { order: 1; }
+  .meld-results > div { padding-inline: 1.5em; }
+  .meld-results > .top:not(.solo) { font-size: 1.15em; }
+  .winner .head { height: 2.1em; }
 }
-[data-theme="dark"] [data-mode="meld"] .meld-orbs i {
-  border-color: #f8f5ff;
-}
-
 @media (min-width: 851px) {
-  .shared[data-mode="meld"] #room > .panel .meld-results p {
-    margin: 0;
-  }
-  .shared[data-mode="meld"] #room > .panel .meld-results .winning .meld-answer {
-    font-size: 1.25em;
-  }
+  body[data-mode="meld"].shared { --enter-time: 620ms; }
+  body.shared[data-mode="meld"] #room > .panel .winner { font-size: 2.5em; }
+  body[data-mode="meld"].shared #room .round:has(.minds) :is(h2, .note) { text-align: center; }
+  .shared[data-mode="meld"] #room .meld-results p { margin: 0; }
+  .shared[data-mode="meld"] .split:has(.standings > :nth-child(7)) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 }
 
-[data-mode="meld"] .meld-orbs i {
-  animation: meld-drift 2.4s ease-in-out infinite alternate;
+/* Two shapes drift in from the sides, merge, and the next screen is inside. */
+[data-mode="meld"] > .wipe { display: block; animation: meld-hold .72s; }
+[data-mode="meld"] > .wipe::before,
+[data-mode="meld"] > .wipe::after {
+  --side: -1;
+  content: "";
+  position: absolute;
+  left: calc(50% - 46vmax);
+  top: calc(50% - 42vmax);
+  width: 92vmax;
+  height: 84vmax;
+  border-radius: 58% 42% 47% 53% / 52% 56% 44% 48%;
+  background: var(--mint);
+  animation: meld-merge .72s both;
 }
-[data-mode="meld"] .meld-orbs i + i {
-  --away: 0.7em;
+[data-mode="meld"] > .wipe::after { --side: 1; background: var(--pink); border-radius: 47% 53% 58% 42% / 44% 48% 52% 56%; opacity: var(--veil); }
+[data-mode="meld"] > .wipe { --veil: .72; }
+@media (max-width: 850px) {
+  [data-mode="meld"] > .wipe,
+  [data-mode="meld"] > .wipe::before,
+  [data-mode="meld"] > .wipe::after { animation-duration: .45s; }
 }
-/* Only grow into place. Overshooting would add a scrollbar to the TV. */
-[data-mode="meld"] .meld-results.fresh > div {
-  animation: meld-land 0.4s var(--delay) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+
+@keyframes meld-hold { from { opacity: 1; } }
+@keyframes meld-merge {
+  from { transform: translateX(calc(var(--side) * 48vw)); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  50% { transform: none; }
+  to { opacity: 0; transform: scale(1.35); }
 }
-@keyframes meld-drift {
-  from {
-    transform: translateX(var(--away, -0.7em));
-  }
+@keyframes meld-emerge {
+  0%, 48% { opacity: 0; transform: scale(.94); }
 }
-@keyframes meld-land {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
+@keyframes meld-near { from { transform: translateX(calc(var(--side, -1) * 16vw)); } }
+@keyframes meld-together { from { transform: none; } }
+@keyframes meld-drop {
+  from { opacity: 0; transform: scale(.5, .8); }
+  60% { opacity: 1; transform: scale(1.06, .94); }
 }
+@keyframes meld-breathe { from { opacity: .55; transform: scale(.94); } 45% { opacity: 1; transform: none; } }
+@keyframes meld-bob { from { transform: translateY(.18em) rotate(-2deg); } to { transform: translateY(-.18em) rotate(2deg); } }
+@keyframes meld-fuse {
+  from { opacity: 0; transform: translateX(calc(var(--from) * 24%)) scale(.3); }
+  25% { opacity: 1; transform: translateX(calc(var(--from) * 22%)) scale(.45); animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  72% { transform: scale(1.03, .88); }
+  86% { transform: scale(.98, 1.04); }
+}
+@keyframes meld-alone { from { opacity: 0; transform: scale(.8); } }
+@keyframes meld-surface { from { opacity: 0; transform: scale(.6); } }
+@keyframes meld-show { from { opacity: 0; } }
+/* Waits near the edge. Only the distance from the middle is measured, so the
+   gap can't hint at how long the name is. */
+@keyframes meld-meet { from { transform: translateX(calc(var(--side) * (30cqw - var(--reach) * 1em))); } }

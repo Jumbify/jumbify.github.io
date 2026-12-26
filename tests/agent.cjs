@@ -65,6 +65,15 @@ const assert = require("node:assert/strict");
       const word = (await guide.innerText(".dossier")).split(" · ")[1];
       assert(roles[spy].includes("Agent · " + word));
       assert.equal(await tv.locator(".dossier").count(), 0);
+      // Apart from its words, an Agent's phone must match an Analyst's.
+      const outline = (p) => p.evaluate(() => {
+        const copy = document.body.cloneNode(true);
+        copy.replaceChildren(copy.querySelector("#room"));
+        const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) walk.currentNode.data = "";
+        return copy.outerHTML.replace(/--(since|age): *-?[\d.]+m?s/g, "");
+      });
+      assert((await outline(phones[spy])) === (await outline(analyst)), "an Agent's phone differs from an Analyst's");
       if (round === 1) {
         await analyst.reload();
         await analyst.click(".dossier summary");
@@ -76,6 +85,9 @@ const assert = require("node:assert/strict");
             assert.equal(await guide.evaluate(() => document.activeElement.dataset.reply), "Yes");
         }
         await tv.waitForSelector(".tape span:nth-child(12)");
+        // An answer is typed on the same page. It must not turn a new one.
+        assert.equal(await tv.evaluate(() => document.querySelector(".round").getAnimations().length), 0);
+        assert.equal(await tv.locator(".wipe").count(), 0);
         assert.match(await tv.innerText(".wire"), /Starts with/);
         assert.match(await guide.innerText(".note"), /Tap Solved/);
         await fits();
@@ -83,6 +95,7 @@ const assert = require("node:assert/strict");
       await guide.click('button[data-reply="solved"]');
       await tv.waitForSelector('[data-phase="vote"]');
       if (round === 1) await fits();
+      const before = round === 1 ? null : await tv.evaluate(() => window.totals);
       await Promise.all(
         phones.map((p, i) =>
           i === spy
@@ -91,10 +104,31 @@ const assert = require("node:assert/strict");
         ),
       );
       await tv.waitForSelector('[data-phase="report"]');
-      assert.match(await tv.innerText(".note"), /Caught/);
+      // Nothing shows before its beat: the name, the verdict or a new score.
+      const early = await tv.evaluate(() => ({
+        bar: new DOMMatrix(getComputedStyle(document.querySelector(".agent-name span"), "::after").transform).e,
+        stamp: getComputedStyle(document.querySelector(".stamp")).opacity,
+        totals: [...document.querySelectorAll(".standings > div")].map((r) => r.querySelector("span").textContent + r.querySelector("b").textContent).sort(),
+      }));
+      assert.deepEqual([early.bar, early.stamp], [0, "0"]);
+      if (before) assert.deepEqual(early.totals, before);
+      else assert(early.totals.every((t) => t.endsWith("0")));
+      await tv.waitForFunction(() => getComputedStyle(document.querySelector(".stamp")).opacity === "1");
+      assert.match(await tv.innerText(".stamp"), /Caught/i);
+      await tv.waitForTimeout(2200);
+      await tv.evaluate(() => {
+        window.totals = [...document.querySelectorAll(".standings > div")].map((r) => r.querySelector("span").textContent + r.querySelector("b").textContent).sort();
+      });
       await fits();
       if (round < 3) await tv.click("#next");
     }
+    // A reload opens on the closed file, with the winner already stamped.
+    await tv.reload();
+    await tv.waitForSelector(".flap");
+    assert.deepEqual(await tv.evaluate(() => [".flap", ".flap .winner"].map((s) => {
+      const style = getComputedStyle(document.querySelector(s));
+      return style.visibility + style.opacity;
+    })), ["visible1", "visible1"]);
     assert.equal(handlers.size, 3);
     await tv.click("#again");
     await tv.waitForSelector("#qr canvas");

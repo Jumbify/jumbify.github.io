@@ -1,9 +1,9 @@
 import { enhanceLikely, likelyAward } from "./likely.js";
 import { enhancePunch } from "./punch.js";
-import { enhanceMeld } from "./meld.js";
+import { enhanceMeld, playMeld } from "./meld.js";
 import { enhanceBluff } from "./bluff.js";
 import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
-import { agentGame, renderBrief } from "./agent.js";
+import { agentGame, enhanceAgent, playAgent, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 import { gains, seat, since } from "./motion.js";
 export const games = {
@@ -248,8 +248,6 @@ export function renderRound(room, g, send, escape) {
         .join("") +
       "<button>Lock in</button></form>";
   }
-  if (mode === "agent" && phase === "vote" && locked)
-    content = "<p>Vote sealed. Watch the TV for the reveal.</p>";
   if (mode === "agent" && phase === "write")
     content = renderBrief(g, escape, room.querySelector(".dossier[open]"));
   if (reveal) content = pinReveal(g, escape);
@@ -260,6 +258,7 @@ export function renderRound(room, g, send, escape) {
   if (mode === "likely") content = enhanceLikely(g, content, escape);
   if (mode === "punch") content = enhancePunch(g, content, escape);
   if (mode === "meld") content = enhanceMeld(g, content, escape);
+  if (mode === "agent") content = enhanceAgent(g, content, escape);
   if (mode === "bluff") content = enhanceBluff(g, content, escape);
   const heading =
     winners.length === 1
@@ -308,6 +307,8 @@ export function renderRound(room, g, send, escape) {
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   if (reveal) playReveal(room, g);
+  if (mode === "agent") playAgent(room, g);
+  if (mode === "meld") playMeld(room, g);
   if (reply)
     room.querySelector(`button[data-reply="${reply}"]`)?.focus({ preventScroll: true });
   for (const b of room.querySelectorAll("button[data-reply]"))

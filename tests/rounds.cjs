@@ -196,6 +196,10 @@ const assert = require("node:assert/strict");
           }
         }
         if (mode === "meld") {
+          // The answer and the bonus wait for the blobs to fuse.
+          assert.deepEqual(await tv.evaluate(() => [".meld-answer", ".note"].map(
+            (s) => getComputedStyle(document.querySelector(s)).opacity)), ["0", "0"]);
+          assert.equal(await tv.locator(".blobs i").count(), 3);
           assert.match(await tv.innerText("#room"), /Everyone matched/);
           assert.match(await phones[0].innerText(".meld-you"), /\+3/);
         }
