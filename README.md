@@ -71,6 +71,21 @@ to check all seven tracks, host-only playback and the saved preference.
 Screens stay awake while in a room where the browser supports it.
 Text typed but not sent is submitted just before a writing timer ends.
 
+Hosts choose Game pace in the lobby of every game except Short Fuse and
+Knockout. Medium is the default. Slow gives 150% of the normal action time
+and Fast gives 75%. The choice stays in the room for replay. Intros,
+reveals, results and reconnect windows keep their usual durations.
+Times below refer to Medium unless otherwise indicated.
+
+On Slow and Medium, Doodle Dash word selection and Pinpoint clue giving
+start untimed. Punchline and Bluff Bowl pause the writing clock when only
+one writer remains. After 10 seconds on Medium or 30 seconds on Slow,
+connected waiting players can vote anonymously on their phones. More than
+half must vote Hurry Up to start a 20-second countdown on Medium or a
+30-second countdown on Slow. Players can undo their votes until it starts.
+Fast always uses the clock. Run `node tests/pace.cjs http://localhost:8787`
+to test a vote and automatic submission across three phones and a TV.
+
 `assets/party/screens.css` holds the shared layout. TV panels size everything
 in em, and `fit()` in `game.js` picks the largest type that fits the screen,
 so keep new TV styles in em. The TV ticks off names as phones lock in, except
@@ -167,7 +182,7 @@ Comeback uses the largest rise from an earlier low position. Awards without
 qualifying results are omitted. Play again keeps connected players and clears
 scores and awards.
 
-Artists have 12 seconds to pick Easy, Medium or Hard. Easy is selected
+Artists pick Easy, Medium or Hard (9 seconds on Fast). Easy is selected
 automatically at timeout. Guessers have 60 seconds and get a first-letter
 hint halfway through. The first correct guess earns 100, 200 or 300 points.
 The artist earns 75, 150 or 225 respectively. The timer and halfway hint
@@ -229,7 +244,7 @@ Double Agent draws from the easy and medium word packs. The Handler and hidden A
 
 Pinpoint defaults to Classic (60 scales, including 12 playful scenarios like explaining things to aliens) and one turn each. Hosts can pick Family, Friends, Couples or After Dark (24 scales each), and one or two turns per player. Each match uses distinct scales. Keep both endpoints on the same dimension so players can give examples anywhere between them.
 
-Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and has 120 seconds to say an example aloud. Tapping Clue given starts a fresh 45-second guessing timer. A missed clue skips the round. Everyone else has 45 seconds to lock in a private guess on a single-color 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Players can fine-tune guesses one step at a time with the minus and plus buttons. Each guess slides in on a separate named line. Then one target band opens behind every line, followed by the closest guess and standings. Nothing may hint at the target before the band opens. Phones lead with that player’s own points and distance, and show final scores above the last round. The reveal calls out the closest guess or a tie, and the countdown names the next guide. Pinpoint automatically advances nine seconds after the reveal starts or four seconds after a skipped clue. Final standings remain until the host chooses Play again. Scales and scoring live in pinpoint.mjs.
+Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and gives an example aloud (90 seconds on Fast). Tapping Clue given starts a fresh 45-second guessing timer. A missed clue skips the round. Everyone else has 45 seconds to lock in a private guess on a single-color 0–100 scale. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Players can fine-tune guesses one step at a time with the minus and plus buttons. Each guess slides in on a separate named line. Then one target band opens behind every line, followed by the closest guess and standings. Nothing may hint at the target before the band opens. Phones lead with that player’s own points and distance, and show final scores above the last round. The reveal calls out the closest guess or a tie, and the countdown names the next guide. Pinpoint automatically advances nine seconds after the reveal starts or four seconds after a skipped clue. Final standings remain until the host chooses Play again. Scales and scoring live in pinpoint.mjs.
 
 Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”

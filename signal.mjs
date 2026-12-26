@@ -1,3 +1,4 @@
+import { duration, paceView } from "./pace.mjs";
 import { wordKey } from "./assets/party/words.js";
 const channels = {
   "After dark": "Moon Stars Owl Candle Fireworks Vampire Bat Dream Midnight",
@@ -99,7 +100,7 @@ function deal(s) {
     spy,
     answer: options[Math.floor(Math.random() * 3)],
     phase: "clues",
-    until: Date.now() + 45000,
+    until: Date.now() + duration(s, 45000),
     clues: {},
     ballots: {},
     turn: s.turn + 1,
@@ -108,7 +109,7 @@ function deal(s) {
 export function advance(s) {
   if (s.phase === "clues") {
     s.phase = "vote";
-    s.until = Date.now() + 60000;
+    s.until = Date.now() + duration(s, 60000);
     return;
   }
   if (s.phase !== "vote") return;
@@ -206,7 +207,7 @@ export function signalView(s, players, me) {
     phase,
     round,
     turn,
-    remaining: s.until - Date.now(),
+    ...paceView(s, me),
   };
   if (phase === "lobby") return view;
   Object.assign(view, { channel: s.channel, board: s.board });

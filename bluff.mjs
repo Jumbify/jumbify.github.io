@@ -1,3 +1,4 @@
+import { duration } from "./pace.mjs";
 import { extraCards } from "./trivia-extra.mjs";
 // Each card contains a question, the answer, two house bluffs and optional answer aliases.
 const cards = [
@@ -232,7 +233,7 @@ export function start(s) {
   if (!s.triviaDeck?.length) s.triviaDeck = shuffle([...cards]);
   s.bluff = { card: s.triviaDeck.pop(), entries: {}, votes: {} };
   s.phase = "write";
-  s.until = Date.now() + 45000;
+  s.until = Date.now() + duration(s, 45000);
 }
 export function advance(s) {
   const { card, entries, votes } = s.bluff;
@@ -262,7 +263,7 @@ export function advance(s) {
     s.bluff.automatic = correct.length;
     for (const i of correct) votes[i] = truthIndex;
     s.phase = "vote";
-    s.until = Date.now() + 25000;
+    s.until = Date.now() + duration(s, 25000);
     if (correct.length === s.players.length) advance(s);
     return;
   }
@@ -279,7 +280,7 @@ export function advance(s) {
 }
 
 export function submit(s, me, value) {
-  if (!Number.isInteger(me) || !s.players[me] || Date.now() >= s.until)
+  if (!Number.isInteger(me) || !s.players[me] || (s.until != null && Date.now() >= s.until))
     return false;
   const { entries, votes, options } = s.bluff;
   if (s.phase === "write") {

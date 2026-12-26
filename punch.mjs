@@ -1,3 +1,4 @@
+import { duration } from "./pace.mjs";
 const prompts = [
   "The last thing you want to hear over a plane’s speakers",
   "A message that would get you kicked out of the family group chat",
@@ -128,7 +129,7 @@ export function start(s) {
   );
   s.punch = { pairs, index: 0, written: {} };
   s.phase = "write";
-  s.until = Date.now() + 90000;
+  s.until = Date.now() + duration(s, 90000);
 }
 
 function assignments(s, me) {
@@ -163,7 +164,7 @@ export function advance(s) {
     const { answers } = matchup(s);
     if (answers[0] && answers[1]) {
       s.phase = "vote";
-      s.until = Date.now() + 20000;
+      s.until = Date.now() + duration(s, 20000);
       return;
     }
     if (answers[0] || answers[1]) return reveal(s);
@@ -188,7 +189,7 @@ export function draft(s, me, value) {
   return true;
 }
 export function submit(s, me, value) {
-  if (!Number.isInteger(me) || !s.players[me] || Date.now() >= s.until)
+  if (!Number.isInteger(me) || !s.players[me] || (s.until != null && Date.now() >= s.until))
     return false;
   if (s.phase === "write") {
     if (

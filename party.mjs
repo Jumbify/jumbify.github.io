@@ -1,3 +1,4 @@
+import { duration, setPace, hurry, syncWait, paceView } from "./pace.mjs";
 import { recordTurn, addCheer } from "./assets/party/doodle.js";
 import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
 import { route, matchAction } from "./arcade.mjs";
@@ -86,6 +87,7 @@ export class Room extends DurableObject {
       s.word ??= s.options?.[0];
       this.reveal();
     }
+    syncWait(s);
     const reconnect = s.players.map((p) => p.checkAt ?? s.expires);
     await Promise.all([
       this.ctx.storage.put("game", s),
@@ -152,7 +154,8 @@ export class Room extends DurableObject {
             lines: s.lines,
             guesses: s.guesses,
             cheers: s.phase === "reveal" ? s.cheers : undefined,
-            remaining: s.until - Date.now(),
+            ...paceView(s, me),
+            drawDuration: duration(s, 60000),
             winner: s.winner,
             word:
               ["draw", "judge"].includes(s.phase) && me !== s.turn
@@ -204,7 +207,7 @@ export class Room extends DurableObject {
       guesses: [],
       winner: null,
       word: null,
-      until: Date.now() + 12000,
+      until: Date.now() + duration(s, 12000),
     });
   }
   draw(index) {
@@ -215,11 +218,11 @@ export class Room extends DurableObject {
       phase: "draw",
       level: levels[index],
       word,
-      hintAt: Date.now() + 30000,
+      hintAt: Date.now() + duration(s, 30000),
       lines: [],
       guesses: [],
       winner: null,
-      until: Date.now() + 60000,
+      until: Date.now() + duration(s, 60000),
     });
   }
   award(player) {
@@ -230,7 +233,7 @@ export class Room extends DurableObject {
       s.players[s.turn],
       player,
       points,
-      s.phase === "draw" ? 60000 - (s.until - Date.now()) : null,
+      s.phase === "draw" ? duration(s, 60000) - (s.until - Date.now()) : null,
     );
     this.reveal(player.name);
   }
@@ -238,7 +241,8 @@ export class Room extends DurableObject {
     const s = this.s;
     s.phase = "draw";
     s.until = s.drawUntil + (s.pausedAt ? Date.now() - s.pausedAt : 0);
-    s.hintAt = s.until - 30000 > Date.now() ? s.until - 30000 : null;
+    const halfway = s.until - duration(s, 30000);
+    s.hintAt = halfway > Date.now() ? halfway : null;
     if (s.until <= Date.now()) this.reveal();
   }
   reveal(winner = null) {
@@ -362,6 +366,11 @@ export class Room extends DurableObject {
         delete returning.checkAt;
         delete returning.away;
       }
+    } else if (m.type === "pace") {
+      if (token !== s.host || !setPace(s, m.pace)) return;
+    } else if (m.type === "hurry") {
+      const me = s.players.findIndex(p => p.token === token);
+      if (!hurry(s, me, m)) return;
     } else if (s.arcade) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;
@@ -444,7 +453,7 @@ export class Room extends DurableObject {
         s.until = Date.now() + 8000;
       } else return;
     } else {
-      if (m.turn !== s.turn || Date.now() >= s.until) return;
+      if (m.turn !== s.turn || (s.until == null ? s.phase !== "pick" : Date.now() >= s.until)) return;
       if (
         s.phase === "pick" &&
         m.type === "pick" &&
@@ -493,7 +502,7 @@ export class Room extends DurableObject {
             phase: "judge",
             drawUntil: s.until,
             pausedAt: Date.now(),
-            until: Date.now() + 12000,
+            until: Date.now() + duration(s, 12000),
             hintAt: null,
           });
         } else if (m.type === "clear") s.lines = [];
