@@ -351,13 +351,13 @@ test("Pinpoint keeps the clue question private and starts a fresh guess timer", 
   s.pin.target = 73;
   const [low, high] = s.pin.ends;
   assert.equal(view(0).prompt, `If “${low}” is 0 and “${high}” is 100, what gets a score of 73?`);
-  assert.equal(view().remaining, 45000);
+  assert.equal(view().remaining, 60000);
   for (const seat of [-1, 1, 2]) assert(!view(seat).prompt.includes("73"));
-  t.mock.timers.tick(44000);
+  t.mock.timers.tick(59000);
   assert(!play(1, 73));
   assert(play(0, "ready"));
-  assert.equal(view(1).remaining, 25000);
-  t.mock.timers.tick(24000);
+  assert.equal(view(1).remaining, 45000);
+  t.mock.timers.tick(44000);
   assert(play(1, 73));
   assert.equal(view().remaining, 1000);
   t.mock.timers.tick(1000);

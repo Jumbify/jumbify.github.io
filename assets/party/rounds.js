@@ -6,8 +6,8 @@ export const games = {
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 45 seconds or the round is skipped.",
-      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 25 seconds to slide and lock in a guess.",
+      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 60 seconds or the round is skipped.",
+      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 45 seconds to slide and lock in a guess.",
       "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. Highest total wins.",
     ],
   },
