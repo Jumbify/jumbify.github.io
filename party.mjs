@@ -1,3 +1,5 @@
+import { enabled, account, browser, accessRequest, webhook } from "./premium.mjs";
+export { Access } from "./premium.mjs";
 import { gameId, tutorialMs } from "./assets/party/tutorial.js";
 import { duration, setPace, hurry, syncWait, paceView } from "./pace.mjs";
 import { recordTurn, addCheer } from "./assets/party/doodle.js";
@@ -16,8 +18,12 @@ export default {
     const { pathname, origin } = new URL(req.url);
     if (!pathname.startsWith("/party/"))
       return new Response("Not found", { status: 404 });
+    if (pathname === "/party/webhook" && req.method === "POST" && enabled(env))
+      return webhook(req, env);
     if (req.headers.get("Origin") !== origin)
       return new Response(null, { status: 403 });
+    if (pathname === "/party/access" && req.method === "POST")
+      return accessRequest(req, env);
     if (pathname === "/party/create" && req.method === "POST") {
       const code = Array.from(
         crypto.getRandomValues(new Uint8Array(5)),
@@ -82,17 +88,25 @@ export class Room extends DurableObject {
   async fetch(req) {
     if (req.method === "POST") {
       if (this.s) return new Response(null, { status: 409 });
+      const buyer = enabled(this.env) ? await browser(req) : null;
+      if (enabled(this.env) && !buyer) return new Response(null, { status: 428 });
+      const access = buyer ? await account(this.env, buyer).status() : null;
       const host = crypto.randomUUID();
       const params = new URL(req.url).searchParams;
       const game = params.get("game");
       this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl);
+      if (buyer) Object.assign(this.s, {
+        buyer, matchId: crypto.randomUUID(), remaining: access.remaining, premium: access.premium,
+      });
       await this.save();
       return Response.json({ code: this.ctx.id.name, token: host });
     }
     if (!this.s || this.ctx.getWebSockets().length >= 24)
       return new Response(null, { status: 404 });
     const [client, server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server);
+    const id = enabled(this.env) ? await browser(req) : null;
+    const premium = id && (await account(this.env, id).status()).premium;
+    this.ctx.acceptWebSocket(server, premium ? ["paid"] : []);
     return new Response(null, { status: 101, webSocket: client });
   }
   async save() {
@@ -133,6 +147,8 @@ export class Room extends DurableObject {
       const role = s.phonesOnly
         ? { phonesOnly: true, owner: token === s.host, host: false }
         : { host: token === s.host };
+      if (s.buyer && enabled(this.env) && s.phase === "lobby")
+        role.access = { premium: !!s.premium, remaining: s.remaining };
       if (s.party) {
         w.send(JSON.stringify({
           party: true, phase: "lobby", players, me, ...role, max: partyMax,
@@ -362,6 +378,19 @@ export class Room extends DurableObject {
     }
     if (!m?.type) return;
     const token = w.deserializeAttachment();
+    if (m.type === "start" && token === s.host && s.phase === "lobby" &&
+        enabled(this.env) && s.buyer && !s.premium) {
+      // Serialize the validated transition with the cross-room debit. Never
+      // broadcast a dealt hand until the host's browser has a play available.
+      return this.ctx.blockConcurrencyWhile(async () => {
+        const before = structuredClone(s);
+        await this.handle(w, m, token, before);
+      });
+    }
+    return this.handle(w, m, token);
+  }
+  async handle(w, m, token, before) {
+    const s = this.s;
     let delta;
     if (!token) {
       if (
@@ -394,6 +423,7 @@ export class Room extends DurableObject {
         }
       }
       w.serializeAttachment(m.token);
+      if (s.buyer && this.ctx.getTags(w).includes("paid")) s.premium = true;
       const returning = s.players.find((p) => p.token === m.token);
       if (returning) {
         if (s.phase === "lobby") {
@@ -411,6 +441,9 @@ export class Room extends DurableObject {
       // Only carry room identity and seats across engines. Discard private hands,
       // timers, drawing data and scores together.
       const next = newLobby(m.game, s.host, s.phonesOnly, s.expires);
+      if (s.buyer) Object.assign(next, {
+        buyer: s.buyer, matchId: s.matchId, remaining: s.remaining, premium: s.premium,
+      });
       next.players = players.map(({ token, name, seen = [], checkAt }) => ({
         token, name, seen, checkAt, score: 0, needsTutorial: !seen.includes(m.game),
       }));
@@ -608,6 +641,23 @@ export class Room extends DurableObject {
           delta = { guesses: s.guesses };
         }
       } else return;
+    }
+    if (before) {
+      try {
+        const remaining = await account(this.env, s.buyer).use(s.matchId);
+        if (remaining === null) {
+          this.s = { ...before, remaining: 0 };
+          await this.save();
+          this.broadcast();
+          return;
+        }
+        s.matchId = crypto.randomUUID();
+        s.remaining = remaining;
+      } catch {
+        this.s = before;
+        w.send(JSON.stringify({ accessError: true }));
+        return;
+      }
     }
     // Only pause a validated start. Keep the dealt hands private and give
     // the first turn its full clock after a skip or the presentation alarm.

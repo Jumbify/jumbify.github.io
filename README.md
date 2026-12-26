@@ -9,7 +9,7 @@ Do not use GitHub Actions or GitHub Pages branch builds. A merge alone does not 
 DNS and routes are managed separately.
 Keep jumbify.com/* on jumbify-site and www.jumbify.com/* on jumbify-www.
 
-Run `node build.mjs` and `node --test tests/*.test.mjs`. For each configuration
+Run `npm ci`, `node build.mjs` and `node --test tests/*.test.mjs`. For each configuration
 (`wrangler.jsonc` for the site and `www.jsonc` for the redirect), run
 `npx wrangler@4.162.0 deploy --dry-run -c <config>` before
 `npx wrangler@4.162.0 deploy -c <config>`. Verify the www redirect, sitemap,
@@ -35,6 +35,42 @@ python3 -m http.server 8000
 The short links `/leyline` and `/meadowknight` redirect to the matching games on `games.jumbify.com` with a trailing slash for relative assets. The old `/miniboss` link goes to Meadow Knight.
 
 ## Party Games
+
+### Three-game trial and lifetime access
+
+The site Worker enables the offer when all three billing settings below exist.
+Without them it continues serving unrestricted games. Use separate sandbox
+and production Workers and storage. Never configure test credentials on the
+production Worker.
+
+- Configure `PARTY_PRICE_ID` for a one-time USD 7.99 Stripe Price eligible for
+  Managed Payments. Set the product tax category for the digital game.
+- Set `STRIPE_SECRET_KEY` as a restricted Worker secret with Checkout Sessions
+  read/write access. Set `STRIPE_WEBHOOK_SECRET` to the endpoint signing secret.
+  Use `.dev.vars` locally. Keep secret values out of the repository.
+- Send signed Stripe events to `https://jumbify.com/party/webhook` in production.
+  Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+  `checkout.session.async_payment_failed`, `charge.refunded` and `charge.dispute.created`.
+  Check successful delivery before opening sales. Full refunds and disputes
+  disable access on all devices. Review resolved disputes manually.
+- Before launch, test sandbox payment, cancel, delayed confirmation, reload,
+  restore on a second device and refund. Verify the displayed price, tax,
+  receipt and return to the original room. The buyer can save a private code
+  under My purchase. Treat it like a password.
+
+A validated match start costs one play, even if abandoned. Extra rounds,
+reconnects, creating a lobby and guest seats cost nothing. A host browser
+gets three starts across all games with no scheduled reset. A verified
+owner joining or hosting unlocks the room through its expiry. The trial
+is tied to an HttpOnly browser cookie, so clearing cookies, switching hosts
+or using another browser can start a new trial. No fingerprinting or login.
+Trial and payment records use a separate Access Durable Object namespace.
+
+With local test settings and Playwright available, run
+`node tests/phones-only.cjs http://localhost:8787 --trial` for a four-game
+phone flow. Run the unrestricted browser suites without billing settings.
+
+### Playing and hosting
 
 Use the moon or sun in the header to switch themes. The initial theme follows
 the device preference. Each browser remembers its choice across all ten games.
@@ -133,7 +169,7 @@ in em, and `fit()` in `game.js` picks the largest type that fits the screen,
 so keep new TV styles in em. The TV ticks off names as phones lock in, except
 during Punchline and Bluff Bowl votes, where it would give away an author.
 Run `node tests/layout.cjs http://localhost:8787` for full rooms at 720p,
-1080p and 4K, phone layouts, rejoining and the buzzer. Run `node build.mjs`
+1080p and 4K, phone layouts, rejoining and the buzzer. Run `npm ci`, `node build.mjs`
 after editing a page or asset, since wrangler only watches the Worker.
 Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
 

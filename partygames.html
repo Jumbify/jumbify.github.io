@@ -49,6 +49,10 @@
       </button>
     </header>
     <main>
+      <aside id="partyPass" hidden>
+        <span id="playCount" aria-live="polite"></span>
+        <button type="button" id="openPass">Unlock for $7.99</button>
+      </aside>
       <section id="home">
         <div class="intro">
           <div>
@@ -412,6 +416,29 @@
           <button type="button" id="cancelHost" class="quiet">Cancel</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="passDialog" aria-labelledby="passTitle">
+      <h2 id="passTitle">Keep the party going</h2>
+      <div id="passOffer">
+        <p>Host three free games across the whole collection on this browser. Starting a match uses one play, no matter how many rounds you play. Joining is always free.</p>
+        <p>Pay once for unlimited hosting and all current and future Party Games. Everyone plays free whenever you host or join.</p>
+        <button id="buyPass">Unlock for $7.99 USD</button>
+        <p>One payment plus applicable tax. No ads or subscriptions. <a href="/refunds#party">Purchase details</a></p>
+        <form id="restorePass">
+          <label>Already purchased?
+            <input id="passCode" placeholder="Private restore code" required maxlength="36" autocomplete="off" />
+          </label>
+          <button class="quiet">Restore purchase</button>
+        </form>
+      </div>
+      <div id="passOwned" hidden>
+        <p>You have unlimited Party Games. Your whole room plays free.</p>
+        <p>Save this private code to restore your purchase on another device. Keep it off shared screens.</p>
+        <button id="copyPass">Copy private code</button>
+        <details><summary>Show private code</summary><code id="privateCode"></code></details>
+      </div>
+      <p id="passMessage" role="status"></p>
+      <button class="quiet" id="closePass">Close</button>
     </dialog>
   </body>
 </html>
