@@ -100,12 +100,16 @@ test("Most Likely hides interim scores and splits tied top picks without exposin
 test("Mind Meld only reveals submitted answers together and scores normalized matches", () => {
   const { s, send, play, view } = setup("meld");
   send(-1, "start");
+  s.players[0].name = "Ann";
+  s.players[1].name = "Bo";
+  s.players[2].name = "Ann, Bo";
   assert(!play(0, ["?!"]));
   assert(play(0, ["Ice cream"]));
   assert(!JSON.stringify(view()).includes("Ice cream"));
   assert(!play(0, ["Other"]));
   assert(play(1, ["ice-cream!"]));
   timeout(s);
+  assert.deepEqual(view().rows[0][2], { seats: [0, 1], gain: 1 });
   assert.deepEqual(
     s.players.map((p) => p.score),
     [1, 1, 0],

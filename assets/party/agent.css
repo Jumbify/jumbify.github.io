@@ -1,0 +1,214 @@
+/* Double Agent. Load after themes.css and screens.css.
+   TV sizes stay in em so fit() in game.js can scale the panel. */
+[data-mode="agent"] .dossier {
+  border: 2px solid #ffc86566;
+}
+[data-mode="agent"] .dossier strong,
+[data-mode="agent"] .wire strong {
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+/* Inline, so the role and word stay on one line when they fit. */
+[data-mode="agent"] .dossier.known b {
+  color: #ffc865;
+  font-size: 1.35em;
+  line-height: 1.2;
+}
+[data-mode="agent"] details.dossier {
+  padding: 0;
+}
+[data-mode="agent"] .dossier summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 52px;
+  padding: 0.5em 0.85em;
+  border-radius: 0.7em;
+  list-style: none;
+}
+[data-mode="agent"] .dossier summary::-webkit-details-marker {
+  display: none;
+}
+[data-mode="agent"] .dossier summary::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border: solid #ffc865;
+  border-width: 0 3px 3px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+[data-mode="agent"] .dossier[open] summary::after {
+  transform: translateY(25%) rotate(225deg);
+}
+[data-mode="agent"] .dossier summary:focus-visible {
+  outline: 3px solid #80e3ff;
+  outline-offset: -5px;
+}
+[data-mode="agent"] details.dossier > :is(strong, p) {
+  margin: 0;
+  padding: 0 0.85em;
+}
+[data-mode="agent"] details.dossier > p {
+  padding: 0.35em 0.85em 0.9em;
+}
+
+/* Handler controls. Solved ends the round, so it sits apart from the answers. */
+[data-mode="agent"] .replies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+  margin: 0.8em 0;
+}
+[data-mode="agent"] .replies button {
+  min-height: 60px;
+  padding: 0.4em 0.2em;
+  font-size: 1.1em;
+}
+[data-mode="agent"] .replies [data-reply="solved"] {
+  grid-column: 1 / -1;
+  min-height: 52px;
+  margin-top: 8px;
+}
+/* button:not(.quiet) outranks the shared button color in rounds.css. */
+body[data-mode="agent"] #room button[data-reply="Yes"]:not(.quiet) {
+  background: #7be3be;
+}
+body[data-mode="agent"] #room button[data-reply="No"]:not(.quiet) {
+  background: #ff947a;
+}
+body[data-mode="agent"] #room button[data-reply="solved"]:not(.quiet) {
+  background: #fff4da;
+}
+[data-mode="agent"] .replies [data-reply="solved"]::before {
+  content: "✓ " / "";
+}
+
+/* The answer board, shared by the TV and phones. */
+[data-mode="agent"] .wire {
+  container-type: inline-size;
+}
+[data-mode="agent"] .signal-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35em 1em;
+  min-height: 2.6em;
+  text-align: left;
+}
+[data-mode="agent"] .wire [data-last="Yes"] {
+  color: #7be3be;
+}
+[data-mode="agent"] .wire [data-last="No"] {
+  color: #ff947a;
+}
+[data-mode="agent"] .clue {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+[data-mode="agent"] .clue b {
+  min-width: 1.6em;
+  padding: 0 0.3em;
+  border-radius: 0.25em;
+  background: #fff4da;
+  color: #162b2a;
+  font-size: 1.5em;
+  font-weight: 900;
+  line-height: 1.6;
+  text-align: center;
+}
+/* Two rows of six: the first row earns the first letter. */
+[data-mode="agent"] .tape {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4em;
+  margin: 0.6em 0;
+}
+[data-mode="agent"] .tape :is(span, i) {
+  display: grid;
+  place-items: center;
+  min-height: 2em;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.4em;
+  font-size: clamp(11px, 4.4cqw, 1em);
+  line-height: 1.2;
+}
+[data-mode="agent"] .tape i {
+  border: 2px dashed #fff4da4d;
+}
+[data-mode="agent"] .count {
+  font-size: 0.9em;
+}
+
+@media (max-width: 365px) {
+  [data-mode="agent"] .wire {
+    padding-inline: 0.6em;
+  }
+  [data-mode="agent"] .tape {
+    gap: 4px;
+  }
+}
+
+/* Voting: seats you can't pick drop below the suspects. */
+[data-mode="agent"] .picks button {
+  min-height: 52px;
+}
+[data-mode="agent"] .picks button:disabled {
+  order: 1;
+  border-style: dashed;
+}
+
+@media (min-width: 540px) and (max-height: 535px) {
+  body[data-mode="agent"]:not(.shared) #room .round h2 {
+    margin: 8px 0;
+  }
+  [data-mode="agent"]:not(.shared) .round .note {
+    margin: 8px 0;
+  }
+  [data-mode="agent"]:not(.shared) :is(.dossier, .replies) {
+    margin: 8px 0;
+  }
+  [data-mode="agent"]:not(.shared) .dossier.known {
+    padding-block: 0.4em;
+  }
+  [data-mode="agent"]:not(.shared) .replies:has(> :nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  }
+  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"] {
+    grid-column: auto / -1;
+    margin: 0 0 0 12px;
+  }
+  [data-mode="agent"]:not(.shared) .replies [data-reply="solved"]:only-child {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+@media (min-width: 851px) {
+  [data-mode="agent"].shared .wire {
+    padding: 1em 1.2em;
+  }
+  [data-mode="agent"].shared .wire strong {
+    font-size: 1.8em;
+  }
+  [data-mode="agent"].shared .clue b {
+    font-size: 1.9em;
+    line-height: 1.35;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode="agent"] .wire [data-last],
+  [data-mode="agent"] .clue.fresh b {
+    animation: agent-pop 0.3s ease-out;
+  }
+}
+@keyframes agent-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}

@@ -71,9 +71,12 @@ const assert = require("node:assert/strict");
         for (let i = 1; i <= 12; i++) {
           await guide.click('button[data-reply="Yes"]');
           await guide.waitForSelector(".tape span:nth-child(" + i + ")");
+          if (i < 12)
+            assert.equal(await guide.evaluate(() => document.activeElement.dataset.reply), "Yes");
         }
         await tv.waitForSelector(".tape span:nth-child(12)");
         assert.match(await tv.innerText(".wire"), /Starts with/);
+        assert.match(await guide.innerText(".note"), /Tap Solved/);
         await fits();
       }
       await guide.click('button[data-reply="solved"]');

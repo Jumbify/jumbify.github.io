@@ -94,6 +94,7 @@ export function view(s, me) {
         " · " +
         a.word +
         (a.solved ? " solved" : " unsolved"),
+      highlight: [a.spy],
       rows: s.players.map((p, i) => [
         p.name,
         (i === a.spy ? "Agent" : i === a.handler ? "Handler" : "Analyst") +
@@ -123,7 +124,11 @@ export function view(s, me) {
   return {
     prompt:
       a.answers.length === 12 ? "Final guesses!" : handler + " is the Handler",
-    note: control
+    note: a.answers.length === 12
+      ? control
+        ? "Tap Solved if someone guesses the word."
+        : "Say your final guesses out loud before time runs out."
+      : control
       ? "Answer spoken questions with the buttons. Mark a correct guess immediately."
       : "Ask yes or no questions out loud. One Agent knows the word and wants you to miss it.",
     answers: a.answers,

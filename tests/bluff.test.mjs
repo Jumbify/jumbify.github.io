@@ -48,6 +48,9 @@ test("write and vote are private, shuffled choices are shared, authors cannot vo
     s.players.map((p) => p.score),
     [3, 3, 0],
   );
+  assert(view(s, -1).rows.every(([, , data]) => !data.picked));
+  assert(view(s, 0).rows[0][2].picked);
+  assert.deepEqual(view(s, 2).rows.find(([, , data]) => data.picked)[2].authors, [0, 1]);
   assert(view(s, -1).rows.some(([_, r]) => r.includes("Name0, Name1")));
 });
 

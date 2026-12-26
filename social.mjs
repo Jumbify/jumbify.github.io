@@ -158,7 +158,11 @@ export function advance(s) {
     s.rows = ranked.map(({ label, people }) => {
       const gain = people.length - 1 + Number(unanimous);
       for (const player of people) player.score += gain;
-      return [label, people.map((p) => p.name).join(", ") + " · +" + gain];
+      return [
+        label,
+        people.map((p) => p.name).join(", ") + " · +" + gain,
+        { seats: people.map((p) => s.players.indexOf(p)), gain },
+      ];
     });
     s.note = !best
       ? "Time’s up. No entries."

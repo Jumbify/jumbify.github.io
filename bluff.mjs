@@ -348,7 +348,7 @@ export function view(s, me) {
     info.highlight = [0];
     info.note = "Truth · " + card[1];
     info.rows = ranked.map(
-      ({ text, authors, truth, count = 0, voters = [] }) => [
+      ({ text, authors, truth, count = 0, voters = [] }, i) => [
         text,
         (truth
           ? "Truth"
@@ -359,6 +359,12 @@ export function view(s, me) {
           (!truth && authors.length && voters.length
             ? " · Fooled " + voters.join(", ")
             : ""),
+        {
+          authors,
+          count,
+          fooled: !truth && authors.length ? voters : [],
+          picked: me >= 0 && options[votes[me]] === ranked[i],
+        },
       ],
     );
   }
