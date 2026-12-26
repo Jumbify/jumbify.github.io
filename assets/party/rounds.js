@@ -1,3 +1,4 @@
+import { pinReveal, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 export const games = {
@@ -5,9 +6,9 @@ export const games = {
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Each player guides once. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 45 seconds or the round is skipped.",
+      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given within 45 seconds or the round is skipped.",
       "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else has 25 seconds to slide and lock in a guess.",
-      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. Missed guesses earn zero. The guide earns the group’s average, rounded to the nearest point. Highest total wins.",
+      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. Highest total wins.",
     ],
   },
   likely: {
@@ -69,12 +70,12 @@ export function place(players, me, final) {
   return `<p class="place">You ${final ? "finished" : "are"} <b>${rank}${suffix}</b> with <b>${score}</b> ${score === 1 ? "point" : "points"}</p>`;
 }
 // Names on the TV, ticked off as each phone locks in.
-export function roster(players, done, escape) {
+export function roster(players, done, escape, guide) {
   return (
     '<div class="roster">' +
     players
       .map(
-        (p, i) =>
+        (p, i) => i === guide ? "" :
           `<span class="${done[i] ? "done" : ""}">${done[i] ? "✓ " : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
       )
       .join("") +
@@ -150,11 +151,9 @@ function pinScale(g, escape) {
   const controls = guessing
     ? '<input id="dial" type="range" aria-label="Your guess" min="0" max="100" value="50">'
     : value != null ? '<i></i>' : "";
-  const marks = (g.marks || []).map(n =>
-    `<span class="pin-mark" style="left:${n}%"></span>`).join("");
   return `<div class="pin-scale" style="--pos:${value ?? 50}%">
     ${value == null ? "" : `<output for="dial">${label} · <b>${value}%</b></output>`}
-    <div class="rail">${marks}${controls}</div>
+    <div class="rail">${controls}</div>
     <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
     ${guessing ? '<button id="lockPin">Lock in</button>' : g.phase === "write" && g.me === g.guide ? '<button id="clueReady">Clue given</button>' : ""}
   </div>`;
@@ -175,6 +174,8 @@ export function renderRound(room, g, send, escape) {
   } = g;
   const report = phase === "report";
   const end = report && round === rounds;
+  const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
+  if (reveal && room.querySelector(`.pin-stage[data-turn="${turn}"]`)) return;
   const progress = total && !report ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
   if (
@@ -184,7 +185,7 @@ export function renderRound(room, g, send, escape) {
   ) {
     room.querySelector(".progress").textContent = progress;
     const names = room.querySelector(".roster");
-    if (names && g.done) names.outerHTML = roster(players, g.done, escape);
+    if (names && g.done) names.outerHTML = roster(players, g.done, escape, mode === "pinpoint" ? g.guide : undefined);
     return;
   }
   const best = Math.max(...players.map((p) => p.score));
@@ -204,7 +205,7 @@ export function renderRound(room, g, send, escape) {
       .join("") +
     "</div>";
   let content = "";
-  if (g.done) content = roster(players, g.done, escape);
+  if (g.done) content = roster(players, g.done, escape, mode === "pinpoint" ? g.guide : undefined);
   else if (g.choices) {
     const canVote = !host && !locked;
     content =
@@ -245,8 +246,11 @@ export function renderRound(room, g, send, escape) {
     content = "<p>Vote sealed. Watch the TV for the reveal.</p>";
   if (mode === "agent" && phase === "write")
     content = renderBrief(g, escape, room.querySelector(".dossier[open]"));
-  if (mode === "pinpoint") content = pinScale(g, escape) + content;
-  if (g.rows) content += rows(g.rows, g.highlight);
+  if (reveal) content = pinReveal(g, escape);
+  else {
+    if (mode === "pinpoint") content = pinScale(g, escape) + content;
+    if (g.rows) content += rows(g.rows, g.highlight);
+  }
   const heading =
     winners.length === 1
       ? escape(winners[0].name) + " wins!"
@@ -266,18 +270,19 @@ export function renderRound(room, g, send, escape) {
       : '<button id="next">Next round</button>';
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? button : '<span id="clock"></span>'}</div>
- <h2>${end ? heading : escape(g.prompt)}</h2>
+ <h2 class="${end && reveal ? "pin-winner" : ""}">${end ? heading : escape(g.prompt)}</h2>
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
-  ${end ? table : ""}
+  ${end && !reveal ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
-  ${end ? "" : table}
+  ${end && !reveal ? "" : table}
  </div>
  ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
  ${!host && report ? "<p>Waiting for the host…</p>" : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
+  if (reveal) playReveal(room, g);
   for (const b of room.querySelectorAll("button[data-reply]"))
     b.onclick = () => {
       send({ type: "submit", value: b.dataset.reply, turn });

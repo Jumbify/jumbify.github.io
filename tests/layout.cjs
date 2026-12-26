@@ -66,18 +66,23 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await Promise.all([tv, ...phones].map(p => p.close()));
 
     [tv, phones] = await room("pinpoint", 12);
+    await fits(tv, phones, "Pinpoint lobby");
     await tv.click("#start");
     await phones[0].waitForSelector("#clueReady");
     await fits(tv, phones, "Pinpoint clue");
     await phones[0].click("#clueReady");
     await phones[1].waitForSelector("#dial");
     await fits(tv, phones, "Pinpoint guesses");
-    await Promise.all(phones.slice(1).map(async (p, i) => {
-      await p.fill("#dial", String(i * 10));
+    await Promise.all(phones.slice(1).map(async (p) => {
+      await p.fill("#dial", "81");
       await p.click("#lockPin");
     }));
     await tv.waitForSelector('[data-phase="report"]');
     assert.equal(await tv.locator(".pin-mark").count(), 11);
+    await tv.waitForSelector(".pin-gain");
+    const ys = await tv.locator(".pin-mark").evaluateAll(nodes =>
+      nodes.map(n => n.getBoundingClientRect().y));
+    assert.equal(new Set(ys).size, 11);
     await fits(tv, phones, "Pinpoint results");
     await Promise.all([tv, ...phones].map(p => p.close()));
 

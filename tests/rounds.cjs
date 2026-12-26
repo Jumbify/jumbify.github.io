@@ -16,7 +16,7 @@ const assert = require("node:assert/strict");
     const phones = await Promise.all([320, 360, 390].map(page));
     const url = process.argv[2] + "/partygames";
     for (const [mode, rounds] of Object.entries({
-      pinpoint: 3,
+      pinpoint: 6,
       likely: 2,
       meld: 6,
       bluff: 5,
@@ -27,6 +27,13 @@ const assert = require("node:assert/strict");
       await tv.click("#roundHelp button");
       await tv.click("#" + mode);
       await tv.waitForSelector("#qr canvas");
+      if (mode === "pinpoint") {
+        await tv.getByRole("button", {name:"Friends",exact:true}).click();
+        await tv.waitForSelector('.pin-options button[aria-pressed=true]:text("Friends")');
+        await tv.getByText("2 turns each", {exact:true}).click();
+        await tv.waitForSelector('.pin-options button[aria-pressed=true]:text("2 turns each")');
+        await phones[0].emulateMedia({ reducedMotion: "reduce" });
+      }
       if (mode === "likely") {
         assert.equal(await tv.locator(".packlist button").count(), 6);
         for (const button of await tv.locator(".packlist button").all())
@@ -57,21 +64,31 @@ const assert = require("node:assert/strict");
 
       for (let round = 1; round <= rounds; round++) {
         if (mode === "pinpoint") {
-          const guide = phones[round - 1];
+          const guide = phones[(round - 1) % phones.length];
           await tv.waitForSelector('[data-phase="write"]');
           await guide.waitForSelector("#clueReady");
           const target = await guide.innerText(".pin-scale output b");
           assert.equal(await tv.locator(".pin-scale output").count(), 0);
           await guide.click("#clueReady");
           const [a, b] = phones.filter(p => p !== guide);
-          await b.fill("#dial", "81");
+          await tv.waitForSelector(".roster");
+          assert.equal(await tv.locator(".roster span").count(), 2);
+          assert.equal(await tv.locator(".roster .done").count(), 0);
+          await b.fill("#dial", String(parseInt(target)));
           await a.fill("#dial", "0");
           await a.click("#lockPin");
           await b.waitForSelector(".progress:text('1 / 2')");
-          assert.equal(await b.inputValue("#dial"), "81");
+          assert.equal(await b.inputValue("#dial"), String(parseInt(target)));
           await b.click("#lockPin");
           await tv.waitForSelector('[data-phase="report"]');
+          assert.equal(await tv.isVisible(".pin-scale output"), false);
+          assert.equal(await tv.isVisible(".standings"), false);
+          await phones[0].waitForSelector(".pin-gain");
+          assert.equal(await phones[0].locator(".pin-stage").count(), 0);
+          await tv.waitForSelector(".pin-scale output");
           assert.equal(await tv.innerText(".pin-scale output b"), target);
+          await tv.waitForSelector(".pin-gain");
+          await tv.waitForSelector('.pin-gain:text("+3")');
           if (round < rounds) await tv.click("#next");
           continue;
         }
