@@ -168,15 +168,13 @@ function enter(id, token, name) {
       );
       stopFuse();
       dispose();
-      document.body.classList.remove("arcade");
       stopTutorial();
       game = null;
       music(null);
       stayAwake();
       delete document.body.dataset.phase;
       delete document.body.dataset.mode;
-      document.body.classList.remove("signal");
-      document.body.classList.remove("shared");
+      document.body.classList.remove("arcade", "signal", "shared", "doodle");
       key = null;
       home.hidden = false;
       $("library").hidden = false;
@@ -654,6 +652,15 @@ function render() {
     return;
   }
   if (phase === "lobby") {
+    const name = game.fuse
+      ? "Short Fuse"
+      : game.arcade
+        ? "Knockout"
+        : game.mode
+          ? games[game.mode].name
+          : game.signal
+            ? "Signal Lost"
+            : '<span class="dd-logo">Doodle <em>Dash!</em></span>';
     room.innerHTML =
       '<div class="' +
       (host ? "lobby" : "") +
@@ -663,33 +670,23 @@ function render() {
           code +
           "</strong></div>"
         : "") +
-      '<div class="panel"><small>' +
-      (game.fuse
-        ? "Short Fuse"
-        : game.arcade
-          ? "Knockout"
-          : game.mode
-            ? games[game.mode].name
-            : game.signal
-              ? "Signal Lost"
-              : '<span class="dd-logo">Doodle <em>Dash!</em></span>') +
-      " · " +
-      code +
-      "</small>" +
+      '<div class="panel">' +
       (host
-        ? ""
-        : "<h2>You’re in, " +
+        ? "<h2>" + name + "</h2>"
+        : "<small>" +
+          name +
+          " · " +
+          code +
+          "</small><h2>You’re in, " +
           escape(players[me].name) +
           (game.mode === "pinpoint"
-            ? "!</h2><p>Take turns giving clues. When you’re the guide, keep your number secret. Everyone else guesses on their phone.</p>"
+            ? "!</h2><p>Everyone takes a turn as the guide. When it’s yours, don’t show anyone your number.</p>"
             : "!</h2><p>Waiting for the host to start.</p>")) +
-      (host ? "<h2>" : "<h3>") +
+      "<h3>" +
       active +
       " of " +
       (game.max ?? 10) +
-      " players" +
-      (host ? "</h2>" : "</h3>") +
-      '<div class="crew">' +
+      ' players</h3><div class="crew">' +
       scores(players) +
       "</div>" +
       (host
@@ -699,11 +696,11 @@ function render() {
           (active < minimum
             ? "Waiting for " + minimum + " players."
             : game.fuse
-              ? "Beat the challenge and pass the bomb!"
+              ? "Beat the challenge, pass the bomb."
               : game.arcade
                 ? "Drag to steer. Tap Dash to bump rivals."
                 : game.mode === "pinpoint"
-                  ? "One player gives a clue. Everyone else guesses the secret number."
+                  ? "One player gives a clue. Everyone else guesses the number."
                 : game.mode
                   ? "Keep your phone private."
                   : game.signal

@@ -424,11 +424,11 @@ test("Pinpoint highlights ties and handles an empty round", async () => {
   play(0, "ready");
   play(1, 41);
   play(2, 43);
-  assert.match(pinReveal(view(), String), /Closest · 2 players · 1 away/);
+  assert.match(pinReveal(view(), String), /Closest: 2 players, 1 away/);
   timeout(s);
   play(1, "ready");
   timeout(s);
-  assert.match(pinReveal(view(), String), /No guesses this round/);
+  assert.match(pinReveal(view(), String), /Nobody guessed/);
 });
 
 test("Pinpoint phones lead with that player's own result", async () => {

@@ -1,6 +1,6 @@
 [data-game="knockout"],
 body.arcade {
-  --paper: radial-gradient(ellipse at left, #44409b, #171537 70%);
+  --paper: #232055;
   --text: #fff;
   --accent: #bcff43;
 }

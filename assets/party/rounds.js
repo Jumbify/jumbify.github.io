@@ -10,9 +10,9 @@ export const games = {
   pinpoint: {
     name: "Pinpoint",
     rules: [
-      "Choose a scale pack and one or two turns each. Only the guide sees the target. Give an example out loud, without numbers or directions, then tap Clue given before the countdown ends or the round is skipped.",
-      "For a scale from harmless to dangerous, you might say “gas station sushi.” Everyone else slides and locks in a guess.",
-      "Within 5, 10 or 20 marks earns 3, 2 or 1 point respectively. The guide earns the rounded average. Connected misses count as zero. Offline players count only if they locked in. The next round starts automatically. Highest total wins.",
+      "Take turns as the guide. Only the guide sees the target, a spot between two opposites. Say an example that belongs there, with no numbers or directions, then tap Clue given. If time runs out, the round is skipped.",
+      "High on Harmless to Dangerous? Try “gas station sushi.” Everyone else locks in a guess on their phone.",
+      "Land within 5, 10 or 20 of the target for 3, 2 or 1 points. The guide earns the group’s average, rounded, and a missed guess counts as zero unless that player is offline. Highest total wins.",
     ],
   },
   likely: {
@@ -180,7 +180,8 @@ export function renderRound(room, g, send, escape) {
   const end = report && round === rounds;
   const reveal = report && mode === "pinpoint" && g.guesses && !g.skipped;
   if (reveal && room.querySelector(`.pin-stage[data-turn="${turn}"]`)) return;
-  const progress = total && !report ? ready + " / " + total + " locked in" : "";
+  // The TV ticks off names instead.
+  const progress = total && !report && !g.done ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
   if (
     (host || !locked) &&
@@ -268,10 +269,10 @@ export function renderRound(room, g, send, escape) {
     : "";
   const lastRound = mode !== "punch";
   const pin = mode === "pinpoint";
-  const title = end ? heading : pin && g.guess != null ? "You’re locked in!" : escape(g.prompt);
+  const title = end ? heading : pin && g.guess != null ? "You’re locked in" : escape(g.prompt);
   const pinNote = !pin || phase !== "vote" ? "" : g.host
-    ? "Move the slider on your phone, then lock in your guess."
-    : g.guess != null ? "Watch the TV for the reveal." : "";
+    ? "Lock in a guess on your phone."
+    : g.guess != null ? "Watch the TV." : "";
   const nextGuide = g.autoNext ? players[round % players.length] : null;
   const matchup = mode === "punch" && g.matchup
     ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
@@ -293,14 +294,14 @@ export function renderRound(room, g, send, escape) {
     document.activeElement?.closest(".replies button")?.dataset.reply;
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
- <h2 class="${end && reveal ? "pin-winner" : ""}">${pin && end && best ? "🏆 " : ""}${title}</h2>
+ <h2 class="${end && reveal ? "pin-winner" : ""}">${title}</h2>
  ${reveal && !host ? pinYou(g) : ""}
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
   ${end && !reveal ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end && !reveal ? "" : table}
-  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true"><b>?</b>Who’s closest?</div>' : ""}
+  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true">Who’s closest?</div>' : ""}
  </div>
  ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>

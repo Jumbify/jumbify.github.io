@@ -3,9 +3,12 @@
 body[data-phase] {
   display: flow-root;
 }
-.crew .person {
+body[data-phase] #room .crew .person {
   display: inline-block;
-  margin: 3px;
+  margin: 0 1.2em 0.3em 0;
+  padding: 0;
+  background: none;
+  color: inherit;
 }
 .crew .person b {
   display: none;
@@ -36,16 +39,14 @@ body[data-phase] {
 }
 .standings {
   display: grid;
-  gap: 6px;
   margin: 10px 0 18px;
 }
 .standings div {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: #211a4212;
+  padding: 6px 8px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 }
 .standings span {
   min-width: 0;
@@ -57,14 +58,16 @@ body[data-phase] {
   padding-left: 8px;
 }
 .standings .me {
-  outline: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .standings .lead {
-  background: #ffdc49;
-  color: #18162a;
+  font-weight: 900;
 }
 .signal .standings div {
   background: #203752;
+}
+.signal .standings .me {
+  outline: 2px solid currentColor;
 }
 .signal .standings .lead {
   background: #83fbd2;
@@ -94,21 +97,23 @@ body[data-phase="revealPair"] .round .answers b {
 .roster {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: 0.3em 1.2em;
   margin: 0.8em 0;
 }
 .roster span {
-  padding: 0.3em 0.75em;
-  border-radius: 2em;
-  background: #211a4212;
   overflow-wrap: anywhere;
 }
+.roster span:not(.done) {
+  opacity: 0.6;
+}
 .roster .done {
-  background: #a2f4c7;
-  color: #10382c;
+  font-weight: 900;
 }
 .signal .roster span {
+  padding: 0.3em 0.75em;
+  border-radius: 9px;
   background: #203752;
+  opacity: 1;
 }
 .signal .roster .done {
   background: #83fbd2;
@@ -167,7 +172,6 @@ body:not(.shared) .compact:not(:has(.play)) {
   }
   body[data-phase] #room .row #clock {
     font-size: 16px;
-    padding: 4px 8px;
   }
 }
 @media (min-width: 540px) and (max-height: 535px) {
@@ -259,7 +263,6 @@ body:not(.shared) .compact:not(:has(.play)) {
     order: 1;
   }
   .shared .standings {
-    gap: 0.25em;
     margin: 0;
   }
   .shared .standings div {

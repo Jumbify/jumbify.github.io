@@ -119,10 +119,10 @@ export function pinReveal(g, escape) {
       ? escape(closest[0].name)
       : closest.length + " players";
   const callout = !closest.length
-    ? "No guesses this round"
+    ? "Nobody guessed"
     : distance === 0
-      ? "Bullseye! · " + highlight
-      : "Closest · " + highlight + " · " + distance + " away";
+      ? "Bullseye: " + highlight
+      : "Closest: " + highlight + ", " + distance + " away";
   const lanes = g.players
     .map((p, i) => {
       if (i === g.guide) return "";
@@ -144,7 +144,7 @@ export function pinReveal(g, escape) {
     </div>
     <div class="pin-foot">
       <div class="pin-highlight">${callout}</div>
-      <div class="pin-key"><span>Within 5 · +3</span><span>10 · +2</span><span>20 · +1</span></div>
+      <div class="pin-key"><span>Within 5, +3</span><span>10, +2</span><span>20, +1</span></div>
     </div>
   </div>`;
 }
@@ -168,7 +168,6 @@ export function playReveal(room, g) {
     const gain = g.points[i];
     const chip = document.createElement("em");
     chip.className = "pin-gain";
-    chip.style.setProperty("--seat", colors[i]);
     chip.textContent = "+" + gain;
     total.before(chip);
     if (!gain) return;
