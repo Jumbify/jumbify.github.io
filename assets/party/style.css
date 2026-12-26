@@ -440,7 +440,14 @@ body[data-phase] main {
 #settings .row {
   flex-wrap: wrap;
 }
+#settings .pack-description {
+  display: block;
+  font-size: max(13px, 0.88em);
+  font-weight: 500;
+  line-height: 1.2;
+}
 #packs button {
+  padding: 3px 5px;
   overflow-wrap: anywhere;
 }
 dialog {
@@ -898,4 +905,24 @@ body[data-phase="final"] .panel {
 }
 body.short[data-phase] #room h2.row {
   font-size: 18px;
+}
+
+/* Keep pack choices and Start visible alongside the join code on TVs. */
+@media (min-width: 1200px) {
+  .lobby:has(.pack-description) {
+    grid-template-columns: 1fr 2fr;
+  }
+  #packs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #settings #add {
+    float: left;
+    margin-right: 1em;
+  }
+  #settings #rounds {
+    justify-content: flex-end;
+  }
+  .lobby:has(.pack-description) .person {
+    padding: 3px 6px;
+  }
 }

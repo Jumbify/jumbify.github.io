@@ -137,7 +137,8 @@ inside its game listing. Doodle Dash uses the comic styling in
 assets/party/style.css and the locally hosted Bangers font (SIL OFL 1.1).
 Room links skip the catalog and prefill the room code.
 
-Each of the 2–10 players joins from a separate phone. Combine themed packs
+Each of the 2–10 players joins from a separate phone. The lobby shows a short
+theme description and prompt count for each pack. Mix packs
 or add up to 50 custom prompts per room. Select one to three rounds, with one turn
 per player per round. Include two more prompts than turns so the last
 artist still has three choices. Built-in words have fixed tiers. Easy uses recognizable shapes, Medium

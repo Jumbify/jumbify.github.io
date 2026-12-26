@@ -300,18 +300,38 @@ $("edit").onsubmit = (e) => {
   send({ type: "settings", pack: "Custom", words });
   $("custom").close();
 };
+const drawingThemes = {
+  Classic: "Objects, animals and places",
+  "Wild things": "Pets, bugs and wild animals",
+  "Snack attack": "Sweet treats and savory bites",
+  "Out of this world": "Planets, aliens and space travel",
+  "Make believe": "Magic, monsters and fairy tales",
+  "Game day": "Sports, gear and big plays",
+  "Around the house": "Furniture and everyday objects",
+  "Silly scenes": "Goofy objects and animal antics",
+  "On the move": "Vehicles and travel mishaps",
+  "On the job": "Jobs, tools and office life",
+  Custom: "Your own words and phrases",
+};
+
 function settings(active) {
   const { selected, packs, count, custom } = game.settings;
   const required = Math.max(active, 2) * game.rounds + 2;
   if (custom.length) packs.Custom = custom.length;
   const panel = $("settings");
   panel.innerHTML =
-    '<div class="row"><h3>Word packs</h3><b>' +
+    '<div class="row"><h3>Mix word packs</h3><b>' +
     count +
     ' prompts</b></div><div id="packs"></div><button class="quiet" id="add"></button><div class="row" id="rounds"><b>Rounds</b></div>';
   const option = (parent, label, on, action) => {
     const b = document.createElement("button");
     b.textContent = label;
+    if (action.pack && drawingThemes[action.pack]) {
+      const detail = document.createElement("span");
+      detail.className = "pack-description";
+      detail.textContent = drawingThemes[action.pack];
+      b.append(detail);
+    }
     b.setAttribute("aria-pressed", on);
     b.onclick = () => send({ type: "settings", ...action });
     $(parent).append(b);
