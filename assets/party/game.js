@@ -1,3 +1,4 @@
+import { rank, awards } from "./doodle.js";
 import { music } from "./music.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
@@ -246,6 +247,19 @@ function buzzer() {
 }
 function tick() {
   buzzer();
+  const count = $("dd-count");
+  if (count) {
+    const left = Math.ceil((deadline - Date.now()) / 1000);
+    const value = left > 3 ? "Get ready!" : left > 0 ? String(left) : "Go!";
+    if (count.textContent !== value) {
+      count.textContent = value;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        count.animate(
+          [{ transform: "scale(1.3)" }, { transform: "scale(1)" }],
+          300,
+        );
+    }
+  }
   if ($("clock"))
     $("clock").textContent =
       Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + "s";
@@ -262,21 +276,40 @@ function feed() {
       )
       .join("");
 }
-function scores(players, ranked) {
-  return players
+function scores(players, ranked = false, changes = false) {
+  const order = ranked
+    ? [...players].sort((a, b) => b.score - a.score)
+    : players;
+  return order
+    .map((p) => {
+      const position = ranked ? rank(players, p) : null;
+      const { move, gain } = changes ? p.stats || {} : {};
+      return `<div class="person row${ranked ? " dd-score" : ""} ${position === 1 ? "dd-lead" : ""}">
+      ${ranked ? `<i>${position}</i>` : ""}
+      <span>${escape(p.name)}${p.online ? "" : " (offline)"}</span>
+      ${move ? `<em class="${move > 0 ? "up" : "down"}">${move > 0 ? "▲" : "▼"}${Math.abs(move)}</em>` : ""}
+      ${gain ? `<em class="up">+${gain}</em>` : ""}
+      <b>${p.score}</b></div>`;
+    })
+    .join("");
+}
+
+function podium(players) {
+  return [2, 1, 3]
+    .map((n) => {
+      const group = players.filter((p) => rank(players, p) === n);
+      return group.length
+        ? `<div class="step-${n}"><strong>#${n}</strong>${group.map((p) => escape(p.name)).join(" · ")}</div>`
+        : "";
+    })
+    .join("");
+}
+
+function prizes(players) {
+  return awards(players)
     .map(
-      (p) =>
-        '<div class="person row">' +
-        (ranked
-          ? "<i>" +
-            (1 + players.filter((o) => o.score > p.score).length) +
-            "</i>"
-          : "") +
-        escape(p.name) +
-        (p.online ? "" : " (offline)") +
-        "<b>" +
-        p.score +
-        "</b></div>",
+      (a) =>
+        `<div><strong>${a.title}</strong>${a.names.map(escape).join(" · ")}<small>${a.detail}</small></div>`,
     )
     .join("");
 }
@@ -352,7 +385,7 @@ function settings(active) {
     $("start").nextElementSibling.textContent =
       active * game.rounds +
       " turns · up to " +
-      Math.ceil((active * game.rounds * 78) / 60) +
+      Math.ceil((active * game.rounds * 78 + 11 + (game.rounds - 1) * 7) / 60) +
       " min";
   if (count < required) {
     $("start").disabled = true;
@@ -491,6 +524,26 @@ function render() {
         send({ type: "start" });
       };
     }
+  } else if (phase === "intro" || phase === "countdown") {
+    key = null;
+    room.innerHTML = `<div class="panel compact dd-show">
+      ${
+        phase === "intro"
+          ? `<small>Doodle Dash · How to play</small>
+        <h2>${escape(players[0].name)} draws first!</h2>
+        <p>Pick a word. Draw it in 60 seconds.</p>
+        <p>Type your guess or call it out. First correct guess wins 100–300 points. The artist earns half!</p>`
+          : "<small>That’s a wrap!</small><h2>Final scores in…</h2>"
+      }
+      <strong id="dd-count" aria-live="polite"></strong>${reset}</div>`;
+    tick();
+  } else if (phase === "standings") {
+    key = null;
+    room.innerHTML = `<div class="panel compact dd-show"><small>Round ${game.round} complete</small>
+      <h2>Standings <b id="clock"></b></h2>
+      ${scores(players, true, true)}
+      <p>Up next · ${escape(players[0].name)}</p>${reset}</div>`;
+    tick();
   } else if (phase === "pick") {
     key = null;
     room.innerHTML =
@@ -511,7 +564,7 @@ function render() {
         ? "If time runs out, you draw the Easy word."
         : "Get ready to guess.") +
       "</p>" +
-      scores(players) +
+      scores(players, true) +
       reset +
       "</div>";
     game.choices?.forEach((word, index) => {
@@ -557,13 +610,15 @@ function render() {
     const ranked = [...players].sort((a, b) => b.score - a.score);
     const winners = ranked.filter((p) => p.score === ranked[0].score);
     room.innerHTML =
-      '<div class="panel compact"><small>Final scores</small><h2>' +
+      `<div class="panel dd-show dd-final"><div class="dd-confetti" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="left:${i * 2.8}%;animation-delay:${((i * 7) % 19) / 10}s"></i>`).join("")}</div><small>Final scores</small><h2>` +
       (winners.length > 1
         ? "It’s a tie!"
         : escape(winners[0].name) + " wins!") +
       "</h2>" +
       (host ? "" : place(players, me, true)) +
-      scores(ranked, true) +
+      `<div class="dd-results"><div><div class="dd-podium">${podium(ranked)}</div>
+      <div class="dd-prizes">${prizes(ranked)}</div></div>
+      <div>${scores(ranked, true)}</div></div>` +
       (host
         ? '<button id="reset">Play again</button>'
         : "<p>Waiting for the host…</p>") +
@@ -633,7 +688,8 @@ function render() {
           : "";
     tick();
     feed();
-    $("scores").innerHTML = host || !drawing ? scores(players) : "";
+    $("scores").innerHTML =
+      host || !drawing ? scores(players, true, !drawing) : "";
     const ctx = $("board").getContext("2d");
     ctx.clearRect(0, 0, 800, 600);
     lines.forEach((l) => paint(l));

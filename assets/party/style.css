@@ -926,3 +926,173 @@ body.short[data-phase] #room h2.row {
     padding: 3px 6px;
   }
 }
+
+/* Doodle Dash */
+.dd-show {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.dd-show h2 {
+  margin: 0.25em 0;
+}
+#dd-count {
+  display: block;
+  font:
+    3em Bangers,
+    fantasy;
+  color: #5832b3;
+  margin: 0.24em auto;
+}
+body[data-phase] .dd-score {
+  gap: 0.4em;
+  text-align: left;
+  padding: 0.25em 0.45em;
+  margin: 0.22em 0;
+}
+body[data-phase] .dd-lead {
+  background: #ffdf62;
+}
+.dd-score i {
+  font-style: normal;
+  min-width: 1.3em;
+  text-align: center;
+}
+.dd-score em {
+  font-style: normal;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+.dd-score .up {
+  color: #00533e;
+}
+.dd-score .down {
+  color: #932444;
+}
+.dd-results {
+  display: grid;
+  gap: 1em;
+  align-items: center;
+  margin: 0.6em 0;
+}
+.dd-podium {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 0.25em;
+}
+.dd-podium div {
+  flex: 1;
+  padding: 0.4em 0.2em;
+  border: 0.12em solid #211a42;
+  box-shadow: 0 0.16em #211a42;
+  background: #d4e4ff;
+}
+.dd-podium .step-1 {
+  background: #ffdc49;
+  padding-bottom: 2em;
+}
+.dd-podium .step-2 {
+  padding-bottom: 1.2em;
+}
+.dd-podium .step-3 {
+  background: #ffb07e;
+}
+.dd-podium strong {
+  display: block;
+  font:
+    1.65em Bangers,
+    fantasy;
+}
+.dd-prizes {
+  display: grid;
+  gap: 0.35em;
+  margin-top: 1em;
+}
+.dd-prizes div {
+  background: #eee8ff;
+  padding: 0.3em;
+  border-radius: 0.35em;
+  font-size: 0.85em;
+}
+.dd-prizes strong {
+  font-size: 1.05em;
+  letter-spacing: normal;
+  display: block;
+  color: #57339d;
+}
+.dd-prizes small {
+  margin-left: 0.5em;
+  font-size: 0.9em;
+}
+.dd-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+.dd-confetti i {
+  position: absolute;
+  top: -24px;
+  width: 10px;
+  height: 19px;
+  background: #ff497e;
+}
+.dd-confetti i:nth-child(3n) {
+  background: #04c5ac;
+}
+.dd-confetti i:nth-child(3n + 1) {
+  background: #ffce24;
+}
+@media (min-width: 851px) {
+  .shared .dd-results {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shared .dd-final {
+    padding: 1em;
+  }
+  .shared .dd-final .person {
+    font-size: 0.9em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dd-confetti i {
+    animation: dd-fall 2.7s ease-in both;
+  }
+  .dd-podium div {
+    transform-origin: bottom;
+    animation: dd-pop 0.5s ease-out both;
+  }
+  .dd-podium .step-1 {
+    animation-delay: 0.45s;
+  }
+  .dd-podium .step-2 {
+    animation-delay: 0.22s;
+  }
+  [data-phase="reveal"] #hint:not(:empty),
+  .dd-score .up,
+  .dd-show p {
+    animation: dd-pop 0.4s ease-out both;
+  }
+  .dd-show p + p {
+    animation-delay: 0.25s;
+  }
+}
+@keyframes dd-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  75% {
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes dd-fall {
+  to {
+    transform: translate(3vw, 110vh) rotate(720deg);
+  }
+}

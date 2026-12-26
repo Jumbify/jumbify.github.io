@@ -1,3 +1,4 @@
+import { recordTurn } from "./assets/party/doodle.js";
 import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
 import { route, matchAction } from "./arcade.mjs";
 import { wordKey } from "./assets/party/words.js";
@@ -100,9 +101,10 @@ export class Room extends DurableObject {
   }
   broadcast(delta) {
     const s = this.s;
-    const players = s.players.map(({ name, score, token }) => ({
+    const players = s.players.map(({ name, score, token, stats }) => ({
       name,
       score,
+      stats,
       online: this.connected(token),
     }));
     for (const w of this.ctx.getWebSockets()) {
@@ -222,8 +224,13 @@ export class Room extends DurableObject {
   award(player) {
     const s = this.s;
     const points = s.level?.points ?? 100;
-    player.score += points;
-    s.players[s.turn].score += points / 2;
+    recordTurn(
+      s.players,
+      s.players[s.turn],
+      player,
+      points,
+      s.phase === "draw" ? 60000 - (s.until - Date.now()) : null,
+    );
     this.reveal(player.name);
   }
   resume() {
@@ -234,6 +241,8 @@ export class Room extends DurableObject {
     if (s.until <= Date.now()) this.reveal();
   }
   reveal(winner = null) {
+    if (!winner)
+      recordTurn(this.s.players, this.s.players[this.s.turn], null, 0);
     Object.assign(this.s, {
       phase: "reveal",
       hintAt: null,
@@ -266,19 +275,26 @@ export class Room extends DurableObject {
         s.until = null;
       } else if (s.mode) timeout(s);
       else if (s.signal) advance(s);
-      else if (s.phase === "pick") this.draw(0);
+      else if (s.phase === "intro") this.start();
+      else if (s.phase === "standings") {
+        s.round++;
+        s.turn = 0;
+        this.start();
+      } else if (s.phase === "countdown") {
+        s.phase = "final";
+        s.until = null;
+      } else if (s.phase === "pick") this.draw(0);
       else if (s.phase === "draw") this.reveal();
       else if (s.phase === "judge") this.resume();
       else if (s.turn + 1 < s.players.length) {
         s.turn++;
         this.start();
       } else if (s.round < s.rounds) {
-        s.round++;
-        s.turn = 0;
-        this.start();
+        s.phase = "standings";
+        s.until = Date.now() + 7000;
       } else {
-        s.phase = "final";
-        s.until = null;
+        s.phase = "countdown";
+        s.until = Date.now() + 3000;
       }
     }
     await this.save();
@@ -406,7 +422,10 @@ export class Room extends DurableObject {
           winner: null,
           players: s.players.filter((p) => this.connected(p.token)),
         });
-        for (const p of s.players) p.score = 0;
+        for (const p of s.players) {
+          p.score = 0;
+          delete p.stats;
+        }
       } else if (m.type === "start" && s.phase === "lobby") {
         const active = s.players.filter((p) => this.connected(p.token));
         const all = pool(s.selected, s.custom);
@@ -419,7 +438,8 @@ export class Room extends DurableObject {
           s.selected.length === 1 && s.selected[0] === "Custom",
         );
         s.players = active;
-        this.start();
+        s.phase = "intro";
+        s.until = Date.now() + 8000;
       } else return;
     } else {
       if (m.turn !== s.turn || Date.now() >= s.until) return;
