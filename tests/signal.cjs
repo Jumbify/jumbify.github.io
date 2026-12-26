@@ -60,6 +60,14 @@ const assert = require("node:assert/strict");
       ).findIndex((t) => t.includes("Interceptor"));
       assert(spy >= 0);
       spies.add(spy);
+      // Outside the closed secret, nothing on a phone sets the interceptor apart.
+      const outside = (p) => p.evaluate(() => {
+        const copy = document.body.cloneNode(true);
+        copy.replaceChildren(copy.querySelector("#room"));
+        copy.querySelectorAll(".secret > :not(summary), #clock").forEach((n) => n.remove());
+        return copy.outerHTML.replace(/--(since|age): *-?[\d.]+m?s/g, "");
+      });
+      assert((await outside(phones[spy])) === (await outside(phones[(spy + 1) % 4])), "the interceptor's phone stands out");
       const word = await phones[(spy + 1) % 4].innerText(".secret h2");
       await phones[spy].reload();
       await phones[spy].waitForSelector("#transmit");
@@ -78,7 +86,17 @@ const assert = require("node:assert/strict");
           .click();
       }
       await tv.waitForSelector(".report");
-      assert.match(await tv.innerText(".report"), /was caught/);
+      // Static covers the name and the scope stays noisy until their beats.
+      assert.deepEqual(await tv.evaluate(() => [".tuned b", ".unmasked strong", ".scope.caught .tone", ".readout .spy"].map(
+        (s) => getComputedStyle(document.querySelector(s)).opacity)), ["0", "0", "0", "0"]);
+      await tv.waitForFunction(() => getComputedStyle(document.querySelector(".unmasked strong")).opacity === "1");
+      assert.match(await tv.innerText(".report"), /was caught/i);
+      if (round === 3) {
+        await tv.reload();
+        await tv.waitForSelector(".winner");
+        assert.deepEqual(await tv.evaluate(() => [".winner", ".scope.lock .tone", ".readout .spy"].map(
+          (s) => getComputedStyle(document.querySelector(s)).opacity)), ["1", "1", "1"]);
+      }
       if (round < 3) await tv.click("#next");
     }
     assert.equal(spies.size, 3);
