@@ -408,7 +408,8 @@ test("Pinpoint scales have two distinct endpoints and no reversed duplicates", (
       seen.add(key);
     }
   }
-  assert.equal(seen.size, 144);
+  assert.equal(modes.pinpoint.engine.packs.Classic.length, 60);
+  assert.equal(seen.size, 156);
 });
 
 test("Pinpoint highlights ties and handles an empty round", async () => {
