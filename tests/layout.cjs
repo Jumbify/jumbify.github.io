@@ -73,6 +73,9 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await phones[0].click("#clueReady");
     await phones[1].waitForSelector("#dial");
     await fits(tv, phones, "Pinpoint guesses");
+    // Phone 1 is held sideways. The timed button must not need a scroll.
+    assert(await phones[1].locator("#lockPin").evaluate(
+      (b) => b.getBoundingClientRect().bottom <= innerHeight), "Lock in is off screen");
     await Promise.all(phones.slice(1).map(async (p) => {
       await p.fill("#dial", "81");
       await p.click("#lockPin");

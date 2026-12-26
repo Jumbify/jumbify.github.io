@@ -1,4 +1,4 @@
-import { bindGuess, pinGuess, pinReveal, pinTimers, playReveal } from "./pinpoint.js";
+import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 export const games = {
@@ -147,14 +147,14 @@ export function choosePack(g, send) {
 function pinScale(g, escape) {
   const guessing = g.phase === "vote" && !g.host && !g.locked;
   const value = g.target ?? g.guess;
-  const label = g.target != null ? "Target" : "Locked";
+  const label = g.target != null ? "Target" : "Your guess";
   const controls = guessing
     ? '<input id="dial" type="range" aria-label="Your guess" min="0" max="100" value="50">'
     : value != null ? '<i></i>' : "";
   return `<div class="pin-scale" style="--pos:${value ?? 50}%">
-    ${guessing ? pinGuess() : value == null ? "" : `<output>${label} · <b>${value}%</b></output>`}
-    <div class="rail">${controls}</div>
-    <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
+    ${guessing ? pinGuess() : ""}
+    ${pinPoles(g.ends, escape)}
+    <div class="rail">${controls}${guessing || value == null ? "" : `<output class="pin-flag">${label} <b>${value}</b></output>`}</div>
     ${guessing ? '<button id="lockPin">Lock in</button>' : g.phase === "write" && g.me === g.guide ? '<button id="clueReady">Clue given</button>' : ""}
   </div>`;
 }
@@ -281,11 +281,13 @@ export function renderRound(room, g, send, escape) {
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
  <h2 class="${end && reveal ? "pin-winner" : ""}">${pin && end && best ? "🏆 " : ""}${title}</h2>
+ ${reveal && !host ? pinYou(g) : ""}
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">
   ${end && !reveal ? table : ""}
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end && !reveal ? "" : table}
+  ${reveal && host ? '<div class="pin-suspense" aria-hidden="true"><b>?</b>Who’s closest?</div>' : ""}
  </div>
  ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>

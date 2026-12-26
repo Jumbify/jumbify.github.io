@@ -59,6 +59,25 @@ const colors = [
   "#70421e",
 ];
 
+export function pinPoles(ends, escape) {
+  return `<div class="poles"><span>${escape(ends[0])}<em>0</em></span><span>${escape(ends[1])}<em>100</em></span></div>`;
+}
+
+// Each phone leads with its own result. The TV has the full story.
+export function pinYou(g) {
+  const guess = g.guesses[g.me];
+  const away = Math.abs(guess - g.target);
+  const text =
+    g.me === g.guide
+      ? "Points for your clue"
+      : guess == null
+        ? "You didn’t lock in a guess"
+        : away
+          ? `You guessed ${guess}, ${away} away`
+          : `You guessed ${guess}. Bullseye!`;
+  return `<div class="pin-you"><b class="${g.points[g.me] ? "" : "zero"}">+${g.points[g.me]}</b><span>${text}</span></div>`;
+}
+
 export function pinGuess() {
   return `<div class="pin-adjust">
     <button type="button" data-step="-1" aria-label="Decrease guess by one">−</button>
@@ -110,19 +129,23 @@ export function pinReveal(g, escape) {
       const n = g.guesses[i];
       const mark =
         n == null ? "" : `<span class="pin-mark" style="left:${n}%"></span>`;
-      return `<div class="pin-lane" style="--seat:${colors[i]};--entry:${i * 105}ms">
+      return `<div class="pin-lane ${distance <= 20 && closest.includes(p) ? "best" : ""}" style="--seat:${colors[i]};--entry:${i * 105}ms">
       <b>${escape(p.name)}</b>
-      <div class="pin-track"><div class="pin-zones"></div>${mark}</div>
-      <span>${n == null ? "Miss" : n + "%"}</span>
+      <div class="pin-track">${mark}</div>
+      <span>${n ?? "Miss"}</span>
     </div>`;
     })
     .join("");
   return `<div class="pin-scale pin-board" style="--pos:${g.target}%">
-    <div class="poles"><span>0 · ${escape(g.ends[0])}</span><span>${escape(g.ends[1])} · 100</span></div>
-    ${lanes}
-    <output>Target · <b>${g.target}%</b></output>
-    <div class="pin-highlight">${callout}</div>
-    <div class="pin-key"><span>±5 · +3</span><span>±10 · +2</span><span>±20 · +1</span></div>
+    ${pinPoles(g.ends, escape)}
+    <div class="pin-field">
+      <div class="pin-band"><div class="pin-zones"></div><output class="pin-flag">Target <b>${g.target}</b></output></div>
+      ${lanes}
+    </div>
+    <div class="pin-foot">
+      <div class="pin-highlight">${callout}</div>
+      <div class="pin-key"><span>Within 5 · +3</span><span>10 · +2</span><span>20 · +1</span></div>
+    </div>
   </div>`;
 }
 
@@ -148,7 +171,7 @@ export function playReveal(room, g) {
     const gain = g.points[i];
     const chip = document.createElement("em");
     chip.className = "pin-gain";
-    chip.style.color = colors[i];
+    chip.style.setProperty("--seat", colors[i]);
     chip.textContent = "+" + gain;
     total.before(chip);
     if (!motion || !gain) return;

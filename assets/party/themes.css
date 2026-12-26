@@ -305,19 +305,33 @@ body[data-mode="pinpoint"] {
   text-align: center;
   font-weight: 800;
 }
-.pin-scale output {
-  font-size: 1.4em;
+.poles {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  text-align: left;
+  line-height: 1.2;
+}
+.poles span { max-width: 48%; }
+.poles span:last-child { text-align: right; }
+.poles em {
+  display: block;
+  font-style: normal;
+  font-size: .8em;
+  color: #564f68;
 }
 .pin-scale .rail {
-  margin: 1em 16px .6em;
+  margin: .5em 20px .6em;
   position: relative;
-  height: 1.3em;
+  height: 1.7em;
   border-radius: 2em;
   background:
     repeating-linear-gradient(90deg, #172a4655 0 2px, transparent 2px 10%),
     #9cc9fa;
   box-shadow: 0 0 0 2px #18263e;
 }
+.pin-scale .rail:has(output) { margin-top: 3.2em; }
 .pin-scale i, .pin-scale #dial {
   position: absolute;
   top: 50%;
@@ -326,17 +340,31 @@ body[data-mode="pinpoint"] {
 .pin-scale i {
   left: var(--pos);
   width: .4em;
-  height: 2em;
+  height: 2.4em;
   margin-left: -.2em;
   border-radius: 1em;
   background: #14243d;
   box-shadow: 0 0 0 3px white;
 }
+/* A label pointing at --pos. It stays on the scale near either end. */
+.pin-flag {
+  position: absolute;
+  bottom: calc(100% + .65em);
+  left: clamp(3em, var(--pos), 100% - 3em);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #14243d;
+  color: white;
+  border-radius: .5em;
+  padding: .2em .6em;
+}
+.rail .pin-flag { left: clamp(3.6em, var(--pos), 100% - 3.6em); }
+.pin-flag b { font-size: 1.3em; }
 .pin-scale #dial {
   appearance: none;
-  left: -16px;
-  width: calc(100% + 32px);
-  height: 48px;
+  left: -20px;
+  width: calc(100% + 40px);
+  height: 56px;
   cursor: pointer;
   background: transparent;
   border: none;
@@ -349,24 +377,21 @@ body[data-mode="pinpoint"] {
   background: #14243d;
   border: 4px solid white;
   border-radius: 50%;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   box-shadow: 0 2px 5px #14243d88;
 }
 .pin-scale #dial::-moz-range-thumb {
   background: #14243d;
   border: 4px solid white;
   border-radius: 50%;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
 }
-.poles {
-  display: flex;
-  justify-content: space-between;
-  gap: .5em;
-  text-align: left;
+.pin-scale #dial:focus-visible {
+  outline: 3px solid #2351c1;
+  border-radius: 2em;
 }
-.poles span:last-child { text-align: right; }
 .pin-scale button { margin-top: 1.5em; }
 .pin-options {
   display: flex;
@@ -374,31 +399,34 @@ body[data-mode="pinpoint"] {
 }
 .pin-options button { flex: 1 0 auto; }
 .pin-board {
-  --near: #699fea;
-  --middle: #a0c7f7;
-  --outer: #d1e5ff;
+  --near: #ff7a68;
+  --middle: #ffb057;
+  --outer: #ffe08a;
+  --names: 24%;
+  --values: 3.6em;
   margin: .4em 0;
 }
-.pin-board .poles { margin-bottom: .45em; }
-.pin-lane {
-  display: grid;
-  grid-template-columns: 28% 1fr 3em;
-  align-items: center;
-  gap: .75em;
-  min-height: 1.65em;
-  text-align: right;
-}
-.pin-lane b { text-align: left; overflow-wrap: anywhere; }
-.pin-lane > :is(b,span) { color: var(--seat); }
-.pin-track {
+.pin-board .poles { padding: 0 var(--values) 0 var(--names); }
+.pin-field {
   position: relative;
-  background: #18263e12;
-  height: 1.35em;
-  border-radius: .25em;
+  isolation: isolate;
+  padding-top: 2.7em;
 }
+/* One target band runs behind every lane, so guesses compare at a glance. */
+.pin-band {
+  position: absolute;
+  z-index: -1;
+  inset: 2.7em var(--values) 0 var(--names);
+  background:
+    repeating-linear-gradient(90deg, #172a461f 0 1px, transparent 1px 10%),
+    #18263e0d;
+  border-radius: .4em;
+}
+.pin-band .pin-flag { bottom: calc(100% + .45em); }
 .pin-zones {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(to right,
     transparent calc(var(--pos) - 20%),
     var(--outer) calc(var(--pos) - 20%) calc(var(--pos) - 10%),
@@ -411,41 +439,101 @@ body[data-mode="pinpoint"] {
 .pin-zones::after {
   content: "";
   position: absolute;
-  inset: -.15em auto -.15em var(--pos);
+  inset: -.5em auto 0 var(--pos);
   width: 3px;
   background: #14243d;
   transform: translateX(-50%);
 }
+.pin-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--names) 1fr var(--values);
+  align-items: center;
+  min-height: 1.65em;
+  padding: .12em 0;
+  line-height: 1.15;
+}
+.pin-lane + .pin-lane { border-top: 1px solid #18263e1f; }
+.pin-lane b { text-align: left; padding: 0 .6em; overflow-wrap: anywhere; }
+.pin-lane > span { text-align: right; padding-right: .5em; font-variant-numeric: tabular-nums; }
+.pin-lane > :is(b,span) { color: var(--seat); }
+.pin-lane.best::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  border: 2px solid #14243d;
+  border-radius: .4em;
+}
+.pin-track { position: relative; height: 1.35em; }
 .pin-mark {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 1em;
-  height: 1em;
+  width: 1.15em;
+  height: 1.15em;
   border-radius: 50%;
   background: var(--seat);
-  border: 2px solid white;
-  box-shadow: 0 0 0 1px var(--seat);
+  border: 3px solid white;
+  box-shadow: 0 0 0 1px var(--seat), 0 2px 4px #14243d66;
 }
-.pin-board output { display: block; margin: .35em 0; }
-.pin-key { display: flex; justify-content: center; gap: .5em; font-size: .85em; }
-.pin-key span { background: var(--near); border-radius: .5em; padding: .25em .5em; }
+.pin-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4em .8em;
+  margin-top: .7em;
+}
+.pin-highlight {
+  padding: .3em .7em;
+  background: #18263e;
+  color: white;
+  border-radius: .55em;
+}
+.pin-key { display: flex; gap: .3em; font-size: .8em; }
+.pin-key span { color: #14243d; background: var(--near); border-radius: .5em; padding: .25em .5em; }
 .pin-key span:nth-child(2) { background: var(--middle); }
 .pin-key span:last-child { background: var(--outer); }
-.pin-gain { font-style: normal; font-weight: 800; margin-left: auto; }
+.pin-you {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  font-weight: 800;
+  margin: .6em 0;
+}
+.pin-you b {
+  font: 900 2em/1 system-ui;
+  background: #ffda54;
+  border-radius: .35em;
+  padding: .25em .4em;
+  white-space: nowrap;
+}
+.pin-you b.zero { background: #18263e14; }
+.pin-suspense { display: none; }
+.pin-gain { color: var(--seat); white-space: nowrap; font-style: normal; font-weight: 800; margin-left: auto; }
 .standings .pin-gain + b { margin-left: 0; min-width: 2em; text-align: right; }
 @media (prefers-reduced-motion: no-preference) {
   .pin-stage .pin-lane {
     animation: pin-arrive .4s calc(var(--entry) - var(--elapsed)) backwards;
   }
-  .pin-stage :is(.pin-zones, output, .pin-key) {
+  .pin-stage .pin-mark {
+    animation: pin-slide .7s calc(var(--entry) - var(--elapsed)) cubic-bezier(.2, 1.3, .5, 1) backwards;
+  }
+  .pin-stage .pin-zones {
+    animation: pin-bloom .5s calc(var(--target) - var(--elapsed)) backwards;
+  }
+  .pin-stage :is(.pin-flag, .pin-key) {
     animation: pin-light .35s calc(var(--target) - var(--elapsed)) backwards;
   }
-  .pin-stage :is(.pin-highlight, .side, .pin-winner, .place, #next, #again) {
+  .pin-stage :is(.pin-highlight, .side, .pin-winner, .place, .pin-you, #next, #again),
+  .pin-stage .pin-lane.best::before {
     animation: pin-light .35s calc(var(--scores) - var(--elapsed)) backwards;
   }
   .pin-stage .pin-gain {
     animation: pin-arrive .55s calc(var(--scores) - var(--elapsed)) backwards;
+  }
+  .pin-stage .pin-suspense {
+    animation: pin-light .2s calc(var(--scores) - var(--elapsed)) reverse both;
   }
   @keyframes pin-light {
     from { visibility: hidden; opacity: 0; }
@@ -453,6 +541,13 @@ body[data-mode="pinpoint"] {
   }
   @keyframes pin-arrive {
     from { opacity: 0; transform: translateX(-1.5em); }
+  }
+  @keyframes pin-slide {
+    from { left: 50%; }
+  }
+  @keyframes pin-bloom {
+    from { visibility: hidden; clip-path: inset(-1em calc(100% - var(--pos)) 0 var(--pos)); }
+    to { visibility: visible; clip-path: inset(-1em 0 0 0); }
   }
 }
 [data-game="agent"] {
@@ -519,8 +614,35 @@ body[data-mode="agent"] #room [data-reply="Yes"] { background: #7be3be; }
 body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
 @media (min-width: 851px) {
   .shared[data-mode="pinpoint"] .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32%);
   }
+  .shared[data-mode="pinpoint"] .split > .result { grid-area: 1 / 1; }
+  .shared[data-mode="pinpoint"] .split > :is(.side, .pin-suspense) { grid-area: 1 / 2; }
+  .shared .pin-stage .pin-suspense {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    font-weight: 800;
+    font-size: 1.2em;
+  }
+  .pin-suspense b {
+    display: grid;
+    place-items: center;
+    width: 2.2em;
+    height: 2.2em;
+    margin-bottom: .2em;
+    border-radius: 50%;
+    background: radial-gradient(#ff7a68 38%, #ffb057 39% 54%, #ffe08a 55%);
+    font: 900 2.4em/1 system-ui;
+  }
+  .shared .pin-scale:not(.pin-board) .poles { font-size: 1.45em; }
+  .shared .pin-scale:not(.pin-board) .rail { height: 2.6em; }
+  .shared .pin-field:not(:has(> :nth-child(9))) .pin-lane { min-height: 2.2em; }
+  /* Small rooms have space for larger lobby text. */
+  .shared[data-mode="pinpoint"] .lobby .panel:last-child:not(:has(.person:nth-child(7))) {
+    font-size: clamp(18px, 2.7vh, 58px);
+  }
+  .shared[data-mode="pinpoint"] .lobby .panel:not(:has(.person:nth-child(7))) .pin-options button { flex-basis: 28%; }
   .shared[data-mode="pinpoint"] .standings div {
     gap: .3em;
     padding: .15em .4em;
@@ -581,6 +703,7 @@ body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
   align-items: center;
   gap: .5em;
 }
+.pin-adjust + .poles { margin-top: 1em; }
 .pin-adjust output { font-size: 1em; }
 .pin-adjust b {
   display: block;
@@ -600,15 +723,6 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
   min-height: 54px;
   margin-top: 1.1em;
 }
-.pin-scale .poles span { max-width: 48%; }
-.pin-highlight {
-  padding: .3em .6em;
-  margin: .4em auto .65em;
-  width: fit-content;
-  background: #18263e;
-  color: white;
-  border-radius: .55em;
-}
 .pin-winner {
   width: fit-content;
   background: #ffda54;
@@ -617,16 +731,33 @@ body[data-mode="pinpoint"] #room .pin-adjust button {
 }
 [data-mode="pinpoint"] .pin-next { max-width: 58%; }
 [data-mode="pinpoint"] .round .note:empty { display: none; }
-[data-mode="pinpoint"] .pin-board .poles { margin-bottom: .75em; }
-[data-mode="pinpoint"] .pin-board .pin-lane { gap: .5em; }
-[data-mode="pinpoint"] .pin-board .pin-lane > span { text-align: right; }
 [data-mode="pinpoint"] .round .progress:not(:empty) {
   font-weight: 800;
   color: #194970;
 }
 @media (max-width: 650px) {
   .pin-next { font-size: .8em; }
-  .pin-board .pin-lane { grid-template-columns: 26% 1fr 2.8em; }
-  .pin-board .pin-key { gap: .3em; font-size: .75em; }
+  /* Names sit above full-width tracks, so they never break mid-word. */
+  .pin-board { --names: 0px; --values: 0px; }
+  .pin-board .pin-lane { grid-template-columns: 1fr auto; padding: .25em 0; }
+  .pin-board .pin-lane { row-gap: .15em; }
+  .pin-board .pin-lane > :is(b, span) {
+    justify-self: start;
+    margin: 0 .3em;
+    padding: .05em .4em;
+    background: #fffef9;
+    border-radius: .35em;
+  }
+  .pin-board .pin-track { grid-area: 2 / 1 / auto / -1; }
+  .pin-foot { justify-content: center; }
+  [data-mode="pinpoint"] .split:has(.pin-board) { display: flex; flex-direction: column; }
+  [data-mode="pinpoint"] .round:has(.pin-winner) .side { order: -1; }
   [data-mode="pinpoint"] .round .pin-scale { margin: .65em auto; }
+}
+/* Keep Lock in on screen when a phone is held sideways. */
+@media (min-width: 540px) and (max-height: 535px) {
+  body[data-mode="pinpoint"]:not(.shared) #room .round:has(#dial) h2 { display: none; }
+  .round .pin-scale:has(#dial) { margin: .4em 0; }
+  .pin-adjust + .poles { margin-top: .3em; }
+  .pin-scale #lockPin { margin-top: .7em; }
 }
