@@ -65,11 +65,25 @@ const assert = require("node:assert/strict");
     const next = Number((await p.innerText(".sf-pass button")).at(-1));
     await p.locator(".sf-pass button").first().tap();
     await phones[next].waitForSelector(".sf-grid");
+    // Nothing may cover a challenge while the fuse burns.
+    assert.equal(await phones[next].locator(".wipe").count(), 0);
     await tv.reload();
     await tv.waitForSelector(".sf-active");
     assert.equal(await tv.innerText(".sf-active span"), "Player" + next);
     await tv.waitForSelector('[data-phase="blast"]', { timeout: 43000 });
     assert.equal(await tv.innerText(".sf-active b"), "♥♥");
+    // The seat that lost a life starts in its old place and ends up last.
+    const seats = () => tv.evaluate(() => ({
+      names: [...document.querySelectorAll(".sf-seats span")].map((el) => el.textContent),
+      moving: document.getAnimations().filter((a) => a.id === "rerank" && a.playState !== "finished").length,
+      headline: getComputedStyle(document.querySelector(".sf-hero h2")).opacity,
+    }));
+    const ranked = (await seats()).names;
+    assert.equal(ranked.at(-1), await tv.innerText(".sf-active span"));
+    // A reload lands on the result instead of playing the blast again.
+    await tv.reload();
+    await tv.waitForSelector('[data-phase="blast"] .sf-hero');
+    assert.deepEqual(await seats(), { names: ranked, moving: 0, headline: "1" });
     await tv.waitForSelector('[data-phase="lit"]');
     await Promise.all(phones.filter((q) => q !== p).map((q) => q.close()));
     await tv.waitForSelector('[data-phase="survivor"]', { timeout: 17500 });

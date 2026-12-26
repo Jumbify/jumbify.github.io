@@ -3,6 +3,17 @@ body.fuse {
   --day: radial-gradient(ellipse 90% 70% at 50% 110%, #ffd65c, #ff9a3d) fixed;
   --night: radial-gradient(ellipse 90% 70% at 50% 110%, #8a2c0a, #2b1206) fixed;
   --night-panel: #451d0c;
+  --hot: #2b1206;
+  --life: #860c26;
+  --tape: repeating-linear-gradient(-55deg, #1d0d06 0 0.7em, #ffcf42 0.7em 1.4em);
+  --case: #282035;
+  --enter: sf-glow;
+  --join: sf-pop;
+  overflow-x: clip;
+}
+[data-theme="dark"] body.fuse {
+  --hot: #fff1d6;
+  --life: #ff6b63;
 }
 [data-game="short-fuse"] {
   --paper: #341c38;
@@ -32,85 +43,193 @@ body.fuse {
   text-decoration: underline;
   padding-inline: 0;
 }
-#room .sf {
-  background: radial-gradient(ellipse at top, #572b46, #22182f);
+/* Heat climbs the page as the caption warns the room. */
+.fuse > .backdrop {
+  display: block;
+}
+.fuse > .backdrop i:first-child {
+  position: absolute;
+  inset: 20% -20% -30%;
+  background: radial-gradient(ellipse at 50% 100%, #ff3b14 10%, #ff3b1400 70%);
+  opacity: 0;
+}
+.fuse:has(.sf[data-tempo="2"]) > .backdrop i:first-child {
+  opacity: 0.35;
+}
+.fuse:has(.sf[data-tempo="3"]) > .backdrop i:first-child {
+  opacity: 0.8;
+}
+
+/* Lobby */
+body.fuse[data-phase] :is(#room .panel, dialog) {
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+body.fuse[data-phase] #room :is(.lobby, .joined) .panel {
+  position: relative;
+  top: 0;
+  padding-top: calc(clamp(16px, 2vw, 32px) + 0.7em);
+}
+body.fuse[data-phase] #room :is(.lobby, .joined) .panel::before,
+.sf-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.6em;
+  background: var(--tape);
+}
+[data-theme="light"] body.fuse[data-phase] :is(#room :is(.lobby, .joined) .panel, dialog) {
+  background-color: #fff0d2;
+}
+body.fuse[data-phase] #room .lobby .panel:first-child {
+  background: var(--case);
   color: white;
+}
+body.fuse[data-phase] #room .lobby .panel:first-child h2 {
+  color: #ffcf42;
+}
+body.fuse[data-phase] #room :is(#start, #reset:not(.quiet)) {
+  border: 0;
+  border-radius: 4px;
+  background: #ffcf42;
+  color: #201631;
+  box-shadow: 0 5px #7a2508;
+}
+body.fuse[data-phase] #room :is(#start, #reset:not(.quiet)):active {
+  box-shadow: none;
+}
+
+/* The board is painted straight onto the heat. */
+html body.fuse[data-phase] #room .sf {
+  background: none;
+  color: var(--hot);
   text-align: center;
   overflow-wrap: anywhere;
+}
+/* The toss carries a pass. The rest of the board holds still. */
+body.fuse #room > .sf.sf-passed {
+  animation: none;
+}
+/* Relief: once the last fuse has died, the page turns gold. */
+[data-phase="survivor"] #room .sf::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse 100% 90% at 50% 100%, #c9720f99, #c9720f00);
+  animation: sf-glow 700ms calc(1650ms + var(--since)) backwards;
+}
+[data-theme="light"] [data-phase="survivor"] #room .sf::before {
+  background: radial-gradient(circle at 50% 40%, #fff0a8, #ffd23f 75%);
 }
 #room .sf :is(h2, small, p) {
   color: inherit;
 }
 #room .sf small {
-  color: #ffcd48;
+  background: none;
+  transform: none;
+  padding: 0;
   letter-spacing: 0.12em;
 }
-#room .sf strong {
-  display: block;
-  font: 400 3em/1 Bangers;
-  max-width: 420px;
-  margin: 0.25rem auto 0;
-  padding: 0.2em;
-  border-radius: 0.3em;
-  /* Every ink needs a dark backing, in either theme. */
-  background: #1b1330;
-}
-#room .sf button {
-  touch-action: manipulation;
-  overflow-wrap: anywhere;
-  min-width: 0;
-  background: #ffcf42;
-  color: #201631;
-}
-.sf-seats,
-.sf-pass,
-.sf-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.52em;
-  margin: 1em auto;
-}
 .sf-hero {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1em;
+  gap: 1.2em;
+  padding-bottom: 1.3em;
+}
+.sf-hero::after {
+  inset: auto 0 0;
 }
 .sf-hero > div {
   min-width: 0;
 }
-.sf-hero > :is(img, i) {
+.sf-hero > svg {
   flex: none;
-  width: 4.2rem;
-  font: normal 3.4rem/1 system-ui, sans-serif;
+  width: 6.5rem;
+  overflow: visible;
 }
-/* A warm halo keeps the dark bomb visible in dark mode. */
-.sf-hero > img {
-  filter: drop-shadow(0 0 0.3rem #ff4939);
+/* A cut through every line, like lettering sprayed on a crate. */
+body.fuse[data-phase] #room .sf-hero h2 {
+  font: 400 clamp(32px, 10vw, 46px)/0.98 Bangers, Impact, sans-serif;
+  letter-spacing: 0.04em;
+  mask: linear-gradient(#000 0 47%, #0000 47% 51.5%, #000 51.5%) 0 0 / 100% 1lh;
 }
 #room .sf .sf-hero :is(h2, p) {
-  margin: 0.2em 0 0;
+  margin: 0.15em 0 0;
+}
+.sf-hero p {
+  font-weight: 800;
+}
+.sf-hearts {
+  display: flex;
+  justify-content: center;
+  gap: 0.15em;
+  font-size: 2.6em;
+  line-height: 1;
+  color: var(--life);
+}
+.sf-hearts i {
+  position: relative;
+  font-style: normal;
+}
+.sf-hearts :is(.sf-gone, .sf-dying) {
+  color: color-mix(in srgb, var(--hot) 28%, transparent);
+}
+.sf-hearts .sf-dying::before {
+  content: "♥";
+  position: absolute;
+  inset: 0;
+  color: var(--life);
+  opacity: 0;
+  animation: sf-die 900ms calc(700ms + var(--since)) backwards;
+}
+.sf-hearts .sf-dying::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 10%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hot);
+  opacity: 0;
+  animation: sf-wisp 900ms calc(1400ms + var(--since));
+}
+
+.sf-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3em 0.8em;
+  margin: 0.9em auto;
 }
 .sf-seats > div {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
   align-items: center;
-  border-radius: 0.6em;
-  padding: 0.45em 0.7em;
-  background: #ffffff17;
+  padding: 0.4em 0.6em;
   text-align: left;
+  font-weight: 800;
   line-height: 1.25;
-}
-[data-theme="light"] .sf-seats > div {
-  background: #211a4212;
 }
 .sf-seats :is(span, b) {
   grid-column: 2;
 }
-.sf-seats b {
-  color: #ff8896;
+body.fuse #room .sf-seats > div b {
+  color: var(--life);
   white-space: nowrap;
+}
+.sf-seats b em {
+  font-style: normal;
+}
+.sf-seats b em::before {
+  content: "♥";
+  display: inline-block;
+  opacity: 0.25;
+  animation: sf-die 900ms calc(700ms + var(--since)) backwards;
 }
 /* Spent lives. The empty alternative keeps them out of screen readers. */
 .sf-seats b::after {
@@ -118,36 +237,42 @@ body.fuse {
   content: attr(data-lost) / "";
   opacity: 0.25;
 }
-.sf-seats > div > :is(img, i) {
+.sf-seats .sf-bomb {
   grid-row: 1 / 3;
-  width: 2.1em;
-  margin-right: 0.45em;
-  font-style: normal;
-}
-.sf-seats > div > i {
-  font-size: 1.4em;
-  width: auto;
+  width: 2.7em;
+  margin: -0.3em 0.35em -0.1em -0.2em;
+  overflow: visible;
 }
 #room .sf-seats .sf-active {
-  background: #bc2142;
-  outline: 3px solid #ffcd48;
+  background: #1d0d06;
+  color: #fff1d6;
 }
-#room .sf-active b {
-  color: white;
+body.fuse #room .sf-seats > .sf-active b {
+  color: #ff6b63;
 }
-[data-phase="survivor"] #room .sf .sf-seats .sf-active,
-[data-phase="survivor"] #room .sf .sf-seats .sf-active b {
+[data-phase="survivor"] #room .sf-seats .sf-active {
   background: #ffcf42;
-  color: #201631;
+  color: #1d0d06;
 }
-#room .sf .sf-out:not(.sf-active) {
-  background: none;
-  box-shadow: inset 0 0 0 1px #8f87a8;
+body.fuse[data-phase="survivor"] #room .sf-seats > .sf-active b {
+  color: #a0102f;
 }
-#room .sf .sf-seats > .sf-out:not(.sf-active) :is(span, b) {
+[data-theme="light"] body.fuse[data-phase="survivor"] #room .sf :is(.sf-active, #reset) {
+  background: #1d0d06;
+  color: #ffcf42;
+}
+[data-theme="light"] body.fuse[data-phase="survivor"] #room .sf-seats > .sf-active b {
+  color: #ff6b63;
+}
+#room .sf-out:not(.sf-active) {
+  color: color-mix(in srgb, var(--hot) 72%, transparent);
+  font-weight: 600;
+}
+#room .sf-out:not(.sf-active) span {
+  text-decoration: line-through 0.12em;
+}
+body.fuse #room .sf-seats > .sf-out:not(.sf-active) b {
   color: inherit;
-  opacity: 0.75;
-  font-weight: 500;
 }
 .sf-controls {
   display: flex;
@@ -162,6 +287,237 @@ body.fuse {
 body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
   font-size: 0.7em;
   padding: 0.4em;
+}
+
+/* The bomb */
+.sf-rope {
+  stroke: #1d0d06;
+  stroke-width: 11;
+  stroke-dasharray: 100 200;
+}
+:is([data-theme="dark"], .sf-active) .sf-rope {
+  stroke: #b98d5f;
+}
+[data-theme="dark"] .sf-hero .sf-bomb {
+  filter: drop-shadow(0 0 0.35rem #ff6b14);
+}
+.sf-spark {
+  transform: translate(210px, 23px);
+}
+.sf-spark path {
+  animation: sf-crackle 260ms steps(3) infinite;
+}
+.sf-smoke,
+.sf-dud {
+  opacity: 0;
+}
+.sf[data-tempo="2"] .sf-rope {
+  stroke-dasharray: 62 200;
+  animation: sf-rope-2 700ms var(--caption, -9s) backwards;
+}
+.sf[data-tempo="2"] .sf-spark {
+  transform: translate(190px, 53px);
+  animation: sf-spark-2 700ms var(--caption, -9s) backwards;
+}
+.sf[data-tempo="3"] .sf-rope {
+  stroke-dasharray: 28 200;
+  animation: sf-rope-3 700ms var(--caption, -9s) backwards;
+}
+.sf[data-tempo="3"] .sf-spark {
+  transform: translate(141px, 46px);
+  animation: sf-spark-3 700ms var(--caption, -9s) backwards;
+}
+/* Pulse in step with the ticks in fuse.js. */
+.sf[data-tempo] .sf-hero .sf-bomb {
+  animation: sf-tick 850ms ease-out infinite;
+}
+.sf[data-tempo="2"] .sf-hero .sf-bomb {
+  animation-duration: 440ms;
+}
+.sf[data-tempo="3"] .sf-hero .sf-bomb {
+  animation-duration: 205ms;
+}
+
+/* The last fuse runs out beside the survivor and nothing happens. */
+.sf-out-cold .sf-rope {
+  stroke-dasharray: 0 200;
+  animation: sf-rope-out 1100ms calc(500ms + var(--since)) linear backwards;
+}
+.sf-out-cold .sf-spark {
+  opacity: 0;
+  animation: sf-spark-out 1250ms calc(500ms + var(--since)) linear backwards;
+}
+.sf-out-cold .sf-glare {
+  opacity: 0;
+  animation: sf-shown 1ms calc(1650ms + var(--since)) backwards;
+}
+.sf-out-cold .sf-dud {
+  opacity: 1;
+  animation: sf-hidden 1ms calc(1650ms + var(--since)) backwards;
+}
+.sf-out-cold .sf-smoke circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sf-smoke 1500ms calc(1550ms + var(--since)) ease-out backwards;
+  opacity: 0;
+}
+.sf-out-cold .sf-smoke {
+  opacity: 1;
+}
+.sf-out-cold .sf-smoke circle:nth-child(2) {
+  animation-delay: calc(1750ms + var(--since));
+}
+.sf-out-cold .sf-smoke circle:nth-child(3) {
+  animation-delay: calc(1980ms + var(--since));
+}
+[data-phase="survivor"] .sf-hero h2 {
+  animation: sf-boom 460ms calc(320ms + var(--since)) backwards;
+}
+
+/* The blast: fire first, then what it leaves. */
+.sf-scorch path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sf-char {
+  fill: #1d0d06;
+  animation: sf-burst 380ms calc(60ms + var(--since)) ease-out backwards;
+}
+.sf-ember {
+  fill: #ff6b14;
+  opacity: 0.55;
+  animation: sf-ember 1900ms calc(300ms + var(--since)) backwards;
+}
+.sf-flame {
+  fill: #ffd65c;
+  stroke: #ff4a14;
+  stroke-width: 10;
+  opacity: 0;
+  animation: sf-flame 620ms var(--since) ease-out backwards;
+}
+[data-theme="dark"] .sf-char {
+  fill: #0d0503;
+  stroke: #8a3410;
+  stroke-width: 3;
+}
+[data-phase="blast"] .sf-hero > div {
+  animation: sf-shake 420ms calc(140ms + var(--since)) backwards;
+}
+[data-phase="blast"] .sf-hero h2 {
+  animation: sf-boom 380ms calc(140ms + var(--since)) backwards;
+}
+
+/* Between rounds a spark eats the old page along its rope. */
+.fuse > .wipe {
+  display: block;
+  overflow: visible;
+  animation: sf-fuse 620ms cubic-bezier(.35, 0, .75, .9) both;
+}
+.fuse > .wipe::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12vw 0 0;
+  background:
+    linear-gradient(#1d0d06 0 0) 0 calc(50% - 1.6vmin) / 100% 0.6vmin no-repeat,
+    linear-gradient(#1d0d06 0 0) 0 calc(50% + 1.6vmin) / 100% 0.6vmin no-repeat,
+    repeating-linear-gradient(60deg, #d9b07a 0 1.4vmin, #8f6536 1.4vmin 2.2vmin) 0 50% / 100% 3.4vmin no-repeat,
+    linear-gradient(90deg, #fff3b0, #ff8a1f 1.6vmax, #a3300b 3vmax, #2b1206 7vmax);
+  clip-path: polygon(2% 0, 100% 0, 100% 100%, 1% 100%, 3% 93%, .6% 86%, 2.6% 78%, .8% 71%, 3.2% 64%, 1% 57%, 2% 50%, .8% 43%, 3% 35%, .6% 28%, 2.4% 20%, .9% 12%, 3% 6%);
+}
+.fuse > .wipe::after,
+.fuse[data-phase="blast"] > .wipe::before {
+  content: "";
+  position: absolute;
+  background: #fffbe0;
+  clip-path: polygon(50% 0, 58% 28%, 80% 8%, 73% 34%, 100% 33%, 78% 52%, 98% 72%, 70% 68%, 72% 98%, 53% 73%, 33% 95%, 34% 67%, 4% 72%, 24% 51%, 0 34%, 29% 34%, 21% 8%, 43% 27%);
+}
+.fuse > .wipe::after {
+  --size: 26vmin;
+  left: calc(1.5vw - var(--size) / 2);
+  top: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  background: radial-gradient(#fff 18%, #ffe14d 30%, #ff6b14 62%);
+  animation: sf-spit 620ms steps(9) both;
+}
+.fuse[data-phase="blast"] > .wipe {
+  overflow: hidden;
+  background: #ff6b14;
+  animation: sf-flash 520ms ease-out both;
+}
+.fuse[data-phase="blast"] > .wipe::before {
+  inset: 50% auto auto 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax;
+  background: radial-gradient(#fff 12%, #ffd65c 40%);
+  animation: sf-burst 380ms ease-out both;
+}
+.fuse[data-phase="blast"] > .wipe::after {
+  content: none;
+}
+
+/* Phones: whoever has the bomb is holding it. The casing is dark in both
+   themes, so a glance is enough. */
+html body.fuse[data-phase] #room .sf:has(.sf-grid, .sf-pass) {
+  background: radial-gradient(ellipse at 30% 0, #4b3f60, var(--case) 60%);
+  color: white;
+  border-radius: 34px;
+  --enter: sf-catch;
+  --enter-time: 160ms;
+}
+#room .sf:has(.sf-grid) small {
+  color: #ffcf42;
+}
+#room .sf:has(.sf-grid, .sf-pass) h2 {
+  font: 400 1.7em/1.1 Bangers, Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+@media (orientation: portrait) and (min-height: 640px) {
+  #room .sf:has(.sf-grid, .sf-pass) {
+    position: relative;
+    margin-top: 62px;
+  }
+  /* Cap, rope and spark on top of the casing. */
+  #room .sf:has(.sf-grid, .sf-pass)::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 60px);
+    top: -58px;
+    width: 160px;
+    height: 60px;
+    background: url("fuse-cap.svg") no-repeat;
+  }
+}
+#room .sf strong {
+  display: block;
+  font: 400 3em/1 Bangers;
+  max-width: 420px;
+  margin: 0.25rem auto 0;
+  padding: 0.2em;
+  border-radius: 0.2em;
+  /* Every ink needs a dark backing, in either theme. */
+  background: #140f1f;
+}
+#room .sf :is(.sf-grid, .sf-pass) button {
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #ffcf42;
+  color: #201631;
+  box-shadow: 0 4px #0e0a16;
+}
+#room .sf :is(.sf-grid, .sf-pass) button:active {
+  box-shadow: none;
+}
+.sf-pass,
+.sf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.52em;
+  margin: 1em auto;
 }
 .sf-grid {
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
@@ -224,44 +580,94 @@ body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
   .sf-seats {
     grid-template-columns: repeat(var(--seats), minmax(0, 1fr));
   }
-  .shared .sf-hero > :is(img, i) {
-    width: 6em;
-    font-size: 1em;
-  }
-  .shared .sf-hero > i {
-    width: auto;
-    font-size: 4.8em;
-  }
   .shared .sf-hero {
-    gap: 1.4em;
+    gap: 1.6em;
+    padding-bottom: 1.5em;
   }
-  .shared .sf-hero:has(> i) {
-    gap: 1em;
+  .shared .sf-hero > svg {
+    width: 8.5em;
+    margin: -0.6em 0;
+  }
+  .shared .sf-hero > .sf-out-cold {
+    width: 12em;
+  }
+  .shared .sf-hero > .sf-scorch {
+    width: 10.5em;
+    margin: -1em -0.6em -1em 0;
+  }
+  body.fuse.shared[data-phase] #room > .panel .sf-hero h2 {
+    font-size: 3.4em;
+    line-height: 0.98;
+    margin: 0.1em 0 0.05em;
+  }
+  body.fuse.shared[data-phase="survivor"] #room > .panel .sf-hero h2 {
+    font-size: 5em;
+  }
+  .shared .sf-hero > div {
+    text-align: left;
+  }
+  .shared .sf-hearts {
+    justify-content: flex-start;
+  }
+  .shared .sf-seats {
+    font-size: 1.1em;
   }
 }
 @media (max-width: 600px) {
-  .sf-hero {
+  body:not(.shared) .sf-hero {
+    flex-direction: column;
+    gap: 0.2em;
+  }
+  .sf-seats {
+    font-size: 0.95em;
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 600px) and (min-height: 760px) {
+  .sf-hero > svg {
+    width: 9.5rem;
+  }
+}
+@media (max-width: 600px) and (max-height: 640px) {
+  body.fuse[data-phase] #room .sf:has(.sf-hero) {
+    padding-block: 0;
+  }
+  .sf-seats > div {
+    padding-block: 0.15em;
+  }
+  body:not(.shared) .sf-hero {
+    flex-direction: row;
     gap: 0.6em;
   }
-  .sf-hero > :is(img, i) {
-    width: 3.4rem;
-    font-size: 2.6rem;
+  .sf-hero > svg {
+    width: 4rem;
+  }
+  body.fuse[data-phase] #room .sf-hero h2 {
+    font-size: 26px;
   }
   .sf-seats {
     font-size: 0.85em;
-    margin-bottom: 0;
-  }
-  .sf-seats > div {
-    padding: 0.35em 0.6em;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  #room .sf {
+  body.fuse[data-phase] #room .sf {
     padding: 8px;
   }
-  #room .sf h2 {
-    font-size: 1.2em;
+  body.fuse[data-phase] #room .sf h2 {
+    font-size: 1.5em;
     margin: 0;
+  }
+  .sf-hero {
+    padding-bottom: 0.9em;
+  }
+  #room .sf strong {
+    font-size: 2em;
+  }
+  .sf-hero > svg {
+    width: 4rem;
+  }
+  .sf-hearts {
+    font-size: 1.5em;
   }
   body:not(.shared) .sf-seats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -275,49 +681,17 @@ body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
     min-height: 40px;
   }
 }
-/* Pulse in step with the ticks in fuse.js. */
-.sf[data-tempo] .sf-hero img {
-  animation: sf-tick 850ms ease-out infinite;
-}
-.sf[data-tempo="2"] .sf-hero img {
-  animation-duration: 440ms;
-}
-.sf[data-tempo="3"] .sf-hero img {
-  animation-duration: 205ms;
-}
-[data-phase="blast"] .sf-fresh :is(.sf-active, .sf-hero > i),
-[data-phase="survivor"] .sf-fresh .sf-hero > i {
-  animation: sf-blast 420ms ease-out;
-}
 .sf[data-result="wrong"] .sf-grid {
   animation: sf-shake 300ms;
-}
-@keyframes sf-tick {
-  from {
-    transform: scale(1.09);
-  }
-}
-@keyframes sf-blast {
-  from {
-    transform: scale(1.3);
-  }
-}
-@keyframes sf-shake {
-  25%,
-  75% {
-    transform: translateX(-6px);
-  }
-  50% {
-    transform: translateX(6px);
-  }
 }
 #room .sf strong span {
   font-family: system-ui, sans-serif;
 }
-#room .sf:has(.sf-pass) {
+body.fuse[data-phase] #room .sf:has(.sf-pass) {
+  border-radius: 20px;
   padding: 10px;
 }
-#room .sf:has(.sf-pass) h2 {
+body.fuse[data-phase] #room .sf:has(.sf-pass) h2 {
   font-size: 1.35em;
   margin: 0;
 }
@@ -325,7 +699,7 @@ body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
   margin: 8px auto 0;
   gap: 8px;
 }
-#room .sf-pass button {
+#room .sf .sf-pass button {
   line-height: 1.1;
   min-height: 44px;
   padding: 4px;
@@ -360,4 +734,92 @@ body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
   #room .sf-few {
     grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
   }
+}
+
+@keyframes sf-glow {
+  from { opacity: 0; }
+}
+@keyframes sf-catch {
+  from { transform: translateY(-14px) rotate(-1.5deg); }
+}
+@keyframes sf-pop {
+  from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes sf-tick {
+  from { transform: scale(1.09); }
+}
+@keyframes sf-crackle {
+  from { transform: rotate(0) scale(1); }
+  50% { transform: rotate(32deg) scale(0.74); }
+  to { transform: rotate(70deg) scale(1.08); }
+}
+@keyframes sf-rope-2 { from { stroke-dasharray: 100 200; } }
+@keyframes sf-spark-2 { from { transform: translate(210px, 23px); } }
+@keyframes sf-rope-3 { from { stroke-dasharray: 62 200; } }
+@keyframes sf-spark-3 { from { transform: translate(190px, 53px); } }
+@keyframes sf-rope-out { from { stroke-dasharray: 100 200; } }
+@keyframes sf-spark-out {
+  from { opacity: 1; transform: translate(210px, 23px); }
+  33% { opacity: 1; transform: translate(190px, 53px); }
+  63% { opacity: 1; transform: translate(141px, 46px); }
+  88% { opacity: 1; transform: translate(133px, 82px) scale(0.6); }
+  92% { opacity: 1; transform: translate(133px, 82px) scale(1); }
+  to { opacity: 0; transform: translate(133px, 82px) scale(0); }
+}
+@keyframes sf-shown { from { opacity: 1; } }
+@keyframes sf-hidden { from { opacity: 0; } }
+@keyframes sf-smoke {
+  from { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(22px, -75px) scale(3); }
+}
+@keyframes sf-burst {
+  from { transform: scale(0) rotate(-25deg); }
+  70% { transform: scale(1.12); }
+}
+@keyframes sf-flame {
+  from { opacity: 1; transform: scale(0.2) rotate(-20deg); }
+  45% { opacity: 1; transform: scale(1.35); }
+  to { opacity: 0; transform: scale(1.5) rotate(8deg); }
+}
+@keyframes sf-ember {
+  from { opacity: 1; }
+}
+@keyframes sf-boom {
+  from { opacity: 0; transform: scale(0.3) rotate(-5deg); }
+  55% { opacity: 1; transform: scale(1.06) rotate(1.5deg); }
+}
+@keyframes sf-die {
+  from { opacity: 1; transform: none; }
+  15% { opacity: 1; transform: scale(1.35); }
+  30% { opacity: 0.35; transform: scale(1.1); }
+  42% { opacity: 1; transform: scale(1.25); }
+  58% { opacity: 0.25; }
+  68% { opacity: 0.85; transform: scale(1.05); }
+  to { opacity: 0.1; transform: none; }
+}
+@keyframes sf-wisp {
+  from { opacity: 0.55; transform: scale(0.6); }
+  to { opacity: 0; transform: translateY(-1.1em) scale(1.7); }
+}
+@keyframes sf-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+/* Everything rides on the sheet: its torn edge, the rope and the spark. */
+@keyframes sf-fuse {
+  from { transform: none; }
+  to { transform: translateX(112%); }
+}
+@keyframes sf-spit {
+  from { transform: rotate(0) scale(0.8); }
+  30% { transform: rotate(120deg) scale(1.1); }
+  60% { transform: rotate(200deg) scale(0.85); }
+  80% { transform: rotate(280deg) scale(1.2); }
+  to { transform: rotate(320deg) scale(3); }
+}
+@keyframes sf-flash {
+  30% { opacity: 1; }
+  to { opacity: 0; }
 }

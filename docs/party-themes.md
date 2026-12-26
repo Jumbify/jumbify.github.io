@@ -24,7 +24,7 @@ Pinpoint is finished and is the example to copy (`assets/party/pinpoint.css`). T
 | Game | Reveal | Winner |
 | --- | --- | --- |
 | Doodle Dash | Done: POW burst, points stamped on, rows trade places | Done: podium and paper confetti. The only game with confetti |
-| Knockout | The loser’s bot is flung off the edge of the screen | The winning bot fills the screen under a floodlight |
+| Knockout | Done: every bot knocked out is flung up at the room and off the screen, the last one over the transition | Done: the winning bot fills the screen under a floodlight |
 | Signal Lost | Static clears to show the interceptor. The waveform spikes if caught and flatlines if they escape | Every line locks to one clean wave under the name |
 | Most Likely | Done: a sash unrolls over the pick, then the award title | Done: the sash goes on the winner’s name with a crown |
 | Punchline | Done: lights drop, votes fill, the spotlight swings to the winner. A clean sweep gets the bulbs chasing | Done: curtain call, the curtain parts on the name |
@@ -32,7 +32,7 @@ Pinpoint is finished and is the example to copy (`assets/party/pinpoint.css`). T
 | Pinpoint | Done: darts slide in, the band opens with ripples, a bullseye lights the whole board | Done: the winner’s dart drops into the bull |
 | Mind Meld | Matching answers drift together and fuse. A full meld merges the backdrop too | The two heads merge around the name |
 | Bluff Bowl | Done: bluffs flip over one by one, the truth last | Done: the trophy drops in and its sunglasses slide on |
-| Short Fuse | The burst, a scorch mark and a heart going out | The last fuse fizzles out beside the survivor |
+| Short Fuse | Done: the burst, a scorch mark, a heart going out, then the seats trade places | Done: the last fuse fizzles out beside the survivor and the page turns gold |
 
 ## Overlap check
 

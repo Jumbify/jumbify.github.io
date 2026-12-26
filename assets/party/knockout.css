@@ -2,7 +2,15 @@
 body.arcade {
   --day: linear-gradient(112deg, #d2f56e 58%, #bfe84f 58.1%) fixed;
   --night: linear-gradient(112deg, #0b0c14 58%, #141a10 58.1%) fixed;
-  --night-panel: #20222f;
+  --night-panel: #1b1d2b;
+  --enter: ko-enter;
+  --join: ko-bump;
+  --gain: ko-bump;
+  --slab: #232055;
+  --edge: #bcff43;
+}
+[data-theme="light"] body.arcade {
+  --edge: #473598;
 }
 [data-game="knockout"],
 body.arcade {
@@ -75,49 +83,31 @@ body.arcade {
   box-shadow: 8cqw 0 white;
 }
 body.arcade {
-  background: radial-gradient(ellipse at 25% 40%, #343573, #11132e 66%);
-  color: white;
   min-height: 100dvh;
 }
-.arcade .panel,
 .arcade dialog {
   color: #151633;
 }
-.arcade #room .lobby .panel:first-child,
-.arcade #room #start,
-.arcade #room #reset:not(.quiet) {
-  background: #bcff43;
-  color: #171537;
-}
-.arcade:not([data-phase="lobby"]) header {
-  display: none;
-}
-body.arcade main {
-  padding: 0;
-}
-body.arcade[data-phase]:not(.shared, [data-phase="lobby"]) main {
-  padding-block: 0;
-}
-.ko-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 28%);
-  align-items: center;
-  gap: 2vw;
-  height: 100dvh;
-}
-.ko-stage canvas {
-  width: min(100%, 98dvh);
-  background: none;
+body.arcade[data-phase] :is(#room .panel, dialog) {
   border: 0;
-  justify-self: center;
+  border-radius: 0;
   box-shadow: none;
 }
-.arcade #room h2 {
-  font: normal clamp(34px, 5vw, 72px)/1 Bangers;
-  color: #bcff43;
-  letter-spacing: 0.04em;
+.arcade:not([data-phase="lobby"], [data-phase="tutorial"]) header {
+  display: none;
+}
+body.arcade[data-phase]:not([data-phase="lobby"], [data-phase="tutorial"]) main {
+  padding: 0;
+}
+body.arcade[data-phase] #room h2 {
+  font: normal clamp(34px, 5vw, 72px)/0.95 Bangers;
+  color: var(--edge);
+  letter-spacing: 0.03em;
   margin: 8px 0;
   overflow-wrap: anywhere;
+}
+[data-theme="light"] body.arcade[data-phase] #room .panel {
+  background-color: #f6ffdc;
 }
 /* Outrank the shared label chip, which turns dark on dark in light mode. */
 body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
@@ -126,6 +116,129 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
   background: none;
   transform: none;
   padding: 0;
+}
+
+/* Buttons are hard slabs that lean into the hit. */
+body.arcade[data-phase] #room :is(#start, #reset:not(.quiet), .ko-pad #dash) {
+  border: 0;
+  border-radius: 0;
+  background: #bcff43;
+  color: #121231;
+  font: normal 1.5em/1 Bangers;
+  letter-spacing: 0.04em;
+  transform: skewX(-9deg);
+  box-shadow: 0 6px #121231;
+}
+[data-theme="dark"] body.arcade[data-phase] #room :is(#start, #reset:not(.quiet)) {
+  box-shadow: 0 6px #5b7f15;
+}
+body.arcade[data-phase] #room :is(#start, #reset:not(.quiet), .ko-pad #dash):is(:active, :disabled) {
+  transform: translateY(5px) skewX(-9deg);
+  box-shadow: 0 1px #121231;
+}
+
+.arcade #room .cover {
+  border-radius: 0;
+}
+
+/* Lobby: two slabs that meet on the same slant as the floor. */
+body.arcade[data-phase] #room .lobby .panel:first-child {
+  background: var(--slab);
+  color: white;
+}
+body.arcade[data-phase] #room .lobby .panel:first-child h2 {
+  color: #bcff43;
+}
+@media (min-width: 851px) {
+  .arcade .lobby {
+    gap: 0;
+  }
+  .arcade .lobby .panel:first-child {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 3.2em) 100%, 0 100%);
+    padding-right: 3.6em;
+  }
+  .arcade .lobby .panel:last-child {
+    clip-path: polygon(3.2em 0, 100% 0, 100% 100%, 0 100%);
+    margin-left: -2.4em;
+    padding-left: 4.2em;
+  }
+}
+
+/* The slab hits the far side and bounces back the way it came. */
+.arcade > .wipe {
+  display: block;
+  inset: 0 -16vh 0 -8vw;
+  background: #bcff43;
+  animation: ko-wipe 640ms both;
+}
+.arcade > .wipe,
+.arcade > .wipe::before {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12vh) 100%, 0 100%);
+}
+.arcade > .wipe::before {
+  content: "";
+  position: absolute;
+  inset: 0 4vmax 0 0;
+  background: var(--slab);
+}
+.arcade > .wipe::after {
+  content: "KO!";
+  position: absolute;
+  right: 26vh;
+  top: 50%;
+  font: normal min(56vh, 40vw)/1 Bangers;
+  color: #ffffff1f;
+  transform: translateY(-50%);
+}
+@keyframes ko-wipe {
+  from { transform: translateX(-80%); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  28% { transform: none; animation-timing-function: cubic-bezier(.1, .7, .5, 1); }
+  46% { transform: translateX(-9%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  to { transform: translateX(-112%); }
+}
+.ko-flung {
+  position: fixed;
+  z-index: 11;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.ko-bot {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.ko-crosses,
+.ko-dazed .ko-eyes {
+  display: none;
+}
+.ko-dazed .ko-crosses {
+  display: inline;
+}
+
+/* Full bleed, and nothing slamming in makes the page wider. */
+.ko-stage,
+.ko-phone,
+.ko-results {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow: clip;
+}
+
+/* The match on the TV */
+.ko-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
+  align-items: center;
+  gap: 2vw;
+  height: 100dvh;
+}
+.ko-stage canvas {
+  width: min(100%, 100dvh);
+  background: none;
+  border: 0;
+  justify-self: center;
+  box-shadow: none;
 }
 .ko-scores {
   display: grid;
@@ -136,26 +249,34 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: #ffffff12;
-}
-[data-theme="light"] .ko-scores div:not(.lead) {
-  background: #211a4212;
+  font-weight: 800;
 }
 .ko-scores em {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A slanted plate in the bot's color, numbered like the bot. */
 .ko-scores b {
-  border-radius: 50%;
-  padding: 3px;
+  min-width: 2.3em;
+  padding: 0.3em 0.6em 0.3em 0.5em;
   text-align: center;
-  min-width: 1.7em;
+  background: var(--p);
+  color: #121231;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 100%, 0 100%);
 }
-.ko-scores .lead b {
-  box-shadow: 0 0 0 2px #171537;
+.ko-scores span {
+  margin-left: auto;
+  font: normal 1.5em/1 Bangers;
+}
+.ko-scores .out {
+  animation: ko-knocked 420ms cubic-bezier(.2, .8, .3, 1) backwards;
+}
+.ko-scores .out :is(b, em, span) {
+  opacity: 0.5;
+}
+.ko-scores .out em {
+  text-decoration: line-through 0.14em;
 }
 .ko-stage #tip {
   min-height: 2.8em;
@@ -167,42 +288,192 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
 [data-theme="light"] .ko-stage .alert {
   color: #a41b40;
 }
-.ko-scores span {
-  margin-left: auto;
+.ko-stage .alert {
+  animation: ko-in-right 420ms backwards;
 }
-.ko-scores .out {
-  opacity: 0.55;
-  text-decoration: line-through;
-}
-.ko-phone,
+
+/* Results: the winner under a floodlight, the numbers beside them. */
 .ko-results {
+  --drop: calc(250ms + var(--since, -9s));
   min-height: 100dvh;
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2vh;
+  padding: 0 20px;
+}
+.ko-spot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100%;
+  padding-top: 5.4em;
+  place-items: center;
+}
+.ko-spot > div {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
+  width: calc(min(40vw, 24vh) * (0.45 + var(--bots) * 0.55));
+  max-width: 88vw;
+}
+.ko-spot .ko-bot {
+  flex: 1;
+  min-width: 0;
+  margin: 0 -2%;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0.5em 0.7em 0 #12123166);
+}
+.ko-lamps,
+.ko-beam {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+}
+/* Two rows of square lamps, bright enough to see from the couch. */
+.ko-lamps {
+  z-index: 1;
+  top: 0;
+  width: 13em;
+  height: 4.6em;
+  background: #121231;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 100%, 0.9em 100%);
+  animation: ko-lamp 500ms calc(var(--drop) + 240ms) backwards;
+}
+.ko-lamps::before {
+  content: "";
+  position: absolute;
+  inset: 0.5em 1.5em;
+  background: conic-gradient(from 90deg at 0.5em 0.5em, #fffbd6 90deg, #121231 0) -0.25em -0.25em / 2em 1.8em;
+}
+.ko-beam {
+  top: 4.5em;
+  bottom: -60vh;
+  width: 60em;
+  background: linear-gradient(#fffef0, #fffef000 85%);
+  clip-path: polygon(calc(50% - 5.6em) 0, calc(50% + 5.6em) 0, 78% 100%, 22% 100%);
+  animation: ko-lamp 500ms calc(var(--drop) + 300ms) backwards;
+}
+[data-theme="dark"] .ko-beam {
+  background: linear-gradient(#fffbd680, #fffbd600 85%);
+}
+.ko-verdict {
+  position: relative;
+  min-width: 0;
   text-align: center;
-  gap: 3vh;
+}
+body.arcade[data-phase] #room .ko-results h2 {
+  font-size: min(20vw, calc(88vw / var(--ems)));
+  line-height: 0.95;
+  margin: 0.1em 0;
+}
+/* The verb keeps its size when the name is long. */
+.ko-results h2 span {
+  display: block;
+  font-size: min(10vw, 6.4vh);
+}
+.ko-results h2 b {
+  display: block;
+  font-weight: 400;
 }
 .ko-results p {
-  margin: 0;
+  margin: 0.5em 0;
+}
+#room .ko-results small {
+  display: block;
 }
 .ko-own {
   font-size: 20px;
   font-weight: 900;
 }
-.ko-results .ko-scores {
-  width: min(100%, 460px);
+.ko-results .standings {
+  gap: 4px;
+  text-align: left;
 }
+.ko-results .standings div {
+  border: 0;
+  padding: 0.18em 0.9em 0.18em 0.6em;
+  font-weight: 800;
+}
+.ko-results .standings i {
+  font: normal 1.3em/1 Bangers;
+  opacity: 1;
+}
+.ko-results .standings .ko-bot {
+  flex: none;
+  width: 1.7em;
+}
+.ko-results .standings b {
+  font: normal 1.6em/1 Bangers;
+}
+.ko-results .standings .gain {
+  font: normal 1.3em/1 Bangers;
+  color: var(--edge);
+}
+.ko-results .standings .lead {
+  background: #121231;
+  color: white;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
+}
+[data-theme="dark"] .ko-results .standings .lead {
+  background: #bcff43;
+  color: #121231;
+}
+.ko-results .standings .lead .gain {
+  color: inherit;
+}
+.ko-results .ko-spot > div {
+  animation: ko-in-left 620ms calc(var(--drop) + 170ms) backwards;
+}
+.ko-results h2 {
+  animation: ko-in-right 560ms calc(var(--drop) + 90ms) backwards;
+}
+.ko-results .standings,
+.ko-results small,
+.ko-results p {
+  animation: ko-in-right 560ms calc(var(--drop) + 150ms) backwards;
+}
+.ko-results #reset {
+  animation: ko-in-right 560ms calc(var(--drop) + 210ms) backwards;
+}
+/* A double knockout: they meet, and neither stays standing. */
+.ko-double .ko-bot:first-child {
+  animation: ko-clash 700ms calc(var(--drop) + 170ms) backwards;
+  --way: -1;
+}
+.ko-double .ko-bot:last-child {
+  transform: rotate(24deg);
+  animation: ko-clash 700ms calc(var(--drop) + 170ms) backwards;
+  --way: 1;
+}
+.ko-results .ko-double > div {
+  animation: none;
+}
+
+/* Phones: your bot, then your half of the floor with the controls on it. */
 .ko-phone {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.arcade #room .ko-phone h2 {
-  color: var(--p);
-  font: 900 clamp(22px, 6vmin, 38px) system-ui;
+.ko-phone::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 48%;
+  background: linear-gradient(var(--p) 0 0) top / 100% 10vw no-repeat, var(--slab);
+  clip-path: polygon(0 9vw, 100% 0, 100% 100%, 0 100%);
+}
+body.arcade[data-phase] #room .ko-phone h2 {
+  font-size: clamp(26px, 9vmin, 44px);
+  margin: 0;
   max-width: 90vw;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -210,7 +481,25 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
 }
 .ko-phone p {
   margin: 0;
-  font-size: 18px;
+  font-weight: 900;
+}
+.ko-me {
+  width: min(44vw, 20dvh);
+  margin: auto;
+}
+.ko-me .ko-bot {
+  transform: rotate(-9deg);
+}
+.ko-phone[data-cue="go"] .ko-me {
+  animation: ko-bump 320ms backwards;
+}
+.ko-phone[data-cue="out"] .ko-me {
+  opacity: 0.45;
+  .ko-eyes { display: none; }
+  .ko-crosses { display: inline; }
+}
+.ko-phone[data-cue="out"]:not(.ko-settled) .ko-me {
+  animation: ko-thrown 1100ms;
 }
 .ko-pad {
   width: 100%;
@@ -220,147 +509,229 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
 }
 .ko-phone[data-cue="out"] #stick {
   opacity: 0.35;
-  filter: grayscale(1);
 }
 #stick,
 #dash {
-  width: min(50vw, 54dvh);
-  aspect-ratio: 1;
-  border-radius: 50%;
   touch-action: none;
 }
 #stick {
-  display: grid;
-  place-items: center;
-  background: radial-gradient(#121127 40%, #323660);
-  border: 4px solid var(--p);
-}
-#stick i {
-  width: 36%;
+  width: min(50vw, 54dvh);
   aspect-ratio: 1;
   border-radius: 50%;
-  box-shadow: inset 0 -6px #18112c33;
+  display: grid;
+  place-items: center;
+  background: #121231;
+  border: 5px solid var(--p);
 }
-#dash,
-#stick i,
-.ko-scores b {
+#stick i {
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
   background: var(--p);
-  color: #10102b;
+  box-shadow: inset 0 -7px #12123144;
 }
-#dash {
-  width: min(32vw, 38dvh);
-  font: normal min(10vw, 12vh) Bangers;
-  box-shadow: 0 7px #070817;
-  letter-spacing: 0.04em;
+body.arcade[data-phase] #room .ko-pad #dash {
+  position: relative;
+  overflow: hidden;
+  width: min(34vw, 40dvh);
+  height: min(34vw, 40dvh);
   padding: 0;
+  font-size: min(11vw, 13dvh);
+  background: var(--p);
+  box-shadow: 0 7px #0b0c1e;
 }
-#dash:disabled {
-  transform: translateY(5px);
+body.arcade[data-phase] #room .ko-pad #dash:disabled {
   box-shadow: none;
 }
 /* The button refills as the dash recharges. */
-.ko-phone[data-cue="go"] #dash.charging {
+body.arcade[data-phase] #room .ko-phone[data-cue="go"] .ko-pad #dash.charging {
   opacity: 1;
+  isolation: isolate;
   color: white;
-  -webkit-text-stroke: 0.12em #10102b;
+  -webkit-text-stroke: 0.12em #121231;
   paint-order: stroke;
-  background: linear-gradient(var(--p) 0 0) bottom / 100% 100% no-repeat #323660;
+  background: #121231;
+}
+.ko-phone[data-cue="go"] #dash.charging::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--p);
+  transform-origin: bottom;
   animation: ko-charge 1.6s linear;
 }
-@keyframes ko-charge {
-  from {
-    background-size: 100% 0;
-  }
-}
-/* Upright phones: state in the middle, controls within reach of both thumbs. */
 @media (orientation: portrait) {
   .ko-phone {
-    gap: 0;
     padding-block: max(20px, env(safe-area-inset-top))
       max(6dvh, env(safe-area-inset-bottom));
   }
   .ko-phone p {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    font-size: clamp(20px, 6.5vw, 32px);
-    font-weight: 900;
+    height: 2.6em;
+    font-size: clamp(20px, 6vw, 30px);
+    line-height: 1.15;
+  }
+  .ko-pad {
+    height: 38dvh;
   }
 }
-@media (max-width: 850px) and (max-height: 700px) {
-  .ko-results {
-    gap: 10px;
-  }
-  .ko-results .ko-scores {
-    gap: 4px;
-    margin: 0;
-  }
-  .ko-results .ko-scores div {
-    padding-block: 3px;
-  }
-}
-@media (max-height: 540px) and (orientation: landscape) {
+@media (orientation: landscape) {
   .ko-phone {
-    gap: 6px;
+    justify-content: space-between;
+    padding-block: 10px;
   }
-  .ko-phone p {
+  .ko-phone::before {
+    height: 62%;
+    background-size: 100% 4vw, auto;
+    clip-path: polygon(0 3.4vw, 100% 0, 100% 100%, 0 100%);
+  }
+  .ko-me {
+    width: 17dvh;
+    margin: 0;
     order: 1;
-    font-size: 16px;
   }
   .ko-phone > div:first-child {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
   }
-  .arcade #room .ko-phone h2 {
+  .ko-phone p {
+    order: 1;
+  }
+  .ko-pad {
+    order: 2;
+  }
+  body.arcade[data-phase] #room .ko-phone h2 {
     max-width: 50vw;
-    font-size: 18px;
-    margin: 0;
+    font-size: 26px;
   }
-  .ko-results {
-    gap: 8px;
+  body:not(.shared) .ko-results {
+    grid-template-columns: 30% minmax(0, 1fr);
+    align-items: center;
+    padding: 0 4vw 0 0;
   }
-  .arcade #room .ko-results h2 {
-    font-size: 30px;
-    margin: 0;
+  body:not(.shared) .ko-spot {
+    font-size: 11px;
+    height: 100dvh;
+    padding-top: 3em;
   }
-  .ko-results .ko-scores {
+  body:not(.shared) .ko-spot > div {
+    width: calc(24vw * (0.45 + var(--bots) * 0.55));
+    max-width: 30vw;
+  }
+  body:not(.shared) .ko-beam {
+    bottom: 0;
+  }
+  body.arcade[data-phase]:not(.shared) #room .ko-results h2 {
+    font-size: min(17vh, calc(60vw / var(--ems)));
+  }
+  body:not(.shared) .ko-results h2 > :is(b, span) {
+    display: inline;
+    font-size: inherit;
+  }
+  body:not(.shared) .ko-results .standings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(94vw, 640px);
-    margin: 0;
+    margin: 4px 0;
+    font-size: 15px;
+  }
+  body:not(.shared) .ko-results .standings span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body:not(.shared) .ko-results p {
+    margin: 2px 0;
+    font-size: 16px;
   }
 }
-/* TV sidebar type follows the screen, from 720p to 4K. */
+/* A full room on a small phone. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .ko-results .standings div {
+    padding-block: 0;
+  }
+}
+/* TV type follows the screen, from 720p to 4K. */
 @media (min-width: 851px) {
-  .ko-stage aside {
-    font-size: min(2.5vh, 1.5vw);
-    padding-right: 2vw;
+  .shared .ko-stage aside {
+    font-size: min(2.7vh, 1.6vw);
+    padding-right: 4vw;
   }
   .ko-stage aside p {
     font-size: 1em;
+    font-weight: 700;
     margin: 0.5em 0;
   }
-  body.arcade[data-phase] #room .ko-stage small {
+  body.arcade[data-phase] #room :is(.ko-stage, .ko-results) small {
     font-size: 1em;
   }
-  body.arcade[data-phase] #room .ko-results small {
-    font-size: 0.9em;
-  }
-  .arcade #room .ko-stage h2 {
-    font-size: 3.4em;
-    margin: 0.1em 0;
+  body.arcade[data-phase] #room .ko-stage h2 {
+    font-size: 4em;
+    margin: 0.05em 0;
   }
   .arcade #room .ko-stage button {
     font-size: 0.8em;
   }
   .ko-stage .ko-scores {
-    gap: 0.3em;
+    gap: 0.35em;
     margin: 0.8em 0;
   }
   .ko-stage .ko-scores div {
-    gap: 0.5em;
-    padding: 0.25em 0.5em;
-    border-radius: 0.5em;
+    gap: 0.6em;
+  }
+  .shared .ko-results {
+    grid-template-columns: 44% minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    padding: 0 4vw 0 0;
+    font-size: min(2.7vh, 1.6vw);
+  }
+  .shared .ko-verdict {
+    text-align: left;
+  }
+  .shared .ko-spot {
+    height: 100dvh;
+    padding-top: 3em;
+  }
+  .shared .ko-spot > div {
+    width: calc(46vh * (0.6 + var(--bots) * 0.4));
+    max-width: 42vw;
+  }
+  /* The winner of the match fills the light. */
+  .shared .ko-final .ko-spot > div {
+    max-width: none;
+  }
+  .shared .ko-final .ko-spot:not(:has(.ko-bot + .ko-bot)) > div {
+    width: 96vh;
+    justify-self: end;
+    margin: 7vh 1.5vw 0 0;
+  }
+  .shared .ko-spot :is(.ko-lamps, .ko-beam) {
+    font-size: 1.35em;
+  }
+  .shared .ko-spot .ko-beam {
+    bottom: 0;
+  }
+  body.arcade[data-phase] #room .ko-results h2 {
+    font-size: min(25vh, calc(50vw / var(--ems)));
+  }
+  .ko-results h2 span {
+    font-size: min(9.5vh, 6vw);
+  }
+  body.arcade[data-phase] #room .ko-results small {
+    font-size: 1em;
+  }
+  .shared .ko-results .standings {
+    width: min(100%, 26em);
+    margin: 0.8em 0;
+  }
+  .ko-results > #music {
+    position: absolute;
+    right: 2vw;
+    bottom: 1.5vh;
+  }
+  body.arcade[data-phase] #room .ko-results #reset {
+    font-size: 1.6em;
+    padding: 0.5em 1.1em;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -374,4 +745,48 @@ body.arcade[data-phase] #room :is(.ko-stage, .ko-phone, .ko-results) small {
   .ko-stage .ko-scores {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+@keyframes ko-enter {
+  from { opacity: 0; transform: translateX(-3em); }
+  60% { opacity: 1; transform: translateX(0.5em); }
+}
+@keyframes ko-bump {
+  from { opacity: 0; transform: translateX(-1.4em); }
+  55% { opacity: 1; transform: translateX(0.3em); }
+}
+/* In at speed, past the mark, then back onto it. */
+@keyframes ko-in-left {
+  from { translate: -60vw; animation-timing-function: cubic-bezier(.4, 0, 1, 1); }
+  42% { translate: 3vw; scale: 0.9 1; }
+  70% { translate: -0.8vw; }
+}
+@keyframes ko-in-right {
+  from { translate: 70vw; animation-timing-function: cubic-bezier(.4, 0, 1, 1); }
+  42% { translate: -2.2vw; }
+  70% { translate: 0.5vw; }
+}
+@keyframes ko-clash {
+  from { transform: translateX(calc(var(--way) * 60vw)); animation-timing-function: cubic-bezier(.4, 0, 1, 1); }
+  45% { transform: translateX(calc(var(--way) * -1vw)) scaleX(0.85); }
+  70% { transform: translateX(calc(var(--way) * 4vw)) rotate(calc(var(--way) * 40deg)); }
+}
+@keyframes ko-lamp {
+  from { opacity: 0; }
+  20% { opacity: 1; }
+  35% { opacity: 0.2; }
+  60% { opacity: 1; }
+}
+@keyframes ko-thrown {
+  from { opacity: 1; transform: none; }
+  60% { opacity: 1; transform: translate(70vw, -60vh) rotate(700deg) scale(3); }
+  61% { opacity: 0; transform: none; }
+  to { opacity: 0.45; transform: none; }
+}
+@keyframes ko-knocked {
+  30% { transform: translateX(1.2em) rotate(1.5deg); }
+  65% { transform: translateX(-0.3em); }
+}
+@keyframes ko-charge {
+  from { transform: scaleY(0); }
 }
