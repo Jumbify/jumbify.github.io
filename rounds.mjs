@@ -1,3 +1,4 @@
+import * as agent from "./agent.mjs";
 import * as pinpoint from "./pinpoint.mjs";
 import { advance as advanceSignal } from "./signal.mjs";
 import * as punch from "./punch.mjs";
@@ -5,6 +6,7 @@ import * as bluff from "./bluff.mjs";
 import * as social from "./social.mjs";
 
 export const modes = {
+  agent: { engine: agent, min: 4, max: 12, rounds: 3 },
   pinpoint: { engine: pinpoint, max: 12 },
   likely: { engine: social, max: 16, rounds: 8 },
   punch: { engine: punch, max: 10, rounds: 2 },
@@ -32,7 +34,7 @@ export function roundView(s, players, me) {
     mode === "pinpoint"
       ? phase === "vote"
       : phase === "write" || (mode === "likely" && phase === "vote");
-  if (me === -1 && open)
+  if (me === -1 && open && mode !== "agent")
     details.done = players.map((_, i) => modes[mode].engine.view(s, i).locked);
   return {
     ...details,
@@ -43,6 +45,7 @@ export function roundView(s, players, me) {
     turn,
     players,
     me,
+    min: modes[mode].min ?? 3,
     max: modes[mode].max,
     host: me === -1,
     remaining: s.until - Date.now(),
@@ -85,18 +88,20 @@ export function act(s, me, m, connected) {
       for (const p of s.players) p.score = 0;
     } else if (m.type === "start" && s.phase === "lobby") {
       const active = s.players.filter(connected);
-      if (active.length < 3) return false;
+      if (active.length < (modes[s.mode].min ?? 3)) return false;
       s.players = active;
       s.rounds =
         s.pack === "Custom" ? Math.min(rounds, s.custom.length) : rounds;
-      engine.start(s);
+      engine.start(s, connected);
     } else if (
       m.type === "next" &&
       s.phase === "report" &&
       s.round < s.rounds
     ) {
+      if (s.mode === "agent" && s.players.filter(connected).length < 4)
+        return false;
       s.round++;
-      engine.start(s);
+      engine.start(s, connected);
     } else return false;
     s.turn++;
     return true;

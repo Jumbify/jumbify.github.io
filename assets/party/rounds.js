@@ -1,5 +1,7 @@
+import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
 export const games = {
+  agent: agentGame,
   pinpoint: {
     name: "Pinpoint",
     rules: [
@@ -239,6 +241,10 @@ export function renderRound(room, g, send, escape) {
         .join("") +
       "<button>Lock in</button></form>";
   }
+  if (mode === "agent" && phase === "vote" && locked)
+    content = "<p>Vote sealed. Watch the TV for the reveal.</p>";
+  if (mode === "agent" && phase === "write")
+    content = renderBrief(g, escape, room.querySelector(".dossier[open]"));
   if (mode === "pinpoint") content = pinScale(g, escape) + content;
   if (g.rows) content += rows(g.rows, g.highlight);
   const heading =
@@ -267,11 +273,15 @@ export function renderRound(room, g, send, escape) {
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end ? "" : table}
  </div>
- ${mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
+ ${mode !== "agent" && mode !== "pinpoint" && !host && locked && phase === "write" ? "<p>Answer saved. Watch the TV!</p>" : ""}
  <p class="progress">${progress}</p>
  ${!host && report ? "<p>Waiting for the host…</p>" : ""}
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
+  for (const b of room.querySelectorAll("button[data-reply]"))
+    b.onclick = () => {
+      send({ type: "submit", value: b.dataset.reply, turn });
+    };
   const readyButton = room.querySelector("#clueReady");
   if (readyButton) readyButton.onclick = () => send({ type: "submit", value: "ready" });
   const dial = room.querySelector("#dial");
@@ -319,6 +329,10 @@ export function renderRound(room, g, send, escape) {
   for (const b of room.querySelectorAll("[data-index]"))
     b.onclick = () => send({ type: "submit", value: Number(b.dataset.index) });
   const next = room.querySelector("#next");
+  if (next && mode === "agent" && players.filter(p => p.online).length < g.min) {
+    next.disabled = true;
+    next.textContent = "Waiting for 4 players";
+  }
   if (next) next.onclick = () => send({ type: "next" });
   const reset = room.querySelector("#reset,#again");
   if (reset)

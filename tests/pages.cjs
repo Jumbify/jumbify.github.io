@@ -18,6 +18,7 @@ const assert = require("node:assert/strict");
       "most-likely",
       "punchline",
       "bluff-bowl",
+      "double-agent",
       "pinpoint",
       "mind-meld",
     ]) {

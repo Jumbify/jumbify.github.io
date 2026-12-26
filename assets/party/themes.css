@@ -386,3 +386,66 @@ body[data-mode="pinpoint"] {
     from { opacity: 0; translate: 0 -1em; }
   }
 }
+
+[data-game="agent"] {
+  --paper: #16231f;
+  --text: #fff1ce;
+  --accent: #ffc865;
+}
+.cover.agent {
+  background:
+    radial-gradient(circle at 74% 43%, #192620 4%, #fbca69 4.3% 10%, transparent 10.3%),
+    linear-gradient(165deg, transparent 43%, #192620 43% 52%, transparent 52%),
+    repeating-linear-gradient(120deg, transparent 0 2cqw, #171c2120 2cqw 2.6cqw),
+    linear-gradient(60deg, #164d46 55%, #ec583c 55%);
+}
+.agent b {
+  left: 6%;
+  top: 18%;
+  font: 19cqw/.95 Bangers;
+  text-transform: uppercase;
+  color: #fff1ce;
+  text-shadow: 1cqw 1cqw #14251f;
+  transform: rotate(-7deg);
+}
+body[data-mode="agent"] {
+  --theme: #24766a;
+  --pop: #ffc865;
+}
+.dossier, .wire {
+  padding: .85em;
+  border-radius: .8em;
+  background: #162b2a;
+  color: #fff4da;
+  margin: .7em 0;
+  text-align: center;
+}
+.dossier { font-weight: 800; }
+.dossier summary { cursor: pointer; }
+.dossier strong, .wire strong {
+  display: block;
+  color: #ffc865;
+  font-size: 1.45em;
+}
+.dossier p { color: inherit; font-weight: 500; }
+.replies, .tape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5em;
+  justify-content: center;
+}
+.replies button {
+  flex: 1;
+  padding: .8em .35em;
+}
+.replies button:last-child { flex-basis: 100%; }
+.tape span {
+  background: #ffc865;
+  color: #192620;
+  margin-top: .45em;
+  border-radius: .4em;
+  padding: .25em .55em;
+  font-weight: 800;
+}
+body[data-mode="agent"] #room [data-reply="Yes"] { background: #7be3be; }
+body[data-mode="agent"] #room [data-reply="No"] { background: #ff947a; }
