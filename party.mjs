@@ -1,4 +1,4 @@
-import { recordTurn } from "./assets/party/doodle.js";
+import { recordTurn, addCheer } from "./assets/party/doodle.js";
 import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
 import { route, matchAction } from "./arcade.mjs";
 import { wordKey } from "./assets/party/words.js";
@@ -151,6 +151,7 @@ export class Room extends DurableObject {
             turn: s.turn,
             lines: s.lines,
             guesses: s.guesses,
+            cheers: s.phase === "reveal" ? s.cheers : undefined,
             remaining: s.until - Date.now(),
             winner: s.winner,
             word:
@@ -245,6 +246,7 @@ export class Room extends DurableObject {
       recordTurn(this.s.players, this.s.players[this.s.turn], null, 0);
     Object.assign(this.s, {
       phase: "reveal",
+      cheers: {},
       hintAt: null,
       winner,
       until: Date.now() + 6000,
@@ -467,6 +469,18 @@ export class Room extends DurableObject {
         else return;
         await this.save();
         this.broadcast();
+        return;
+      }
+      if (m.type === "cheer") {
+        const seat = s.players.findIndex((p) => p.token === token);
+        if (!addCheer(s, seat, m)) return;
+        await this.save();
+        // Older clients treat every non-ink delta as a guess update.
+        this.broadcast({
+          cheers: s.cheers,
+          reaction: m.choice,
+          guesses: s.guesses,
+        });
         return;
       }
       if (s.phase !== "draw") return;

@@ -147,6 +147,10 @@ Custom-only rooms rank the available words relative to each other, using
 known ratings and estimating unfamiliar words by length and word count.
 
 An eight-second rules intro names the first artist and counts down from three.
+A pencil sketches while the artist chooses a prompt and tracks live strokes
+on the TV. During each six-second reveal, each player can send one reaction
+from their phone, even after a timeout. Reaction counts appear on all screens
+and clear with the next drawing. They never change scores or the timer.
 The TV ranks players by score. Each reveal shows points earned and position
 changes for that turn. Score rows move from their previous positions.
 Word choices, guesses, the timer, correct answers and awards animate unless

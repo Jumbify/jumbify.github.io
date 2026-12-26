@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rank, recordTurn, awards } from "../assets/party/doodle.js";
+import { rank, recordTurn, awards, addCheer } from "../assets/party/doodle.js";
 
 function players() {
   return ["Red", "Blue", "Green"].map((name) => ({ name, score: 0 }));
@@ -94,4 +94,25 @@ test("early, post-hint, last-second and spoken solves pay the same", () => {
       assert.equal(guesser.stats.time, elapsed ?? undefined);
     }
   }
+});
+
+test("one cheer per player for the current reveal only", () => {
+  const state = { players: players(), phase: "draw", round: 2, turn: 0 };
+  const m = { round: 2, turn: 0, choice: 0 };
+  assert.equal(addCheer(state, 1, m), false);
+  state.phase = "reveal";
+  for (const bad of [
+    { round: 1 },
+    { turn: 1 },
+    { choice: 4 },
+    { choice: -1 },
+    { choice: "0" },
+  ])
+    assert.equal(addCheer(state, 1, { ...m, ...bad }), false);
+  assert.equal(addCheer(state, -1, m), false);
+  assert.equal(addCheer(state, 1, m), true);
+  assert.equal(addCheer(state, 1, { ...m, choice: 2 }), false);
+  assert.equal(addCheer(state, 0, { ...m, choice: 3 }), true);
+  assert.deepEqual(state.cheers, { 0: 3, 1: 0 });
+  assert.deepEqual(state.players, players());
 });
