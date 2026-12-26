@@ -1,4 +1,35 @@
 /* Most Likely. Load after appearance.css. */
+.extra.likely {
+  background: url(./likely.svg) center/cover;
+}
+body[data-mode="likely"] {
+  --theme: #ff95ce;
+  --pop: #ffe458;
+  --day: repeating-linear-gradient(-45deg, #ffacd4 0 20px, #ffbedd 20px 40px);
+  --night: repeating-linear-gradient(-45deg, #2a0f21 0 20px, #37142c 20px 40px);
+  --night-panel: #421b35;
+}
+[data-game="likely"] {
+  --paper: #ffdcee;
+  --accent: #ff9ece;
+}
+[data-game="likely"] h2 {
+  font:
+    400 clamp(38px, 3.9vw, 68px) Lobster,
+    serif;
+  letter-spacing: 0;
+  color: #a70c54;
+}
+body[data-mode="likely"] #room :is(.lobby, .round) h2 {
+  font-family: Lobster, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #912051;
+}
+[data-theme="dark"] [data-game="likely"] {
+  --paper: #56203f;
+}
+
 body[data-mode="likely"] #room .round h2 {
   text-wrap: balance;
 }
@@ -74,6 +105,8 @@ body[data-mode="likely"] #room .round .picks:has(> :nth-child(6)) button {
 body[data-mode="likely"] .roster span {
   padding: 0.35em 0.85em;
   border: 2px dashed #912051;
+  border-radius: 2em;
+  opacity: 1;
   background: #fff3f9;
   color: #502039;
   font-weight: 800;
@@ -91,6 +124,12 @@ body[data-mode="likely"] .round .progress:not(:empty) {
 body[data-mode="likely"] .round .award {
   background: radial-gradient(circle at 50% 0, #fff6b8, #ffe7f3 65%);
   box-shadow: 0 5px #912051;
+}
+[data-theme="dark"] body[data-mode="likely"] #room .award {
+  color: #912051;
+}
+html[data-theme="dark"] body[data-mode="likely"] #room .lobby h2 {
+  color: #ffb8dc;
 }
 body[data-mode="likely"] .round .award .outcome {
   overflow-wrap: anywhere;

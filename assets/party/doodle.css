@@ -1,5 +1,17 @@
 /* Printed margins stay behind the paper, QR code and drawing surface. */
+[data-game="create"] {
+  --paper: #d8f2fc;
+}
+#library [data-game="create"] h2 {
+  font: normal clamp(40px, 4vw, 68px) Bangers;
+  letter-spacing: 0.01em;
+}
+[data-theme="dark"] [data-game="create"] {
+  --paper: #123f57;
+}
+
 body.doodle[data-phase] {
+  --beat: none;
   --stock: #fff7db;
   --screen: #ff8a42;
   --key: #18162a;
@@ -197,11 +209,7 @@ body.doodle #room.dd-solved .play::before {
 }
 
 /* A fast diagonal strip of printed paper, clear of pointer input. */
-.dd-sweep {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
+.doodle > .wipe {
   background:
     radial-gradient(#18162a55 1.5px, transparent 1.8px) 0 0 / 7px 7px,
     linear-gradient(90deg, #18162a 42%, #ff4976 42% 45%, #18162a 45% 45.5%,
@@ -209,6 +217,14 @@ body.doodle #room.dd-solved .play::before {
   clip-path: polygon(41% 0, 59% 0, 59% 18%, 75% 19%, 59% 20%, 59% 64%,
     84% 65%, 59% 67%, 59% 100%, 41% 100%, 41% 85%, 24% 84%, 41% 83%,
     41% 36%, 16% 35%, 41% 34%);
+}
+.doodle > .wipe {
+  display: block;
+  animation: dd-sweep 380ms ease-in-out;
+}
+@keyframes dd-sweep {
+  from { transform: translateX(-115%) skewX(-16deg); }
+  to { transform: translateX(115%) skewX(-16deg); }
 }
 .doodle #scores .dd-gain {
   background: #18162a;
@@ -222,22 +238,22 @@ body.doodle #room.dd-solved .play::before {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.dd-tally .dd-gain {
-  animation: dd-stamp 340ms 80ms backwards;
+.tally .dd-gain {
+  animation: dd-stamp 340ms calc(80ms + var(--tally)) backwards;
 }
-.dd-tally .dd-gain + b {
-  animation: dd-impact 320ms 580ms;
+.tally .dd-gain + b {
+  animation: dd-impact 320ms calc(580ms + var(--tally));
 }
-.dd-tally .dd-move {
-  animation: dd-stamp 340ms 800ms backwards;
+.tally .dd-move {
+  animation: dd-stamp 340ms calc(800ms + var(--tally)) backwards;
 }
-.dd-tally:has(.dd-move) i {
-  animation: dd-impact 360ms 800ms;
+.tally:has(.dd-move) i {
+  animation: dd-impact 360ms calc(800ms + var(--tally));
 }
-.dd-tally:has(.dd-move.up), .dd-tally.dd-lead {
+.tally:has(.dd-move.up), .tally.dd-lead {
   position: relative;
   z-index: 1;
-  animation: dd-highlight 650ms 660ms;
+  animation: dd-highlight 650ms calc(660ms + var(--tally));
 }
 @keyframes dd-stamp {
   from { opacity: 0; transform: scale(1.7) rotate(-16deg); }

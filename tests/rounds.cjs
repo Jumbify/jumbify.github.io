@@ -110,12 +110,12 @@ const assert = require("node:assert/strict");
           assert.equal(await tv.locator(".pin-lane.best").first().evaluate(
             (lane) => getComputedStyle(lane, "::before").visibility), "hidden");
           assert.match(await b.locator(".pin-you").textContent(), /\+3.*Bullseye/);
-          await phones[0].waitForSelector(".pin-gain");
-          assert.equal(await phones[0].locator(".pin-stage").count(), 1);
+          await phones[0].waitForSelector(".gain");
+          assert.equal(await phones[0].locator(".pin-stage").count(), 0);
           await tv.waitForSelector(".pin-scale output");
           assert.equal(await tv.innerText(".pin-scale output b"), target);
-          await tv.waitForSelector(".pin-gain");
-          await tv.waitForSelector('.pin-gain:text("+3")');
+          await tv.waitForSelector(".gain");
+          await tv.waitForSelector('.gain:text("+3")');
           await tv.waitForSelector(".pin-highlight:text('Bullseye')");
           assert.equal(await tv.locator("#next").count(), 0);
           if (round < rounds) {

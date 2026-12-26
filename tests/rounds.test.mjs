@@ -442,7 +442,7 @@ test("Pinpoint phones lead with that player's own result", async () => {
   timeout(s);
   assert.match(pinYou(view(0)), /\+1<.*Points for your clue/);
   assert.match(pinYou(view(1)), /\+3<.*Bullseye/);
-  assert.match(pinYou(view(2)), /zero.*\+0<.*You guessed 90, 48 away/);
+  assert.match(pinYou(view(2)), /data-points="0".*\+0<.*You guessed 90, 48 away/);
   assert.match(pinYou(view(3)), /didn’t lock in/);
   // Only a guess close enough to score is outlined.
   assert.equal(pinReveal(view(), String).split("pin-lane best").length, 2);

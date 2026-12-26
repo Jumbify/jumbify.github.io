@@ -5,6 +5,7 @@ import { enhanceBluff } from "./bluff.js";
 import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
+import { gains, seat, since } from "./motion.js";
 export const games = {
   agent: agentGame,
   pinpoint: {
@@ -44,8 +45,8 @@ export const games = {
     ],
   },
 };
-// Ranked scores, with ties sharing a place.
-export function standings(players, escape, me = -1) {
+// Ranked scores, with ties sharing a place, plus what each player just won.
+export function standings(players, escape, me = -1, won = gains(players)) {
   const rows = players
     .map((p, i) => ({
       ...p,
@@ -58,7 +59,7 @@ export function standings(players, escape, me = -1) {
     rows
       .map(
         ({ name, score, i, rank }) =>
-          `<div class="${rank === 1 && score ? "lead" : ""} ${i === me ? "me" : ""}"><i>${rank}</i><span>${escape(name)}</span><b>${score}</b></div>`,
+          `<div class="${rank === 1 && score ? "lead" : ""} ${i === me ? "me" : ""}" style="${seat(i)}"><i>${rank}</i><span>${escape(name)}</span>${won[i] ? `<em class="gain">+${won[i]}</em>` : ""}<b>${score}</b></div>`,
       )
       .join("") +
     "</div>"
@@ -80,7 +81,7 @@ export function roster(players, done, escape, guide) {
     players
       .map(
         (p, i) => i === guide ? "" :
-          `<span class="${done[i] ? "done" : ""}">${done[i] ? "✓ " : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
+          `<span class="${done[i] ? "done" : ""}" style="${seat(i)}${done[i] ? ";" + since("locked" + i) : ""}">${done[i] ? '<i class="tick">✓</i> ' : ""}${escape(p.name)}${p.online ? "" : " (offline)"}</span>`,
       )
       .join("") +
     "</div>"
@@ -279,7 +280,7 @@ export function renderRound(room, g, send, escape) {
     : "";
   const result = `${outcome}<p class="note">${matchup}${escape(g.note || pinNote)}</p>${content}`;
   const table = scores
-    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me)}</div>`
+    ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "pinpoint" ? g.points : mode === "likely" ? [] : undefined)}</div>`
     : "";
   const button = !host || !report
     ? ""
@@ -294,7 +295,7 @@ export function renderRound(room, g, send, escape) {
     document.activeElement?.closest(".replies button")?.dataset.reply;
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
- <h2 class="${end && reveal ? "pin-winner" : ""}">${title}</h2>
+ <h2 class="${end ? "winner" : ""}">${end && pin ? `<i class="pin-target" style="${winners.length === 1 ? seat(players.indexOf(winners[0])) : ""}" aria-hidden="true"></i>` : ""}${title}</h2>
  ${reveal && !host ? pinYou(g) : ""}
  ${scores && !host ? place(players, g.me, end) : ""}
  <div class="${table && (g.rows || outcome) ? "split" : ""}">

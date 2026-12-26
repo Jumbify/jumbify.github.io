@@ -2,45 +2,6 @@
 .cover.extra::after {
   display: none;
 }
-.extra.likely {
-  background: url(./likely.svg) center/cover;
-}
-.extra.punch {
-  background: url(./punch.svg) center/cover;
-}
-.extra.meld {
-  background: url(./meld.svg) center/cover;
-}
-.extra.bluff {
-  background: url(./bluff.svg) center/cover;
-}
-body[data-mode="likely"] {
-  --theme: #ff95ce;
-  --pop: #ffe458;
-  --night: #2a0f21;
-  --night-panel: #421b35;
-}
-body[data-mode="punch"] {
-  --theme: #ff7652;
-  --pop: #ffed8b;
-  --day: #fbc6b8;
-  --night: #2b0812;
-  --night-panel: #45101f;
-}
-body[data-mode="meld"] {
-  --theme: #af99ff;
-  --pop: #79f3d3;
-  --day: #d6caff;
-  --night: #130f38;
-  --night-panel: #2a1f5e;
-}
-body[data-mode="bluff"] {
-  --theme: #61dcc7;
-  --pop: #f5fa68;
-  --day: #aee2d6;
-  --night: #042c31;
-  --night-panel: #0b444a;
-}
 body[data-mode] {
   background: var(--theme);
 }
@@ -56,7 +17,7 @@ body[data-mode] #room #start,
 body[data-mode] #room button:not(.quiet) {
   background: var(--pop);
 }
-body[data-mode] #room :is(h2, h3, #start) {
+body[data-mode][data-phase] #room :is(h2, h3, :where(#start)) {
   font-family: system-ui;
   font-weight: 900;
   letter-spacing: -0.03em;

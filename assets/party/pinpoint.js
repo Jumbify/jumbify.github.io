@@ -1,3 +1,5 @@
+import { seat, tally } from "./motion.js";
+
 export function pinTimers(phase) {
   const clue = phase === "write";
   const clock = '<span id="clock" role="timer"></span>';
@@ -44,24 +46,13 @@ export function pinSettings(g, send) {
   }
 }
 
-const colors = [
-  "#a62956",
-  "#2351c1",
-  "#007659",
-  "#a64107",
-  "#6032c6",
-  "#006891",
-  "#9a290c",
-  "#6b6413",
-  "#af207d",
-  "#36387f",
-  "#047575",
-  "#70421e",
-];
-
 export function pinPoles(ends, escape) {
   return `<div class="poles"><span>${escape(ends[0])}<em>0</em></span><span>${escape(ends[1])}<em>100</em></span></div>`;
 }
+
+// One short of a better ring.
+const near = (away) =>
+  ({ 6: ". So close to 3 points!", 11: ". So close to 2 points!", 21: ". So close!" })[away] ?? "";
 
 // Each phone leads with its own result. The TV has the full story.
 export function pinYou(g) {
@@ -73,9 +64,9 @@ export function pinYou(g) {
       : guess == null
         ? "You didn’t lock in a guess"
         : away
-          ? `You guessed ${guess}, ${away} away`
+          ? `You guessed ${guess}, ${away} away${near(away)}`
           : `You guessed ${guess}. Bullseye!`;
-  return `<div class="pin-you"><b class="${g.points[g.me] ? "" : "zero"}">+${g.points[g.me]}</b><span>${text}</span></div>`;
+  return `<div class="pin-you"><b data-points="${g.points[g.me]}">+${g.points[g.me]}</b><span>${text}</span></div>`;
 }
 
 export function pinGuess() {
@@ -128,18 +119,18 @@ export function pinReveal(g, escape) {
       if (i === g.guide) return "";
       const n = g.guesses[i];
       const mark =
-        n == null ? "" : `<span class="pin-mark" style="left:${n}%"></span>`;
-      return `<div class="pin-lane ${distance <= 20 && closest.includes(p) ? "best" : ""}" style="--seat:${colors[i]};--entry:${i * 105}ms">
+        n == null ? "" : `<div class="pin-run" style="transform:translateX(${n}%)"><span class="pin-mark"></span></div>`;
+      return `<div class="pin-lane ${distance <= 20 && closest.includes(p) ? "best" : ""}" style="${seat(i)};--entry:${i * 105}ms">
       <b>${escape(p.name)}</b>
       <div class="pin-track">${mark}</div>
       <span>${n ?? "Miss"}</span>
     </div>`;
     })
     .join("");
-  return `<div class="pin-scale pin-board" style="--pos:${g.target}%">
+  return `<div class="pin-scale pin-board ${distance === 0 ? "pin-bullseye" : ""}" style="--pos:${g.target}%">
     ${pinPoles(g.ends, escape)}
     <div class="pin-field">
-      <div class="pin-band"><div class="pin-zones"></div><output class="pin-flag">Target <b>${g.target}</b></output></div>
+      <div class="pin-band"><div class="pin-zones"></div><div class="pin-burst"><i></i><i></i><i></i></div><output class="pin-flag">Target <b>${g.target}</b></output></div>
       ${lanes}
     </div>
     <div class="pin-foot">
@@ -152,36 +143,13 @@ export function pinReveal(g, escape) {
 // Replay only the remaining beats on reconnect. A score change must not
 // give away the target before the last marker has landed.
 export function playReveal(room, g) {
-  const panel = room.querySelector(".round");
-  const elapsed = g.elapsed;
+  const { elapsed } = g;
   const target = 1250 + g.players.length * 105;
   const scores = target + 950;
-  panel.classList.add("pin-stage");
-  panel.style.setProperty("--elapsed", elapsed + "ms");
-  panel.style.setProperty("--target", target + "ms");
-  panel.style.setProperty("--scores", scores + "ms");
-  const order = g.players
-    .map((p, i) => i)
-    .sort((a, b) => g.players[b].score - g.players[a].score);
-  room.querySelectorAll(".standings b").forEach((total, index) => {
-    const i = order[index];
-    const gain = g.points[i];
-    const chip = document.createElement("em");
-    chip.className = "pin-gain";
-    chip.textContent = "+" + gain;
-    total.before(chip);
-    if (!gain) return;
-    const start = performance.now() + scores - elapsed;
-    const count = () => {
-      if (!total.isConnected) return;
-      const progress = Math.max(
-        0,
-        Math.min(1, (performance.now() - start) / 650),
-      );
-      total.textContent =
-        g.players[i].score - gain + Math.floor(progress * gain);
-      if (progress < 1) requestAnimationFrame(count);
-    };
-    count();
-  });
+  room.querySelector(".round").classList.add("pin-stage");
+  // The backdrop joins in, so these live above the panel.
+  for (const [name, ms] of Object.entries({ elapsed, target, scores }))
+    document.body.style.setProperty("--" + name, ms + "ms");
+  const list = room.querySelector(".standings");
+  if (list) tally(list, g.players, g.points, elapsed - scores);
 }

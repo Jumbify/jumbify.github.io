@@ -29,14 +29,6 @@ body:not([data-page], [data-phase]) #appearance {
   }
 }
 
-.arcade {
-  --night: #11132e;
-  --night-panel: #23255a;
-}
-.signal {
-  --night: #071127;
-  --night-panel: #101f35;
-}
 /* Keep illustrations, drawing colors, QR codes and player markers intact. */
 html[data-theme="dark"] body {
   background: var(--night, #141227);
@@ -59,15 +51,6 @@ html[data-theme="dark"] body {
   color: #f8f5ff;
   background: var(--night-panel, #292543);
   border-color: #766e99;
-}
-[data-theme="dark"] [data-game="create"] {
-  --paper: #123f57;
-}
-[data-theme="dark"] [data-game="likely"] {
-  --paper: #56203f;
-}
-[data-theme="dark"] [data-game="bluff"] {
-  --paper: #0b444a;
 }
 [data-theme="dark"] #library article {
   color: #f8f5ff;
@@ -96,9 +79,6 @@ html[data-theme="dark"] body {
 [data-theme="dark"] .doodle #room #clock:not(.urgent) {
   color: #18162a;
 }
-[data-theme="dark"] body:not(.doodle) :not(.pin-next) > #clock.urgent {
-  color: #ff9db1;
-}
 [data-theme="dark"] body.signal #room :is(.person, #clock:not(.urgent)) {
   color: #83fbd2;
 }
@@ -106,14 +86,9 @@ html[data-theme="dark"] body {
   color: #ffb8dc;
 }
 
-/* Games with a naturally dark backdrop also need a light option. */
-[data-theme="light"] .arcade {
-  --day: #cfcdf6;
-}
-[data-theme="light"] .signal {
-  --day: #c5e6dd;
-}
-[data-theme="light"] body:is(.arcade, .signal, [data-mode="punch"], [data-mode="meld"], [data-mode="bluff"], [data-mode="agent"]) {
+/* Each game's stylesheet sets its own backdrop for both appearances:
+   --day, --night and the dark panel color --night-panel. */
+[data-theme="light"] body:is([data-mode], .arcade, .signal, .fuse) {
   background: var(--day);
   color: #211a42;
 }
@@ -151,28 +126,6 @@ html[data-theme="light"] body header {
 [data-theme="dark"] :focus-visible {
   outline-color: #80e3ff;
 }
-
-/* Pinpoint: lighten lines drawn straight on the dark panel. */
-[data-theme="dark"] .poles em {
-  color: #d5cfea;
-}
-[data-theme="dark"] .pin-band {
-  background:
-    repeating-linear-gradient(90deg, #ffffff24 0 1px, transparent 1px 10%),
-    #ffffff12;
-}
-[data-theme="dark"] .pin-lane + .pin-lane {
-  border-color: #ffffff24;
-}
-[data-theme="dark"] .pin-lane.best::before {
-  border-color: white;
-}
-[data-theme="dark"] .pin-flag {
-  background: #f8f5ff;
-  color: #18162a;
-}
-@media (max-width: 650px) {
-  [data-theme="dark"] .pin-board .pin-lane > :is(b, span) {
-    background: var(--night);
-  }
+[data-theme="dark"] body:not(.doodle) :not(.pin-next) > #clock.urgent {
+  color: #ff9db1;
 }

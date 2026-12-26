@@ -23,6 +23,52 @@ body[data-phase] #room .crew .person {
   font-style: normal;
   opacity: 0.7;
 }
+/* Lobbies: the cover art names the game, then who is in. */
+.lobby-head {
+  display: flex;
+  gap: 1.2em;
+  align-items: center;
+}
+.lobby-head > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+.lobby-head .cover {
+  flex: none;
+  width: min(42%, 30vh);
+}
+.lobby .lobby-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Nothing else to set up here, so the art gets the space. */
+.lobby:not(:has(#settings > div)) .lobby-head {
+  display: block;
+}
+.lobby:not(:has(#settings > div)) .lobby-head .cover {
+  width: auto;
+  max-width: calc(36vh * 1.64);
+  margin-bottom: 1em;
+}
+.joined .lobby-head {
+  display: block;
+}
+.joined .cover {
+  width: 100%;
+  margin-bottom: 14px;
+}
+@media (min-width: 540px) and (max-height: 535px) {
+  .joined .lobby-head {
+    display: flex;
+  }
+  .joined .cover {
+    width: 40%;
+  }
+}
 #options:empty {
   display: none;
 }
