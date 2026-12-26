@@ -148,7 +148,9 @@ known ratings and estimating unfamiliar words by length and word count.
 
 An eight-second rules intro names the first artist and counts down from three.
 The TV ranks players by score. Each reveal shows points earned and position
-changes for that turn. A seven-second standings break separates rounds.
+changes for that turn. Score rows move from their previous positions.
+Word choices, guesses, the timer, correct answers and awards animate unless
+the device requests reduced motion. A seven-second standings break separates rounds.
 After the last reveal, a three-second countdown leads to the podium and full
 results. Tied players share ranks and awards. Best Artist uses total drawing
 points, Fastest Guesser uses typed solves excluding paused time, and Biggest

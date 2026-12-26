@@ -1113,3 +1113,71 @@ body[data-phase] .dd-lead {
     transform: translate(3vw, 110vh) rotate(720deg);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #clock.dd-timer {
+    position: relative;
+  }
+  #clock.dd-timer::after {
+    content: "";
+    position: absolute;
+    inset: auto 2px 1px;
+    height: 3px;
+    background: currentColor;
+    transform-origin: left;
+    animation: dd-drain 60s linear var(--elapsed) both;
+  }
+  #clock.dd-timer.urgent {
+    animation: dd-beat 1s ease-out 10;
+  }
+  [data-phase="draw"] #hint:not(:empty) {
+    animation: dd-pop 0.32s ease-out;
+  }
+  #room.dd-solved .play {
+    position: relative;
+  }
+  #room.dd-solved .play::before,
+  #room.dd-solved .play::after {
+    content: "★";
+    position: absolute;
+    pointer-events: none;
+    top: 15%;
+    left: 12%;
+    color: #ffdc49;
+    -webkit-text-stroke: 2px #211a42;
+    font-size: clamp(32px, 6vw, 80px);
+    text-shadow: 3px 4px #211a42;
+    animation: dd-star 0.85s ease-out both;
+  }
+  #room.dd-solved .play::after {
+    left: auto;
+    right: 12%;
+    top: 28%;
+    color: #ff88ae;
+    animation-delay: 0.12s;
+  }
+}
+@keyframes dd-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes dd-beat {
+  18% {
+    transform: rotate(-4deg) scale(1.09);
+  }
+}
+@keyframes dd-star {
+  from {
+    opacity: 0;
+    transform: translateY(35%) rotate(-35deg) scale(0.2);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(12deg) scale(1.12);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-65%) rotate(35deg) scale(0.65);
+  }
+}
