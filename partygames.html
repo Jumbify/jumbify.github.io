@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="/assets/party/fuse.css" />
     <script src="/assets/party/appearance.js"></script>
     <link rel="stylesheet" href="/assets/party/tutorial.css" />
+    <link rel="stylesheet" href="/assets/party/lobby.css" />
   </head>
   <body>
     <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -54,38 +55,43 @@
         <button type="button" id="openPass">Unlock for $7.99</button>
       </aside>
       <section id="home">
+        <h1>Party Games</h1>
+        <p id="controllerHint" hidden>Use Game controls in Edge. D-pad or left stick to move · A to select · B to close a dialog</p>
         <div class="intro">
-          <div>
-            <h1>Party Games</h1>
-            <div id="partyHost">
-              <p>Host a party. Join once and switch games together.</p>
-              <button id="party">Big screen</button>
-            </div>
-            <p id="controllerHint" hidden>Use Game controls in Edge. D-pad or left stick to move · A to select · B to close a dialog</p>
-          </div>
           <form id="join">
-            <h2>Join a room</h2>
-            <input
-              id="code"
-              aria-label="Room code"
-              placeholder="Room code"
-              maxlength="5"
-              required
-              pattern="[A-Za-z2-9]{5}"
-              autocapitalize="characters"
-              autocomplete="off"
-            />
-            <input
-              id="name"
-              aria-label="Nickname"
-              placeholder="Nickname"
-              maxlength="16"
-              required
-              autocomplete="off"
-            />
-            <button>Join</button>
+            <h2>Join a party</h2>
+            <label>Room code
+              <input
+                id="code"
+                aria-label="Room code"
+                placeholder="ABCDE"
+                maxlength="5"
+                required
+                pattern="[A-Za-z2-9]{5}"
+                autocapitalize="characters"
+                autocomplete="off"
+              />
+            </label>
+            <label>Nickname
+              <input
+                id="name"
+                aria-label="Nickname"
+                placeholder="Your name"
+                pattern=".*\S.*"
+                maxlength="16"
+                required
+                autocomplete="off"
+              />
+            </label>
+            <button>Join party</button>
           </form>
+          <div id="partyHost">
+            <h2>Host a party</h2>
+            <p>One room for every game. Where will you play?</p>
+            <button id="party">Big screen</button>
+          </div>
         </div>
+        <h2 id="browse">Pick a game first</h2>
         <section id="library" aria-label="Games">
           <article data-game="knockout">
             <div class="cover extra knockout" aria-hidden="true">
@@ -407,7 +413,7 @@
     <dialog id="phoneHost" aria-labelledby="hostTitle">
       <form id="hostForm">
         <h2 id="hostTitle"></h2>
-        <p>You’ll play and run the room from this phone. Everyone else joins on their own phone.</p>
+        <p>You’ll play and host on this phone. Share the room code with friends once you’re in.</p>
         <label>Your nickname
           <input id="hostName" maxlength="16" required pattern=".*\S.*" autocomplete="nickname" autofocus />
         </label>

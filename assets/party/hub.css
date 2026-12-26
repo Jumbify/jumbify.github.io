@@ -386,14 +386,3 @@ body.controller :is(button, a, input, textarea):focus {
   font: 900 1.6em/1.5 system-ui, sans-serif;
   letter-spacing: .06em;
 }
-
-body[data-page] #partyHost {
-  display: none;
-}
-#home #partyHost button {
-  margin: 14px 8px 0 0;
-  padding-inline: 14px;
-}
-#home #partyHost .phones-only {
-  background: white;
-}
