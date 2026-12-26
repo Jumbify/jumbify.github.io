@@ -1,0 +1,199 @@
+/* Printed margins stay behind the paper, QR code and drawing surface. */
+body.doodle[data-phase] {
+  --stock: #fff7db;
+  --screen: #ff8a42;
+  --key: #18162a;
+  isolation: isolate;
+  background: var(--stock);
+}
+html[data-theme="dark"] body.doodle[data-phase] {
+  --stock: #17152d;
+  --screen: #7864bf;
+  --key: #09081b;
+  background: var(--stock);
+}
+body.doodle[data-phase]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(var(--screen) 1.6px, transparent 1.8px) 0 0 / 7px 7px,
+    repeating-conic-gradient(from 8deg at 50% 45%, transparent 0 8deg,
+      var(--screen) 8.1deg 10deg, transparent 10.1deg 14deg);
+  mask-image: radial-gradient(ellipse, transparent 35%, #0002 68%, #0009);
+}
+body.doodle[data-phase] #room {
+  #start, #guess button, #clock:not(.urgent) {
+    background: #ffdc49;
+    color: var(--ink);
+  }
+  #packs button, #rounds button, #tools button, #guess > * {
+    border-radius: 5px;
+  }
+  #packs button:hover {
+    border-color: #2962b6;
+  }
+  #packs button[aria-pressed="true"], #rounds button[aria-pressed="true"] {
+    background: #ffeb91;
+  }
+
+  /* The word stays prominent. Only the difficulty tab changes color. */
+  #options button {
+    background: url("doodle-print.svg") center bottom / 32px 80px repeat-x, #fffefa;
+    color: var(--ink);
+    box-shadow: 2px 3px var(--ink);
+  }
+  #options button:active {
+    box-shadow: none;
+  }
+  #options button span {
+    display: inline-block;
+    padding: 2px 10px;
+    background: #82e4c2;
+    transform: skew(-6deg);
+  }
+  #options button:nth-child(2) span {
+    background: #ffdc49;
+  }
+  #options button:nth-child(3) span {
+    background: #ff99ac;
+  }
+  #options button b {
+    overflow-wrap: anywhere;
+  }
+
+  #tools button {
+    background: #fffefa;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+  #tools button:nth-child(-n + 6) {
+    border-radius: 100px;
+    color: white;
+  }
+  #tools button:is(:nth-child(3), :nth-child(4)) {
+    color: var(--ink);
+  }
+  #tools .selected {
+    outline: 2px solid #6241cd;
+    outline-offset: 1px;
+    box-shadow: inset 0 0 0 2px white;
+  }
+  #tools .brush.selected {
+    background: #ffeb91;
+  }
+  .brush::before {
+    content: "";
+    display: block;
+    margin: auto;
+    width: var(--diameter);
+    height: var(--diameter);
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Only the newest guess gets a speech bubble. */
+  #feed div:not(:first-child), :is(#scores, .panel) .dd-score:not(.dd-lead) {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 0;
+  }
+  #feed div:not(:first-child)::before {
+    content: none;
+  }
+  #feed div:not(:first-child) b, #feed:empty {
+    color: inherit;
+  }
+}
+[data-theme="dark"] body.doodle #room {
+  #tools .selected {
+    outline-color: #ffdc49;
+  }
+  .dd-score:not(.dd-lead) .up {
+    color: #82e4c2;
+  }
+  .dd-score:not(.dd-lead) .down {
+    color: #ff99ac;
+  }
+}
+
+/* Staggered ink plates on display lettering. */
+body.doodle[data-phase] #room {
+  .panel {
+    box-shadow: 3px 3px var(--key), 7px 7px #f45179;
+  }
+  .dd-logo {
+    display: inline-block;
+    margin: 0.04em 0.16em 0.06em 0;
+    color: white;
+    font: 400 clamp(30px, 4.6vh, 60px)/1 Bangers, Impact, sans-serif;
+    letter-spacing: 0.045em;
+    text-shadow: -2px -1px #29c6ed, 2px 2px #f23868;
+    transform: rotate(-3deg);
+  }
+  .dd-logo em {
+    color: #ffdc49;
+    font-style: normal;
+  }
+  small:has(.dd-logo) {
+    margin: -0.25em 0 0.45em;
+    padding-inline: 14px;
+  }
+  .lobby .panel:first-child, .dd-show:not(.dd-final) {
+    background-image: url("doodle-print.svg");
+    background-position: bottom;
+    background-repeat: repeat-x;
+  }
+  .lobby .panel:first-child {
+    background-color: #ffdb49;
+    color: var(--ink);
+  }
+  .lobby h2:first-child::after, .stage h3::after {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 1.65em;
+    height: 1.3em;
+    background: url("doodle.svg") center / contain no-repeat;
+    margin-left: 0.25em;
+  }
+  #start, #tools #heard, #guess button {
+    background: url("doodle-print.svg") center bottom / 32px 80px repeat-x, #ffdb49;
+    border-radius: 4px;
+    box-shadow: 2px 3px var(--key);
+  }
+  #start:active, #tools #heard:active, #guess button:active {
+    box-shadow: none;
+  }
+  h2.row {
+    font-family: Bangers, Impact, sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.045em;
+    text-shadow: 1px 1px #25c6e8;
+  }
+  #clock {
+    text-shadow: none;
+    box-shadow: 2px 2px var(--key);
+    transform: rotate(2deg);
+  }
+  #board {
+    border-radius: 2px;
+    box-shadow: -2px -2px #30c9ed, 3px 3px var(--key), 5px 5px #fc5177;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.doodle #room.dd-solved .play::before {
+    content: "POW!";
+    font-family: Bangers, Impact, sans-serif;
+    letter-spacing: 0.04em;
+    padding: 0.55em 0.7em;
+    background: #ff4675;
+    clip-path: polygon(0 35%, 24% 32%, 14% 5%, 42% 23%, 56% 0, 61% 24%,
+      95% 6%, 80% 36%, 100% 47%, 78% 59%, 94% 86%, 63% 74%, 48% 100%,
+      41% 76%, 8% 94%, 22% 62%);
+  }
+}

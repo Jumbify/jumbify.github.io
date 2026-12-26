@@ -43,6 +43,7 @@ const { chromium } = require("playwright"),
         browser.newPage({
           viewport: { width, height: 800 },
           hasTouch: width < 500,
+          colorScheme: width === 360 ? "dark" : "light",
         }),
       ),
     );
@@ -126,6 +127,12 @@ const { chromium } = require("playwright"),
         await p.waitForSelector("#options", { state: "attached" });
         assert.equal(await p.locator("#options button").count(), 0);
       }
+      if (artist === b) {
+        const row = artist.locator("#room .dd-score:not(.dd-lead)").first();
+        assert(await row.evaluate((el) =>
+          getComputedStyle(el).color === getComputedStyle(el.parentElement).color,
+        ));
+      }
       await fits(artist, "#options", [
         [320, 568],
         [568, 320],
@@ -149,6 +156,11 @@ const { chromium } = require("playwright"),
       played.add(chosen);
       await artist.locator("#options button").nth(index).click();
       await artist.waitForSelector("#tools");
+      const sizes = await artist.locator("#tools .brush").evaluateAll((buttons) =>
+        buttons.map((b) => parseFloat(getComputedStyle(b, "::before").width)),
+      );
+      assert.equal(sizes.length, 3);
+      assert(sizes[0] > 0 && sizes[0] < sizes[1] && sizes[1] < sizes[2]);
       const word = (await artist.innerText("#room h2"))
         .split("\n")[0]
         .replace("Draw ", "")
