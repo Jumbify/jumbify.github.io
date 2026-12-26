@@ -163,10 +163,23 @@ const assert = require("node:assert/strict");
             const index = voter.findIndex((n) => n > 0);
             await phones[index].locator(".picks button").first().click();
             await tv.waitForSelector('[data-phase="revealPair"]');
+            assert.equal(await tv.locator(".punch-card").count(), 2);
+            assert.match(await tv.innerText(".note"), new RegExp("Matchup " + (j + 1) + " of 3"));
+            assert.doesNotMatch(await tv.innerText(".note"), /You chose/);
+            await phones[index].waitForSelector('[data-phase="revealPair"]');
+            assert.match(await phones[index].innerText(".note"), /You chose A/);
+            assert.match(await tv.innerText(".punch-card.won"), /1 vote/);
           }
         } else if (mode !== "meld") {
-          for (const p of phones)
+          for (const [i, p] of phones.entries()) {
+            if (mode === "bluff")
+              assert.match(await p.innerText(".picks button:disabled"), /Your bluff/);
             await p.locator(".picks button:enabled").first().click();
+            if (mode === "likely" && i === 0) {
+              await p.waitForSelector(".likely-sealed");
+              assert.equal(await p.locator(".picks").count(), 0);
+            }
+          }
         }
         await tv.waitForSelector('[data-phase="report"]');
         if (mode === "likely") {
@@ -176,8 +189,12 @@ const assert = require("node:assert/strict");
             assert.doesNotMatch(await screen.innerText("#room"), /[0-9] votes?/);
           }
         }
-        if (mode === "meld")
+        if (mode === "meld") {
           assert.match(await tv.innerText("#room"), /Everyone matched/);
+          assert.match(await phones[0].innerText(".meld-you"), /\+3/);
+        }
+        if (mode === "bluff")
+          assert.match(await tv.innerText(".bb-truth"), /Truth/);
         if (round < rounds) await tv.click("#next");
       }
       await tv.click("#again");

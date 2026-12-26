@@ -558,7 +558,7 @@ function render() {
     return;
   }
   if (game.signal && phase !== "lobby") {
-    renderSignal(game, reset);
+    renderSignal(game, reset, changed);
     tick();
     return;
   }
@@ -1038,7 +1038,7 @@ function tools() {
       };
 }
 
-function renderSignal(g, reset) {
+function renderSignal(g, reset, changed) {
   const { players, me, host, round, phase, options, answer, mine, result } = g;
   const title =
     "<small>Signal Lost &nbsp; / &nbsp; Round " +
@@ -1046,59 +1046,78 @@ function renderSignal(g, reset) {
     " of " +
     g.rounds +
     "</small>";
+  const clue = (i) =>
+    g.clues?.[i]
+      ? `<span>${escape(g.clues[i])}</span>`
+      : '<span class="none">No clue</span>';
   if (result) {
+    // Nothing changes until the host moves on, so keep focus and scrolling.
+    if (!changed && room.querySelector(".report")) return;
     const best = Math.max(...players.map((p) => p.score));
     const leaders = players.filter((p) => p.score === best);
     const end = round === g.rounds;
     const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-    const story = `<p>Secret word <b>${result.answer}</b> · Interceptor’s pick <b>${result.guess || "No guess"}</b></p>`;
+    const story = `<div class="facts"><p>Secret word <b>${result.answer}</b></p><p class="${result.decoded ? "" : "miss"}">Interceptor’s pick <b>${result.guess ? (result.decoded ? "✓ " : "✗ ") + result.guess : "No guess"}</b></p></div>`;
     const verdict = `${escape(players[result.spy].name)} was the interceptor and ${result.caught ? "was caught" : "escaped"}!`;
     const table = `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, me)}</div>`;
     room.innerHTML = `<div class="panel report"><div class="row">${title}${host ? (end ? '<button id="again">Play again</button>' : '<button id="next">Next round</button>') : ""}</div>
-   <h2>${end ? (leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!") : verdict}</h2>
-   ${host ? "" : place(players, me, end)}
+   <h2${end ? "" : ` class="${result.caught ? "caught" : "escaped"}"`}>${end ? (leaders.length === 1 ? escape(leaders[0].name) + " wins!" : "Tie for first!") : verdict}</h2>
+   ${host ? "" : `<div class="mine"><b>+${result.gains[me]}</b> this round${place(players, me, end)}</div>`}
    <div class="split">${end ? table : ""}<div class="result">${end ? `<h3>${verdict}</h3>` : ""}${story}
-   <div class="readout">${players.map(({ name }, i) => `<div class="${i === result.spy ? "spy" : ""}"><b>${escape(name)}</b><span>${escape(g.clues[i] || "No clue")}</span><small>${plural(result.counts[i], "vote")} · +${result.gains[i]}</small></div>`).join("")}</div></div>${end ? "" : table}</div>
+   <div class="readout">${players.map(({ name }, i) => `<div class="${i === result.spy ? "spy" : ""}"><b>${escape(name)}${i === me ? " (you)" : ""}</b>${clue(i)}<em>${i === result.spy ? "Interceptor · " : ""}${plural(result.counts[i], "vote")} · <i class="${result.gains[i] ? "gain" : ""}">+${result.gains[i]}</i></em></div>`).join("")}</div></div>${end ? "" : table}</div>
    ${host ? (end ? "" : reset) : "<p>Waiting for the host…</p>"}</div>`;
     if ($("next")) $("next").onclick = () => send({ type: "next" });
+    if (changed) enterCards(".readout > div", 45);
   } else {
     const writing = phase === "clues";
-    // Preserve focus and the onscreen keyboard as other players lock in.
+    // Preserve focus, the onscreen keyboard and an open secret as other
+    // players lock in. A new phase or round always draws a new screen.
     if (
-      mine === undefined &&
-      (writing ? $("transmit") : room.querySelector(".ballot"))
+      !changed &&
+      (mine === undefined
+        ? writing
+          ? $("transmit")
+          : room.querySelector(".ballot")
+        : $("locked"))
     ) {
       $("progress").textContent = g.ready;
       return;
     }
     const board = `<div class="frequencies">${g.board.map((w) => `<div>${w}</div>`).join("")}</div>`;
-    const clues = `<div class="readout">${players.map((p, i) => `<div><b>${g.done?.[i] ? "✓ " : ""}${escape(p.name)}</b><span>${escape(g.clues?.[i] || "No clue")}</span></div>`).join("")}</div>`;
+    const clues = `<div class="readout">${players.map((p, i) => `<div class="${g.done?.[i] ? "done" : ""}"><b>${g.done?.[i] ? "✓ " : ""}${escape(p.name)}</b>${clue(i)}</div>`).join("")}</div>`;
     const crew = !writing && !options;
     let action = "";
     if (!host) {
       action = options
-        ? `<p>Interceptor · One of these is real</p><h2>${options.join(" · ")}</h2>`
+        ? `<p>Interceptor · One of these is real</p><h2>${options.map((w) => `<span>${w}</span>`).join(" ")}</h2>`
         : `<p>Crew · Your word</p><h2>${answer}</h2>`;
+      if (writing)
+        action += `<p>${options ? "Blend in with a clue that could fit." : "Hint at it without giving it away."}</p>`;
       action =
-        '<details class="secret"><summary>Tap to check your secret</summary>' +
+        '<details class="secret"><summary><span>Tap to check your secret</span><span>Tap to hide your secret</span></summary>' +
         action +
         "</details>";
       if (mine !== undefined)
         action +=
-          "<p>Locked in · " +
+          '<p id="locked" tabindex="-1">✓ Locked in · <b>' +
           escape(!writing && !options ? players[mine].name : mine) +
-          "</p>";
+          "</b></p>";
       else if (writing)
         action +=
-          '<form id="transmit"><label>Give one clue outside the board<input aria-label="Clue" required maxlength="20" autocomplete="off"/></label><button>Send clue</button></form>';
+          '<form id="transmit"><label>Give one clue outside the board<input aria-label="Clue" aria-describedby="clueRule" required maxlength="20" autocomplete="off" enterkeyhint="send"/><span id="clueRule">One word, letters only</span></label><button>Send clue</button></form>';
       else
-        action += `<p>${options ? "Decode the word" : "Vote for the interceptor"} · Tap to lock</p><div class="ballot">${(options || players.map((p) => p.name)).map((name, i) => (!options && i === me ? "" : `<button data-pick="${i}"><b>${escape(name)}</b>${options ? "" : `<span>${escape(g.clues[i] || "No clue")}</span>`}</button>`)).join("")}</div>`;
+        action += `<p>${options ? "Decode the word" : "Vote for the interceptor"} · Tap to lock</p><div class="ballot">${(options || players.map((p) => p.name)).map((name, i) => (!options && i === me ? "" : `<button data-pick="${i}"><b>${escape(name)}</b>${options ? "" : clue(i)}</button>`)).join("")}</div>`;
     }
-    room.innerHTML = `<div class="panel"><div class="row">${title}<b id="timer"><span id="clock"></span></b></div>
+    const focused = room.contains(document.activeElement);
+    room.innerHTML = `<div class="panel ${writing ? "" : "debate"}"><div class="row">${title}<b id="timer"><span id="clock"></span></b></div>
      <h2>${g.channel}</h2>
      <p>${writing ? "Send a clue" : "Discuss and vote"} · <span id="progress">${g.ready}</span>/${players.length} locked</p>
-     ${host ? board + (writing ? roster(players, g.done, escape) + "<p>Crew, hint at your word. Interceptor, blend in. Clues appear together.</p>" : clues) : action + (writing ? board : crew && mine === undefined ? "" : clues)}
+     ${host ? (writing ? board + roster(players, g.done, escape) + "<p>Crew, hint at your word. Interceptor, blend in. Clues appear together.</p>" : clues + board) : action + (writing ? board : crew && mine === undefined ? "" : clues)}
      ${reset}</div>`;
+    // The control that was just used is gone. Keep keyboard and screen reader
+    // users on the confirmation that replaced it.
+    if (!changed && focused) $("locked")?.focus({ preventScroll: true });
+    if (changed) enterCards(writing ? ".frequencies > div" : ".readout > div", 45);
     if ($("transmit")) {
       const input = $("transmit").querySelector("input");
       input.oninput = () => input.setCustomValidity("");

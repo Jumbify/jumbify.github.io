@@ -1,0 +1,242 @@
+/* Punchline: a comedy club in both themes. Load after appearance.css.
+   TV sizes stay in em so fit() in game.js can scale them. */
+body[data-mode="punch"] {
+  --ink: #18162a;
+  --a: #ffc46b;
+  --b: #8fe3ee;
+}
+
+/* Curtain and marquee */
+html[data-theme="dark"] body[data-mode="punch"] {
+  --accent: #ffeab0;
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0, #ffb06b40, transparent) no-repeat,
+    repeating-linear-gradient(90deg, #3a0617 0, #741233 42px, #520b24 66px, #2b0410 90px);
+}
+html[data-theme="light"] body[data-mode="punch"] {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0, #fffbe9cc, transparent) no-repeat,
+    repeating-linear-gradient(90deg, #f3a596 0, #ffcfc2 42px, #fbb9aa 66px, #ee9a8b 90px);
+}
+html[data-theme="dark"] body[data-mode="punch"] #room .panel,
+html[data-theme="dark"] body[data-mode="punch"] #room .lobby .panel:first-child {
+  background: #331021;
+  border-color: #b0526c;
+}
+html[data-theme] body[data-mode="punch"] #room .round {
+  border: 6px dotted #ffca68;
+  outline: 5px solid #8c1736;
+}
+html[data-theme="light"] body[data-mode="punch"] #room .round {
+  border-color: #c93a35;
+  outline-color: #ffca68;
+}
+html[data-theme="dark"] body[data-mode="punch"] #room input {
+  background: #1f0713;
+  border-color: #d4859a;
+}
+
+/* The reveal always lasts eight seconds, so its clock is never urgent. */
+body[data-mode="punch"][data-phase="revealPair"] #room #clock {
+  background: var(--pop);
+  color: var(--ink);
+}
+
+/* Writing */
+body[data-mode="punch"] .round form label {
+  padding: 12px 14px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #ff765224;
+  line-height: 1.3;
+}
+body[data-mode="punch"] #room .round form small {
+  display: table;
+  margin-bottom: 8px;
+}
+body[data-mode="punch"] .round form input {
+  margin: 10px 0 0;
+}
+body[data-mode="punch"] .round form .punch-hint {
+  margin: 0 0 12px;
+  font-size: 0.88em;
+}
+body[data-mode="punch"] .round form button {
+  width: 100%;
+}
+
+/* Face-off. A and B keep their color and letter from vote to reveal. */
+.punch-stage {
+  position: relative;
+}
+.punch-vs {
+  display: none;
+}
+body[data-mode="punch"] #room .round .picks > * {
+  background: var(--a);
+  color: var(--ink);
+  line-height: 1.25;
+}
+body[data-mode="punch"] #room .round .picks > :nth-child(2) {
+  background: var(--b);
+}
+body[data-mode="punch"] #room .round .picks > button {
+  min-height: 64px;
+}
+.punch-reveal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.punch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--a);
+  color: var(--ink);
+}
+.punch-card:nth-child(2) {
+  background: var(--b);
+}
+.punch-card.won {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 7px #fff6c8;
+}
+.punch-top,
+.punch-by,
+.punch-votes {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.punch-letter {
+  flex: none;
+  width: 1.85em;
+  border-radius: 50%;
+  background: #221c40;
+  color: white;
+  line-height: 1.85;
+  text-align: center;
+}
+.punch-tag {
+  padding: 0.15em 0.6em;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffed8b;
+  font: 400 1.05em/1.3 Bangers, system-ui;
+  letter-spacing: 0.05em;
+}
+.punch-text {
+  flex: 1;
+  font-size: 1.15em;
+  font-weight: 850;
+  line-height: 1.25;
+}
+.punch-by span {
+  min-width: 0;
+}
+.punch-by b {
+  flex: none;
+  margin-left: auto;
+  font: 400 1.7em/1 Bangers, system-ui;
+}
+.punch-votes {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.punch-votes i {
+  flex: 1;
+  height: 0.7em;
+  border-radius: 1em;
+  background: #18162a30;
+  overflow: hidden;
+}
+.punch-votes u {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: left;
+}
+
+/* TV */
+@media (min-width: 851px) {
+  .shared .punch-reveal {
+    grid-template-columns: 1fr 1fr;
+    gap: 1em;
+    margin: 0.5em 0;
+  }
+  body.shared[data-mode="punch"] #room .punch-stage .picks {
+    gap: 1.7em;
+  }
+  body.shared[data-mode="punch"] #room .punch-stage .picks > * {
+    padding: 0.7em 1.1em 0.7em 0.7em;
+  }
+  body.shared[data-mode="punch"] #room .punch-short .picks {
+    font-size: 1.6em;
+  }
+  body.shared[data-mode="punch"] #room .punch-short .picks > * {
+    min-height: 4.2em;
+  }
+  .shared .punch-card {
+    padding: 0.7em 0.9em;
+  }
+  .shared .punch-text {
+    font-size: 1.3em;
+  }
+  .shared .punch-short .punch-text {
+    font-size: 1.6em;
+  }
+  .shared .punch-vs {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    display: grid;
+    place-items: center;
+    width: 2.1em;
+    height: 2.1em;
+    border: 0.12em solid var(--ink);
+    border-radius: 50%;
+    background: #d7264e;
+    color: white;
+    font: 400 1.4em/1 Bangers, system-ui;
+  }
+  body.shared[data-mode="punch"] #room .round:has(#again) h2 {
+    font-size: 3em;
+    text-align: center;
+  }
+}
+
+/* The votes fill in, then the author appears. Fades and in-place scaling
+   never add scroll height, so they can't disturb fit(). */
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .picks > * {
+    animation: punch-in 0.35s ease-out backwards;
+  }
+  .fresh .picks > :nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .fresh .punch-votes u {
+    animation: punch-fill 0.7s 0.25s ease-out backwards;
+  }
+  .fresh :is(.punch-by, .punch-tag) {
+    animation: punch-in 0.3s 0.95s ease-out backwards;
+  }
+}
+@keyframes punch-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes punch-fill {
+  from {
+    transform: scaleX(0);
+  }
+}

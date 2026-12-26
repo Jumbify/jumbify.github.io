@@ -42,7 +42,12 @@
 #room .sf strong {
   display: block;
   font: 400 3em/1 Bangers;
-  margin: 0.25em;
+  max-width: 420px;
+  margin: 0.25rem auto 0;
+  padding: 0.2em;
+  border-radius: 0.3em;
+  /* Every ink needs a dark backing, in either theme. */
+  background: #1b1330;
 }
 #room .sf button {
   touch-action: manipulation;
@@ -59,31 +64,98 @@
   gap: 0.52em;
   margin: 1em auto;
 }
-.sf-seats > div {
+.sf-hero {
   display: flex;
   align-items: center;
-  gap: 0.4em;
+  justify-content: center;
+  gap: 1em;
+}
+.sf-hero > div {
+  min-width: 0;
+}
+.sf-hero > :is(img, i) {
+  flex: none;
+  width: 4.2rem;
+  font: normal 3.4rem/1 system-ui, sans-serif;
+}
+/* A warm halo keeps the dark bomb visible in dark mode. */
+.sf-hero > img {
+  filter: drop-shadow(0 0 0.3rem #ff4939);
+}
+#room .sf .sf-hero :is(h2, p) {
+  margin: 0.2em 0 0;
+}
+.sf-seats > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
   border-radius: 0.6em;
-  padding: 0.55em;
+  padding: 0.45em 0.7em;
   background: #ffffff17;
   text-align: left;
+  line-height: 1.25;
+}
+[data-theme="light"] .sf-seats > div {
+  background: #211a4212;
+}
+.sf-seats :is(span, b) {
+  grid-column: 2;
 }
 .sf-seats b {
-  margin-left: auto;
   color: #ff8896;
+  white-space: nowrap;
 }
-.sf-seats img {
-  width: 2.2em;
+/* Spent lives. The empty alternative keeps them out of screen readers. */
+.sf-seats b::after {
+  content: attr(data-lost);
+  content: attr(data-lost) / "";
+  opacity: 0.25;
 }
-.sf-seats .sf-active {
+.sf-seats > div > :is(img, i) {
+  grid-row: 1 / 3;
+  width: 2.1em;
+  margin-right: 0.45em;
+  font-style: normal;
+}
+.sf-seats > div > i {
+  font-size: 1.4em;
+  width: auto;
+}
+#room .sf-seats .sf-active {
   background: #bc2142;
   outline: 3px solid #ffcd48;
 }
-.sf-active b {
+#room .sf-active b {
   color: white;
 }
-.sf-out {
-  opacity: 0.6;
+[data-phase="survivor"] #room .sf .sf-seats .sf-active,
+[data-phase="survivor"] #room .sf .sf-seats .sf-active b {
+  background: #ffcf42;
+  color: #201631;
+}
+#room .sf .sf-out:not(.sf-active) {
+  background: none;
+  box-shadow: inset 0 0 0 1px #8f87a8;
+}
+#room .sf .sf-seats > .sf-out:not(.sf-active) :is(span, b) {
+  color: inherit;
+  opacity: 0.75;
+  font-weight: 500;
+}
+.sf-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+}
+#room .sf .sf-controls .quiet {
+  background: none;
+  color: inherit;
+}
+body.shared #room .sf .sf-controls :is(#reset, #sf-audio).quiet {
+  font-size: 0.7em;
+  padding: 0.4em;
 }
 .sf-grid {
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
@@ -101,25 +173,80 @@
 #room .sf-grid button:disabled {
   opacity: 0.35;
 }
-#room .sf-grid .flash:disabled {
+#room .sf-grid:is(.memory, .target) button:disabled {
   opacity: 1;
-  background: white;
+  background: #55436f;
+  color: white;
+  box-shadow: none;
+}
+#room .sf-grid.memory .flash:disabled {
+  background: #ffcf42;
+  color: #201631;
+  box-shadow: 0 0 0 4px #e0314f;
   transform: scale(1.06);
+}
+#room .sf-grid.target button {
+  font-size: 2.2em;
+  line-height: 1;
+}
+#room .sf .sf-feedback {
+  width: fit-content;
+  min-width: 8em;
+  min-height: 2em;
+  margin: 0 auto;
+  padding: 0.25em 1em;
+  background:
+    linear-gradient(#e0314f 0 0) no-repeat left bottom /
+      calc(var(--progress, 0) * 100%) 5px,
+    linear-gradient(#8f87a860 0 0) no-repeat left bottom / 100% 5px;
+}
+#room .sf .sf-feedback:empty {
+  background: none;
+}
+#room .sf[data-result] .sf-feedback {
+  border-radius: 1em;
+}
+#room .sf[data-result="wrong"] .sf-feedback {
+  background: #bc2142;
+  color: white;
+}
+#room .sf[data-result="right"] .sf-feedback {
+  background: #1b7a4b;
+  color: white;
 }
 @media (min-width: 851px) {
   .sf-seats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--seats), minmax(0, 1fr));
+  }
+  .shared .sf-hero > :is(img, i) {
+    width: 6em;
+    font-size: 1em;
+  }
+  .shared .sf-hero > i {
+    width: auto;
+    font-size: 4.8em;
+  }
+  .shared .sf-hero {
+    gap: 1.4em;
+  }
+  .shared .sf-hero:has(> i) {
+    gap: 1em;
   }
 }
 @media (max-width: 600px) {
+  .sf-hero {
+    gap: 0.6em;
+  }
+  .sf-hero > :is(img, i) {
+    width: 3.4rem;
+    font-size: 2.6rem;
+  }
   .sf-seats {
-    font-size: 0.8em;
+    font-size: 0.85em;
+    margin-bottom: 0;
   }
   .sf-seats > div {
-    flex-wrap: wrap;
-  }
-  .sf-seats img {
-    width: 1.6em;
+    padding: 0.35em 0.6em;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -130,6 +257,11 @@
     font-size: 1.2em;
     margin: 0;
   }
+  body:not(.shared) .sf-seats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: 0.9em;
+    margin: 0.5em auto 0;
+  }
   .sf-grid {
     margin: 0.3em auto;
   }
@@ -138,14 +270,40 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-phase="blast"] .sf-active {
+  /* Pulse in step with the ticks in fuse.js. */
+  .sf[data-tempo] .sf-hero img {
+    animation: sf-tick 850ms ease-out infinite;
+  }
+  .sf[data-tempo="2"] .sf-hero img {
+    animation-duration: 440ms;
+  }
+  .sf[data-tempo="3"] .sf-hero img {
+    animation-duration: 205ms;
+  }
+  [data-phase="blast"] .sf-fresh :is(.sf-active, .sf-hero > i),
+  [data-phase="survivor"] .sf-fresh .sf-hero > i {
     animation: sf-blast 420ms ease-out;
+  }
+  .sf[data-result="wrong"] .sf-grid {
+    animation: sf-shake 300ms;
+  }
+  @keyframes sf-tick {
+    from {
+      transform: scale(1.09);
+    }
   }
   @keyframes sf-blast {
     from {
-      transform: scale(1.2);
-      background: #ffac22;
-      box-shadow: 0 0 3em #ff582e;
+      transform: scale(1.3);
+    }
+  }
+  @keyframes sf-shake {
+    25%,
+    75% {
+      transform: translateX(-6px);
+    }
+    50% {
+      transform: translateX(6px);
     }
   }
 }
@@ -175,5 +333,27 @@
   }
   #room .sf-pass button {
     font-size: 14px;
+  }
+}
+#room .sf-few button {
+  min-height: 68px;
+  font-size: 19px;
+}
+#room .sf-few button::after {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: #a01637;
+  content: attr(data-lives);
+  content: attr(data-lives) / "";
+}
+@media (orientation: portrait) {
+  #room .sf-few {
+    grid-template-columns: 1fr;
+  }
+}
+@media (orientation: landscape) {
+  #room .sf-few {
+    grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
   }
 }

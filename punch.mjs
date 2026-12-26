@@ -221,7 +221,7 @@ export function view(s, me) {
   if (s.phase === "write") {
     const locked = me < 0 || !!s.punch.written[me];
     return {
-      prompt: "Write two punchlines",
+      prompt: locked && me >= 0 ? "Punchlines locked in!" : "Write two punchlines",
       note: "Two writers per prompt. Keep your answers secret!",
       draft: locked
         ? undefined
@@ -240,10 +240,16 @@ export function view(s, me) {
     };
   }
   const { prompt, answers, authors, votes, points } = matchup(s);
+  const progress = {
+    matchup: s.punch.index + 1,
+    matchups: s.punch.pairs.length,
+    ...(me in votes ? { pick: votes[me] } : {}),
+  };
   if (s.phase === "vote") {
     const author = authors.includes(me);
     return {
       prompt,
+      ...progress,
       choices: answers,
       locked: me < 0 || author || me in votes,
       ready: Object.keys(votes).length,
@@ -258,10 +264,13 @@ export function view(s, me) {
   return {
     ...base,
     prompt,
+    ...progress,
+    unopposed: !answers[0] || !answers[1],
     highlight: points[0] === points[1] ? [] : [points[0] > points[1] ? 0 : 1],
     rows: authors.map((id, i) => [
       s.players[id].name + " +" + points[i],
       answers[i] || "No answer",
+      { author: id, points: points[i] },
     ]),
     note:
       !answers[0] || !answers[1]

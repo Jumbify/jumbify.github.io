@@ -1,0 +1,156 @@
+/* Bluff Bowl rounds. Load after appearance.css. TV sizes stay in em for fit(). */
+body[data-mode="bluff"] #room .round h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+[data-mode="bluff"] .round :is(.picks, .answers) {
+  text-wrap: pretty;
+}
+[data-mode="bluff"] .round .picks > * {
+  border: 2px solid #123e47;
+  color: #10282d;
+  font-weight: 800;
+}
+[data-mode="bluff"] .round .picks span {
+  flex: 1;
+  min-width: 0;
+}
+[data-mode="bluff"] .round .picks b {
+  flex: none;
+  background: #123e47;
+}
+[data-mode="bluff"] .round em {
+  font-style: normal;
+}
+.bb-tag {
+  flex: none;
+  padding: 0.15em 0.6em;
+  border-radius: 1em;
+  background: #123e47;
+  color: white;
+  font-size: 0.8em;
+  font-weight: 800;
+}
+/* Your own bluff stays readable, and says why it cannot be picked. */
+body[data-mode="bluff"] #room .picks button:disabled {
+  opacity: 1;
+  background: #dde5e1;
+  border-style: dashed;
+}
+.bb-tip {
+  margin-top: 1em;
+  padding: 0.6em 0.8em;
+  border-left: 5px solid #d99a00;
+  border-radius: 4px;
+  background: #fff1a4;
+  color: #10282d;
+}
+[data-mode="bluff"] .roster span {
+  border: 2px solid #123e4755;
+  font-weight: 800;
+}
+[data-mode="bluff"] .roster .done {
+  border-color: #11634c;
+}
+[data-theme="dark"] [data-mode="bluff"] .roster span:not(.done) {
+  border-color: #ffffff59;
+  background: #ffffff12;
+}
+/* The Truth card already carries this line. */
+body[data-mode="bluff"][data-phase="report"] .result > .note {
+  display: none;
+}
+[data-mode="bluff"] .round .answers > div {
+  position: relative;
+  color: #10282d;
+}
+[data-mode="bluff"] .answers > div:has(.bb-points) {
+  padding-right: 3.4em;
+}
+[data-mode="bluff"] .answers strong {
+  display: inline;
+  font-size: 1em;
+  letter-spacing: 0;
+}
+[data-mode="bluff"] .answers .bb-mine {
+  outline: 3px dashed #123e47;
+}
+[data-theme="dark"] [data-mode="bluff"] .answers .bb-mine {
+  outline-color: #ffdf58;
+}
+[data-mode="bluff"] .answers .bb-truth {
+  grid-column: 1 / -1;
+}
+[data-mode="bluff"] .answers .bb-truth b {
+  font: 900 1.4em/1.15 Georgia, serif;
+}
+.bb-points,
+.bb-you b {
+  border-radius: 0.4em;
+  padding: 0.1em 0.45em;
+  background: #ffdf58;
+  color: #10282d;
+  font-weight: 900;
+}
+.bb-points {
+  position: absolute;
+  top: 0.5em;
+  right: 0.6em;
+}
+.bb-you {
+  font-weight: 800;
+}
+
+/* Up to 13 answers can scroll on a phone. Keep the clock in view. */
+body[data-mode="bluff"][data-phase="vote"]:not(.shared) .round .row {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 0;
+  background: inherit;
+}
+
+/* Keep Lock in on screen when a phone is held sideways. */
+@media (min-width: 540px) and (max-height: 535px) {
+  body[data-mode="bluff"]:not(.shared) #room .round h2 {
+    margin: 8px 0;
+  }
+  body[data-mode="bluff"]:not(.shared) .round :is(.note, input) {
+    margin-bottom: 10px;
+  }
+}
+
+@media (min-width: 851px) {
+  /* Small rooms have space for larger answers and even rows. */
+  .shared[data-mode="bluff"] .picks:not(:has(> :nth-child(7))) {
+    font-size: 1.25em;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .shared[data-mode="bluff"] .picks:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Full rooms need the space. */
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) {
+    grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+    line-height: 1.25;
+  }
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) > div {
+    padding: 0.35em 0.5em;
+  }
+  .shared[data-mode="bluff"] .answers:has(> :nth-child(8)) .bb-points {
+    position: static;
+    padding-block: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shared[data-mode="bluff"] .answers > div {
+    animation: bb-in 0.35s calc(var(--i, 0) * 80ms) ease-out backwards;
+  }
+  @keyframes bb-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.6em);
+    }
+  }
+}

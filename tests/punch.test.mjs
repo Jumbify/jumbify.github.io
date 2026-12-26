@@ -29,6 +29,7 @@ test("Punchline deals two private prompts and hides answers and votes", () => {
   }
   assert(!submit(s, -1, ["wrong", "wrong"]));
   assert(submit(s, 0, ["zyzzyva", "zyzzyva"]));
+  assert.match(view(s, 0).prompt, /locked in/);
   assert(!submit(s, 0, ["overwrite", "overwrite"]));
   assert(!JSON.stringify(view(s, 1)).includes("zyzzyva"));
   assert(!JSON.stringify(view(s, -1)).includes("zyzzyva"));
@@ -40,12 +41,19 @@ test("Punchline deals two private prompts and hides answers and votes", () => {
   assert(!submit(s, voters[0], 2));
   assert(submit(s, voters[0], 0));
   assert(!submit(s, voters[0], 1));
+  assert.equal(view(s, voters[0]).pick, 0);
+  assert.equal(view(s, voters[1]).pick, undefined);
+  assert.equal(view(s, -1).pick, undefined);
+  assert.equal(view(s, -1).matchup, 1);
+  assert.equal(view(s, -1).matchups, 4);
   assert(!JSON.stringify(view(s, -1)).includes("Writer"));
   assert.equal(view(s, -1).rows, undefined);
   assert(submit(s, voters[1], 1));
   assert.equal(s.phase, "revealPair");
   assert.equal(view(s, -1).rows.length, 2);
   assert.equal(view(s, -1).note, "Tie!");
+  assert.equal(view(s, voters[1]).pick, 1);
+  assert.equal(view(s, -1).pick, undefined);
   assert.equal(s.players.filter((p) => p.score === 1).length, 2);
 });
 

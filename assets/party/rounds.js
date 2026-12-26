@@ -1,3 +1,7 @@
+import { enhanceLikely } from "./likely.js";
+import { enhancePunch } from "./punch.js";
+import { enhanceMeld } from "./meld.js";
+import { enhanceBluff } from "./bluff.js";
 import { bindGuess, pinGuess, pinPoles, pinReveal, pinTimers, pinYou, playReveal } from "./pinpoint.js";
 import { agentGame, renderBrief } from "./agent.js";
 import { wordKey } from "./words.js";
@@ -251,6 +255,10 @@ export function renderRound(room, g, send, escape) {
     if (mode === "pinpoint") content = pinScale(g, escape) + content;
     if (g.rows) content += rows(g.rows, g.highlight);
   }
+  if (mode === "likely") content = enhanceLikely(g, content, escape);
+  if (mode === "punch") content = enhancePunch(g, content, escape);
+  if (mode === "meld") content = enhanceMeld(g, content, escape);
+  if (mode === "bluff") content = enhanceBluff(g, content, escape);
   const heading =
     winners.length === 1
       ? escape(winners[0].name) + " wins!"
@@ -265,7 +273,10 @@ export function renderRound(room, g, send, escape) {
     ? "Move the slider on your phone, then lock in your guess."
     : g.guess != null ? "Watch the TV for the reveal." : "";
   const nextGuide = g.autoNext ? players[round % players.length] : null;
-  const result = `${outcome}<p class="note">${escape(g.note || pinNote)}</p>${content}`;
+  const matchup = mode === "punch" && g.matchup
+    ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
+    : "";
+  const result = `${outcome}<p class="note">${matchup}${escape(g.note || pinNote)}</p>${content}`;
   const table = scores
     ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me)}</div>`
     : "";
@@ -278,6 +289,8 @@ export function renderRound(room, g, send, escape) {
     ? `<span class="pin-next">${nextGuide === players[g.me] ? "You give the next clue" : "Up next · " + escape(nextGuide.name)} <span id="clock" role="timer"></span></span>`
     : button;
   const timer = mode === "pinpoint" ? pinTimers(phase) : '<span id="clock"></span>';
+  const reply = mode === "agent" && phase === "write" &&
+    document.activeElement?.closest(".replies button")?.dataset.reply;
   room.innerHTML = `<div class="panel round" data-turn="${turn}">
  <div class="row"><small>${games[mode].name} · Round ${round} of ${rounds}</small>${report ? resultControl : timer}</div>
  <h2 class="${end && reveal ? "pin-winner" : ""}">${pin && end && best ? "🏆 " : ""}${title}</h2>
@@ -295,6 +308,8 @@ export function renderRound(room, g, send, escape) {
  ${host && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
  </div>`;
   if (reveal) playReveal(room, g);
+  if (reply)
+    room.querySelector(`button[data-reply="${reply}"]`)?.focus({ preventScroll: true });
   for (const b of room.querySelectorAll("button[data-reply]"))
     b.onclick = () => {
       send({ type: "submit", value: b.dataset.reply, turn });

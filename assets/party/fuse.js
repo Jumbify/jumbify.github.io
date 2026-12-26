@@ -64,14 +64,19 @@ function play(panel, task, solve) {
         "</span></strong>"
       : "");
   const feedback = document.createElement("p");
+  feedback.className = "sf-feedback";
+  feedback.setAttribute("role", "status");
   panel.append(grid, feedback);
   const keys = [];
   let progress = 0;
   function update() {
+    delete panel.dataset.result;
+    feedback.style.setProperty("--progress", progress / answer.length);
     if (kind === "target")
       keys.forEach((b, i) => {
         b.textContent = i === answer[progress] ? "◎" : "";
         b.disabled = i !== answer[progress];
+        b.setAttribute("aria-label", b.disabled ? "Empty" : "Target");
       });
     if (kind === "numbers")
       keys.forEach((b, i) => (b.disabled = labels[i] <= progress));
@@ -89,6 +94,7 @@ function play(panel, task, solve) {
         progress = 0;
         update();
         feedback.textContent = "Try again!";
+        panel.dataset.result = "wrong";
         if (kind === "memory") replay();
         else {
           keys.forEach((k) => (k.disabled = true));
@@ -104,6 +110,8 @@ function play(panel, task, solve) {
       if (progress === answer.length) {
         keys.forEach((k) => (k.disabled = true));
         feedback.textContent = "Got it!";
+        feedback.style.setProperty("--progress", 1);
+        panel.dataset.result = "right";
         solve(answer);
       } else update();
     };
@@ -150,6 +158,8 @@ export function renderFuse(room, g, send, escape) {
         turn +
         '"><h2>Pass to…</h2><div class="sf-pass"></div></div>';
       list = room.querySelector(".sf-pass");
+      // Set once so the buttons never resize under a finger.
+      list.classList.toggle("sf-few", targets.length < 5);
     }
     for (const b of list.children) {
       const eligible = targets.includes(Number(b.dataset.to));
@@ -161,6 +171,11 @@ export function renderFuse(room, g, send, escape) {
       const b = document.createElement("button");
       b.dataset.to = to;
       b.textContent = players[to].name;
+      if (list.classList.contains("sf-few")) {
+        const lives = players[to].score;
+        b.dataset.lives = "♥".repeat(lives);
+        b.setAttribute("aria-label", `${players[to].name}, ${lives} ${lives === 1 ? "life" : "lives"} left`);
+      }
       b.onclick = () => send({ type: "pass", turn, to });
       const vacant = list.querySelector(":disabled");
       if (vacant) vacant.replaceWith(b);
@@ -168,65 +183,99 @@ export function renderFuse(room, g, send, escape) {
     }
     return;
   }
-  const previous = room.querySelector(".sf-active")?.getBoundingClientRect();
-  room.innerHTML = '<div class="panel sf" data-turn="' + turn + '"></div>';
+  const previous = (
+    room.querySelector(".sf-seats img") ?? room.querySelector(".sf-active")
+  )?.getBoundingClientRect();
+  // Tempo and presence updates must not replay the entrance. The host keeps
+  // focus until the reset button changes meaning at the end.
+  const fresh = room.querySelector(".sf")?.dataset.turn !== String(turn);
+  const focused =
+    host &&
+    phase !== "survivor" &&
+    room.contains(document.activeElement) &&
+    document.activeElement.id;
+  room.innerHTML =
+    '<div class="panel sf' +
+    (fresh ? " sf-fresh" : "") +
+    '" data-turn="' +
+    turn +
+    '"></div>';
   const panel = room.firstChild;
   if (task)
     return play(panel, task, (answer) => send({ type: "solve", turn, answer }));
+  const star = end ? g.winner : holder;
+  const mine = star === me;
   const headline = g.paused
-    ? "Paused · Waiting for players to reconnect"
-    : end
-      ? name(g.winner) + " wins!"
-      : lit
-        ? name(holder) + " has the bomb"
-        : name(holder) + (current.score ? " lost a life!" : " is out!");
+    ? "Paused"
+    : (mine ? "You" : name(star)) +
+      (end
+        ? mine
+          ? " win!"
+          : " wins!"
+        : lit
+          ? mine
+            ? " have the bomb"
+            : " has the bomb"
+          : current.score
+            ? " lost a life!"
+            : mine
+              ? "’re out!"
+              : " is out!");
+  // The TV shows the same tempo as its ticking, for muted or noisy rooms.
+  const detail = g.paused
+    ? "Waiting for players to reconnect"
+    : host
+      ? end
+        ? "Last one standing"
+        : lit
+          ? ["", "The fuse is lit…", "Heating up!", "Any second now!"][g.tempo]
+          : "Boom!"
+      : end
+        ? "Game over"
+        : players[me].score
+          ? "You have " + players[me].score + " of 3 lives"
+          : "You’re out · Watch the finish!";
+  if (host && lit && !g.paused) panel.dataset.tempo = g.tempo;
+  const icon = end
+    ? '<i aria-hidden="true">🏆</i>'
+    : lit
+      ? '<img src="/assets/party/fuse.svg" alt="">'
+      : '<i aria-hidden="true">💥</i>';
   panel.innerHTML =
-    "<small>SHORT FUSE · ROUND " +
+    '<div class="sf-hero">' +
+    icon +
+    "<div><small>SHORT FUSE · ROUND " +
     g.round +
     "</small><h2>" +
     headline +
-    "</h2>" +
-    (!host
-      ? "<p>" +
-        (end
-          ? "Game over"
-          : players[me].score
-            ? "You have " + players[me].score + " of 3 lives"
-            : "You’re out · Watch the finish!") +
-        "</p>"
-      : "") +
-    '<div class="sf-seats">' +
+    "</h2><p>" +
+    detail +
+    '</p></div></div><div class="sf-seats" style="--seats:' +
+    (players.length < 5 ? players.length : players.length < 7 ? 3 : 4) +
+    '">' +
     players
       .map(
         (p, i) =>
           '<div class="' +
-          (i === (end ? g.winner : holder)
-            ? "sf-active"
-            : p.score
-              ? ""
-              : "sf-out") +
+          (i === star ? "sf-active" : p.score ? "" : "sf-out") +
           '">' +
-          (i === (end ? g.winner : holder)
-            ? end
-              ? "🏆 "
-              : lit
-                ? '<img src="/assets/party/fuse.svg" alt="">'
-                : "💥 "
-            : "") +
+          (i === star ? icon : "") +
           "<span>" +
           name(i) +
           (i === me ? " (you)" : "") +
           (p.online ? "" : " · offline") +
-          "</span><b>" +
+          '</span><b data-lost="' +
+          (p.score ? "♥".repeat(3 - p.score) : "") +
+          '">' +
           ("♥".repeat(p.score) || "Out") +
           "</b></div>",
       )
       .join("") +
     "</div>" +
     (host
-      ? '<button id="reset" class="quiet">' +
-        (end ? "Play again" : "Back to lobby") +
-        '</button> <button id="sf-audio"></button>'
+      ? '<div class="sf-controls"><button id="reset"' +
+        (end ? ">Play again" : ' class="quiet">Back to lobby') +
+        '</button><button id="sf-audio" class="quiet"></button></div>'
       : "");
   if (!host) return;
   const sound = panel.querySelector("#sf-audio");
@@ -245,12 +294,14 @@ export function renderFuse(room, g, send, escape) {
     if (end || confirm("End this game and reset lives?"))
       send({ type: "reset" });
   };
+  if (focused)
+    document.getElementById(focused)?.focus({ preventScroll: true });
   clearInterval(timer);
   if (lit && !g.paused)
     timer = setInterval(() => tone(), [0, 850, 440, 205][g.tempo]);
   if (lastTurn !== turn) {
     if (!lit) tone(true);
-    const bomb = panel.querySelector("img");
+    const bomb = panel.querySelector(".sf-seats img");
     if (
       bomb &&
       previous &&
