@@ -108,6 +108,10 @@ A lobby started for a specific game offers that game first, with **Browse all ga
 opens its setup and **Pick another game** returns to the games. Switching games clears
 scores and settings. The original two-hour room expiry still applies.
 
+Players can filter by **Social** or **Action** on the main page and while browsing. When adding a
+game, set its label and type in the card's `.kind` element in `partygames.html`. The filters and
+their counts follow from there.
+
 The screens before a game is picked live in `assets/party/lobby.js` and `lobby.css`. They are
 built once and updated in place, so people joining or voting never interrupt a tap.
 
