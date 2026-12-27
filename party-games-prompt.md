@@ -9,6 +9,7 @@ Build a set of ten browser party games at `/partygames` on a static site. Play o
   - Start a lobby asks "Where are you playing?" with two illustrated choices. With a TV or laptop, that screen only displays. Phones only asks for a nickname and the host plays too. Someone choosing TV on a phone is told to open the site on the big screen instead, but can continue.
   - The lobby shows only a big QR code, the room code, a share link and who's in. Once two players are in, the button "Pick a game" moves every screen to the games.
   - Browsing shows all ten games as cover-art tiles with player counts and descriptions, on one TV screen without scrolling. Phones vote for games and the votes show on every tile. The host makes the final pick. Games too small for the group are disabled, and ones needing more players say how many. A small QR stays for late arrivals, and the host can return to the invite screen.
+  - Games are filtered by type on the main page and while browsing: All, Social (Jackbox and board-game style) or Action (Mario Party style: Knockout and Short Fuse). Each device filters for itself. Every game also shows its own label: Drawing, Bluffing, Voting, Jokes, Guessing, Matching, Trivia or Action.
   - Picking a game opens its settings and Start, with Change game. After a match the host can play again or pick another game with the same players.
   - Players joining or voting must never swallow a tap, move focus or scroll another screen.
 - Every page has a light and dark toggle that follows the device by default and remembers the choice.

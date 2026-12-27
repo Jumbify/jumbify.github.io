@@ -295,6 +295,33 @@ body #room.party-room .crew .person {
 }
 .person:nth-child(even) .face { border-radius: 32%; transform: rotate(9deg); }
 
+/* Filter by type, on the main page and while a party browses. */
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5em;
+}
+#types { margin-top: 14px; }
+#home .types button, #room .types button {
+  min-height: 44px;
+  margin: 0;
+  padding: .45em .9em;
+  font-size: max(15px, 1em);
+  font-weight: 800;
+  background: white;
+  color: #211a42;
+}
+#home .types button[aria-pressed="true"], #room .types button[aria-pressed="true"] {
+  background: #211a42;
+  color: white;
+}
+[data-theme="dark"] #home .types button[aria-pressed="true"],
+[data-theme="dark"] #room .types button[aria-pressed="true"] {
+  background: #ffda54;
+  color: #211a42;
+}
+#gameChoices button[hidden] { display: none !important; }
+
 /* Step three: everyone browses, friends vote, the host chooses. */
 .browse-head {
   display: flex;
@@ -411,7 +438,7 @@ body #room.party-room .crew .person {
 }
 /* Keep all ten games on one TV screen. */
 @media (min-width: 851px) and (min-height: 600px) {
-  .shared #room.party-room:has(.browse) { font-size: min(2.25vh, 1.27vw); }
+  .shared #room.party-room:has(.browse) { font-size: min(2.2vh, 1.24vw); }
   .shared #gameChoices { grid-auto-rows: 1fr; }
   .shared #gameChoices .cover { aspect-ratio: 1.95; }
   .shared .browse-head { margin-bottom: .6em; }

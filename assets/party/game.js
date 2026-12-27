@@ -4,7 +4,7 @@ import { gameLink, seenGames, loadSlides, present, stopTutorial } from "./presen
 import { pinSettings } from "./pinpoint.js";
 import { rank, awards, artistPoints, comebackBonus, cheers, fitBoard } from "./doodle.js";
 import { music } from "./music.js";
-import { renderParty, invite } from "./lobby.js";
+import { renderParty, invite, filterGames } from "./lobby.js";
 import * as motion from "./motion.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
 import { knockout, dispose, packet, enableSound } from "./knockout.js";
@@ -74,6 +74,8 @@ function startLobby(game) {
 $("party").onclick = () => startLobby(pageGame);
 for (const button of document.querySelectorAll("[data-first]"))
   button.onclick = () => startLobby(button.closest("article").dataset.game);
+if (!pageGame)
+  filterGames($("types"), new Map([...document.querySelectorAll("article[data-game]")].map((a) => [a.dataset.game, a])));
 $("closeSetup").onclick = () => $("setup").close();
 $("tvHere").onclick = () => {
   $("setup").close();

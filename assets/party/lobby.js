@@ -48,6 +48,36 @@ function crew(players, me, escape) {
     .join("");
 }
 
+// Two broad types to filter by. Each card also names its own kind of game.
+const types = { "": "All", social: "Social", action: "Action" };
+const typeOf = (id) => card(id).querySelector(".kind").dataset.type;
+
+// Each device filters for itself. `items` maps game ids to what to show or hide.
+let chosen = "";
+export function filterGames(group, items) {
+  group.className = "types";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Type of game");
+  const apply = () => {
+    for (const button of group.children)
+      button.setAttribute("aria-pressed", button.dataset.type === chosen);
+    for (const [id, item] of items) item.hidden = !!chosen && typeOf(id) !== chosen;
+  };
+  for (const [type, label] of Object.entries(types)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.type = type;
+    const count = [...items].filter(([id]) => !type || typeOf(id) === type).length;
+    button.textContent = label + " (" + count + ")";
+    button.onclick = () => {
+      chosen = type;
+      apply();
+    };
+    group.append(button);
+  }
+  apply();
+}
+
 const card = (id) => document.querySelector(`article[data-game="${id}"]`);
 const title = (id) => card(id).querySelector("h2 a").textContent;
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
@@ -133,9 +163,11 @@ function browse(room, game, code, send) {
       <div class="browse-head">
         <div><h2>${manages ? "Pick a game" : "What should we play?"}</h2>
           <p>${manages ? "Players can vote on their phones. The host decides." : "Tap a game to vote. The host decides."}</p></div>
+        <div id="roomTypes"></div>
         ${manages ? `<div class="late">${game.host ? '<div id="qr"></div>' : ""}<div>Still joining?<strong>${code}</strong></div><button id="gather" class="quiet">Invite players</button></div>` : ""}
       </div>
       <div id="gameChoices"></div></div>`;
+    const tiles = new Map();
     for (const id of Object.keys(game.limits)) {
       const button = document.createElement("button");
       button.dataset.pick = id;
@@ -147,7 +179,9 @@ function browse(room, game, code, send) {
       button.onclick = () =>
         send({ type: manages ? "selectGame" : "pick", game: id });
       $("gameChoices").append(button);
+      tiles.set(id, button);
     }
+    filterGames($("roomTypes"), tiles);
     if (game.host) invite();
     if (manages) $("gather").onclick = () => send({ type: "browse", open: false });
   }
@@ -157,11 +191,12 @@ function browse(room, game, code, send) {
     const full = game.seats > max;
     button.disabled = full;
     button.classList.toggle("short-handed", online < min);
-    button.querySelector("small").textContent = full
+    const kind = card(id).querySelector(".kind").textContent;
+    button.querySelector("small").textContent = kind + " · " + (full
       ? "Max " + max + " players"
       : online < min
         ? "Needs " + plural(min - online, "more player")
-        : min + "–" + max + " players";
+        : min + "–" + max + " players");
     const votes = players.flatMap((p, i) => (p.pick === id && p.online ? [i] : []));
     button.querySelector(".votes").innerHTML = votes.length
       ? votes.map(face).join("") + "<span>" + plural(votes.length, "vote") + "</span>"

@@ -97,6 +97,7 @@
         <div id="browse">
           <h2>The games</h2>
           <p>Start with one of these, or pick one after everyone joins.</p>
+          <div id="types"></div>
         </div>
         <section id="library" aria-label="Games">
           <article data-game="knockout">
@@ -105,7 +106,7 @@
             </div>
             <div class="details">
               <h2><a href="/partygames/knockout">Knockout</a></h2>
-              <div class="meta">2–8 players · First to 3 wins</div>
+              <div class="meta"><span class="kind" data-type="action">Action</span> · 2–8 players · First to 3 wins</div>
               <p>
                 Dash into your friends and send them flying off a shrinking
                 arena. Last one standing takes the round.
@@ -124,7 +125,7 @@
             <div class="details">
               <h2><a href="/partygames/doodle-dash">Doodle Dash</a></h2>
               <div class="meta">
-                2–10 players · For fans of Pictionary
+                <span class="kind" data-type="social">Drawing</span> · 2–10 players · For fans of Pictionary
               </div>
               <p>
                 Draw on your phone while everyone else tries to guess the word.
@@ -143,7 +144,7 @@
             <div class="details">
               <h2><a href="/partygames/signal-lost">Signal Lost</a></h2>
               <div class="meta">
-                4–10 players · 3 rounds or more · For fans of The Chameleon
+                <span class="kind" data-type="social">Bluffing</span> · 4–10 players · 3 rounds or more · For fans of The Chameleon
               </div>
               <p>
                 Everyone knows the secret word except the interceptor, who has it
@@ -159,7 +160,7 @@
             <div class="cover extra likely" aria-hidden="true"></div>
             <div class="details">
               <h2><a href="/partygames/most-likely">Most Likely</a></h2>
-              <div class="meta">3–16 players · Up to 8 rounds</div>
+              <div class="meta"><span class="kind" data-type="social">Voting</span> · 3–16 players · Up to 8 rounds</div>
               <p>
                 Who would teach a vampire to salsa? Vote in secret and see
                 who wins the award.
@@ -176,7 +177,7 @@
             </div>
             <div class="details">
               <h2><a href="/partygames/punchline">Punchline</a></h2>
-              <div class="meta">3–10 players · Best with 4+ · 2 rounds</div>
+              <div class="meta"><span class="kind" data-type="social">Jokes</span> · 3–10 players · Best with 4+ · 2 rounds</div>
               <p>
                 Two players answer the same ridiculous prompt. The room votes for
                 the funnier one.
@@ -191,7 +192,7 @@
             <div class="cover extra agent" aria-hidden="true"><b>Double<br />Agent</b></div>
             <div class="details">
               <h2><a href="/partygames/double-agent">Double Agent</a></h2>
-              <div class="meta">4–12 players · 3 rounds</div>
+              <div class="meta"><span class="kind" data-type="social">Bluffing</span> · 4–12 players · 3 rounds</div>
               <p>Ask the Handler yes or no questions to uncover a secret word. One of you already knows it and wants you to fail.</p>
               <div class="controls">
                 <button data-first>Start with this game</button>
@@ -203,7 +204,7 @@
             <div class="cover extra pinpoint" aria-hidden="true"><b>Pinpoint</b></div>
             <div class="details">
               <h2><a href="/partygames/pinpoint">Pinpoint</a></h2>
-              <div class="meta">3–12 players · 1–2 turns each</div>
+              <div class="meta"><span class="kind" data-type="social">Guessing</span> · 3–12 players · 1–2 turns each</div>
               <p>How dangerous is gas station sushi? Give a clue for a secret spot on a scale and see where your friends land.</p>
               <div class="controls">
                 <button data-first>Start with this game</button>
@@ -217,7 +218,7 @@
             </div>
             <div class="details">
               <h2><a href="/partygames/mind-meld">Mind Meld</a></h2>
-              <div class="meta">3–12 players · 6 rounds</div>
+              <div class="meta"><span class="kind" data-type="social">Matching</span> · 3–12 players · 6 rounds</div>
               <p>
                 Everyone answers the same prompt. You only score if you match
                 somebody, so don’t get clever.
@@ -234,7 +235,7 @@
             </div>
             <div class="details">
               <h2><a href="/partygames/bluff-bowl">Bluff Bowl</a></h2>
-              <div class="meta">3–12 players · 5 rounds</div>
+              <div class="meta"><span class="kind" data-type="social">Trivia</span> · 3–12 players · 5 rounds</div>
               <p>
                 Write a fake answer to a trivia question. Score by finding the
                 real one and by fooling your friends.
@@ -252,7 +253,7 @@
             </div>
             <div class="details">
               <h2><a href="/partygames/short-fuse">Short Fuse</a></h2>
-              <div class="meta">3–12 players · 3 lives each</div>
+              <div class="meta"><span class="kind" data-type="action">Action</span> · 3–12 players · 3 lives each</div>
               <p>
                 Beat a quick challenge on your phone, then pick who gets the
                 bomb next. Still holding it when it blows? Lose a life.
