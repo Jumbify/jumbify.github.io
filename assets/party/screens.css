@@ -256,11 +256,11 @@ body:not(.shared) .compact:not(:has(.play)) {
   .shared header :is(a:nth-child(2), button) {
     font-size: clamp(16px, 2vh, 40px);
   }
-  body.shared:not(.arcade, [data-phase="lobby"], [data-phase="draw"], [data-phase="reveal"]) {
+  body.shared:not(.arcade, .odd, [data-phase="lobby"], [data-phase="draw"], [data-phase="reveal"]) {
     display: flex;
     flex-direction: column;
   }
-  body.shared:not(.arcade, [data-phase="lobby"], [data-phase="draw"], [data-phase="reveal"])
+  body.shared:not(.arcade, .odd, [data-phase="lobby"], [data-phase="draw"], [data-phase="reveal"])
     main {
     flex: 1;
     display: grid;

@@ -18,7 +18,7 @@ const assert = require("node:assert/strict");
     // Filter the main page by type.
     const filter = await open(mobile);
     await filter.goto(hub);
-    for (const [label, count] of [["Action", 2], ["Social", 8], ["All", 10]]) {
+    for (const [label, count] of [["Action", 3], ["Social", 8], ["All", 11]]) {
       const button = filter.locator("#types button", { hasText: label });
       assert.equal(await button.innerText(), label + " (" + count + ")");
       await button.click();
@@ -111,16 +111,16 @@ const assert = require("node:assert/strict");
       await host.click("#browseGames");
       for (const page of [host, ...guests]) {
         await page.waitForSelector(".browse");
-        assert.equal(await page.locator("#gameChoices button").count(), 10);
+        assert.equal(await page.locator("#gameChoices button").count(), 11);
         assert(await wide(page));
       }
       // Filtering is personal, and a vote never undoes it.
       await host.click('#roomTypes [data-type="action"]');
-      assert.equal(await host.locator("#gameChoices button:visible").count(), 2);
-      assert.equal(await guest.locator("#gameChoices button:visible").count(), 10);
+      assert.equal(await host.locator("#gameChoices button:visible").count(), 3);
+      assert.equal(await guest.locator("#gameChoices button:visible").count(), 11);
       await guest.click('[data-pick="knockout"]');
       await host.locator('[data-pick="knockout"]').getByText("1 vote").waitFor();
-      assert.equal(await host.locator("#gameChoices button:visible").count(), 2);
+      assert.equal(await host.locator("#gameChoices button:visible").count(), 3);
       await host.click('#roomTypes [data-type=""]');
       await host.focus('[data-pick="likely"]');
       for (const page of guests) await page.click('[data-pick="likely"]');
@@ -149,7 +149,7 @@ const assert = require("node:assert/strict");
         assert.deepEqual(errors, []);
       }
 
-      // The TV keeps all ten games, or a full room, on one screen.
+      // The TV keeps every game, or a full room, on one screen.
       if (!phones) {
         for (let i = 2; i < 16; i++) {
           const page = await open(mobile);

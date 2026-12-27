@@ -100,7 +100,7 @@ export function music(game) {
   }
   label();
   const parent =
-    document.querySelector(".ko-stage aside, .ko-results, .stage .panel") ||
+    document.querySelector(".ko-stage aside, .ko-results, .od-stage aside, .od-results, .stage .panel") ||
     document.querySelector("header");
   if (control.parentNode !== parent) parent.append(control);
   if (track?.name !== name) {

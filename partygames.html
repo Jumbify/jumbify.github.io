@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="/assets/party/bluff.css" />
     <link rel="stylesheet" href="/assets/party/knockout.css" />
     <link rel="stylesheet" href="/assets/party/fuse.css" />
+    <link rel="stylesheet" href="/assets/party/duck.css" />
     <script src="/assets/party/appearance.js"></script>
     <link rel="stylesheet" href="/assets/party/tutorial.css" />
     <link rel="stylesheet" href="/assets/party/lobby.css" />
@@ -114,6 +115,24 @@
               <div class="controls">
                 <button data-first>Start with this game</button>
                 <button id="koRules">How to play</button>
+              </div>
+            </div>
+          </article>
+          <article data-game="duck">
+            <div class="cover duck-art" aria-hidden="true">
+              <div>Odd<br /><em>Duck</em></div>
+              <img src="/assets/party/duck.svg" alt="" />
+            </div>
+            <div class="details">
+              <h2><a href="/partygames/odd-duck">Odd Duck</a></h2>
+              <div class="meta"><span class="kind" data-type="action">Action</span> · 2–8 players · 5 rounds</div>
+              <p>
+                You’re one of the rubber ducks in the pool, but which one? Find
+                yourself, blend in, and dunk your friends before they spot you.
+              </p>
+              <div class="controls">
+                <button data-first>Start with this game</button>
+                <button id="duckRules">How to play</button>
               </div>
             </div>
           </article>
@@ -402,6 +421,30 @@
       <p>
         Keep the host’s game open, including in Phones only mode. Refreshing it restarts the current round.
       </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="duckHelp">
+      <h2>Odd Duck</h2>
+      <p>
+        Every duck looks the same, and one of them is yours. Move your stick and
+        watch for the duck that does what you do. Your phone says which corner
+        you started in. Don’t say it out loud.
+      </p>
+      <p>
+        Reach all five toys in any order to win the round and score 2 points.
+        Everyone sees when a player reaches a toy, but not which duck did it.
+        The other ducks stop at the toys too.
+      </p>
+      <p>
+        After 8 seconds you can dunk the duck nearest to you. Dunking a player
+        knocks them out and scores 1 point. You only get three dunks a round,
+        and everyone sees who swung. The last player left scores 1 point.
+      </p>
+      <p>
+        If you’re out, steer the bread and drop it. The crowd chases it. Players don’t have to.
+        Rounds last 90 seconds. The highest score after five rounds wins.
+      </p>
+      <p>Keep the host’s game open, including in Phones only mode. Refreshing it restarts the current round.</p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
     <dialog id="fuseHelp">

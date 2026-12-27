@@ -7,7 +7,9 @@ import { music } from "./music.js";
 import { renderParty, invite, filterGames } from "./lobby.js";
 import * as motion from "./motion.js";
 import { renderFuse, stopFuse, unlockFuse } from "./fuse.js";
-import { knockout, dispose, packet, enableSound } from "./knockout.js";
+import { knockout, dispose, packet } from "./knockout.js";
+import { renderDuck, disposeDuck, duckPacket } from "./duck.js";
+import { enableSound } from "./sound.js";
 import { renderSignal } from "./signal.js";
 import {
   games,
@@ -47,10 +49,13 @@ for (const button of document.querySelectorAll("[data-rules]"))
 $("cancelPrompts").onclick = () => $("prompts").close();
 $("fuseRules").onclick = () => $("fuseHelp").showModal();
 $("koRules").onclick = () => $("koHelp").showModal();
+$("duckRules").onclick = () => $("duckHelp").showModal();
 $("signalRules").onclick = () => $("brief").showModal();
 $("help").onclick = () =>
   game?.fuse
     ? $("fuseRules").click()
+    : game?.duck
+      ? $("duckRules").click()
     : game?.arcade
       ? $("koRules").click()
       : game?.mode
@@ -165,8 +170,9 @@ function enter(id, token, name) {
         openPass("Could not check free plays. Please try starting again.");
         return;
       }
-      if (data.pad || data.rtc || data.cue || data.arena) {
+      if (data.pad || data.rtc || data.cue || data.arena || data.tell) {
         packet(data);
+        duckPacket(data);
         return;
       }
       if (data.limit) {
@@ -682,7 +688,8 @@ function draw() {
   room.className = host ? "" : "compact";
   room.classList.toggle("party-room", !!game.party);
   body.classList.toggle("signal", !!game.signal);
-  body.classList.toggle("arcade", !!game.arcade);
+  body.classList.toggle("arcade", !!game.arcade && !game.duck);
+  body.classList.toggle("odd", !!game.duck);
   body.classList.toggle("fuse", !!game.fuse);
   if (game.mode) body.dataset.mode = game.mode;
   else delete body.dataset.mode;
@@ -698,10 +705,11 @@ function draw() {
   stopTutorial();
   if (game.arcade && phase !== "lobby") {
     room.className = "";
-    knockout(room, game, send, escape);
+    (game.duck ? renderDuck : knockout)(room, game, send, escape);
     return;
   }
   dispose();
+  disposeDuck();
   if (game.fuse && phase !== "lobby") {
     renderFuse(room, game, send, escape);
     return;
@@ -725,6 +733,8 @@ function draw() {
   if (phase === "lobby") {
     const name = game.fuse
       ? "Short Fuse"
+      : game.duck
+        ? "Odd Duck"
       : game.arcade
         ? "Knockout"
         : game.mode
@@ -741,7 +751,7 @@ function draw() {
             <div id="qr"></div><div>Room code<strong>${code}</strong>
             <button id="invite" class="quiet">Copy link</button></div>
           </div>
-          ${game.arcade ? "<p>Keep this game visible on your phone so the arena keeps moving for everyone.</p>" : ""}`
+          ${game.arcade ? "<p>Keep this game visible on your phone so the game keeps moving for everyone.</p>" : ""}`
         : "") +
       (host
         ? '<div class="panel"><h2>Scan to join</h2><div id="qr"></div>jumbify.com/partygames<strong>' +
@@ -778,6 +788,8 @@ function draw() {
             ? "Waiting for " + (minimum - active) + (minimum - active === 1 ? " more player." : " more players.")
             : game.fuse
               ? "Beat the challenge, pass the bomb."
+              : game.duck
+                ? "Find your duck. Don’t let anyone else spot it."
               : game.arcade
                 ? "Drag to steer. Tap Dash to bump rivals."
                 : game.mode === "pinpoint"

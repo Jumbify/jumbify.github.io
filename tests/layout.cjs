@@ -14,6 +14,16 @@ const long = "An answer that rambles on and on until it reaches the hundred char
   const errors = [];
   async function open(viewport) {
     const page = await browser.newPage({ viewport });
+    await page.addInitScript(() => {
+      const Socket = window.WebSocket;
+      window.sockets = [];
+      window.WebSocket = class extends Socket {
+        constructor(url) {
+          super(url);
+          window.sockets.push(this);
+        }
+      };
+    });
     page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => errors.push(e.message));
     return page;
@@ -151,6 +161,46 @@ const long = "An answer that rambles on and on until it reaches the hundred char
     await tv.click("#skipTutorial");
     await phones[0].waitForSelector(".picks button");
     await fits(tv, phones, "Most Likely voting");
+    await Promise.all([tv, ...phones].map((p) => p.close()));
+
+    // A full pool, then everyone tied at the end.
+    [tv, phones] = await room("duck", 8);
+    await tv.click("#start");
+    await tv.click("#skipTutorial");
+    await tv.waitForSelector(".od-stage canvas");
+    const tidy = async (label) => {
+      for (const [width, height] of [...tvs, [1024, 768]]) {
+        await tv.setViewportSize({ width, height });
+        await tv.waitForTimeout(150);
+        const cut = await tv.evaluate(() => [
+          document.documentElement.scrollWidth - innerWidth,
+          document.documentElement.scrollHeight - innerHeight,
+          ...[...document.querySelectorAll(".od-duck, .od-stage aside > *, .od-verdict > *")]
+            .map((el) => el.getBoundingClientRect())
+            .map((r) => Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight)),
+        ]);
+        if (process.env.SHOTS) await tv.screenshot({ path: `${process.env.SHOTS}/${label.replaceAll(" ", "-")}-${width}.png` });
+        assert(cut.every((n) => n <= 1), `${label} is cut off at ${width}: ${cut}`);
+      }
+      console.log(label, "fits");
+    };
+    await tidy("Odd Duck pool");
+    for (let round = 1; round <= 5; round++) {
+      await tv.waitForSelector(".od-stage canvas");
+      const last = round === 5;
+      await tv.evaluate((out) => {
+        const [, turn] = document.body.dataset.scene.match(/^playing\d(\d+)$/);
+        window.sockets.at(-1).send(JSON.stringify({ type: "finish", how: "none", winner: -1, out, turn: +turn }));
+      }, last ? [1, 2, 3, 4, 5, 6, 7, 0] : Array(8).fill(-1));
+      await tv.waitForSelector(".od-results");
+    }
+    await tv.waitForTimeout(2500);
+    assert.equal(await tv.locator(".od-duck").count(), 8);
+    await tidy("Odd Duck tie");
+    for (const phone of phones.slice(0, 2)) {
+      if (process.env.SHOTS) await phone.screenshot({ path: `${process.env.SHOTS}/tie${phones.indexOf(phone)}.png` });
+      assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     await Promise.all([tv, ...phones].map((p) => p.close()));
 
     [tv, phones] = await room("knockout", 2);

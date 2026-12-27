@@ -4,7 +4,7 @@ import { gameId, tutorialMs } from "./assets/party/tutorial.js";
 import { duration, setPace, hurry, syncWait, paceView } from "./pace.mjs";
 import { recordTurn, addCheer } from "./assets/party/doodle.js";
 import { checkFuse, fuseAction, fuseTimeout, fuseView } from "./fuse.mjs";
-import { route, matchAction } from "./arcade.mjs";
+import { route, matchAction, duckRounds } from "./arcade.mjs";
 import { wordKey } from "./assets/party/words.js";
 import { skipAbsent, act, roundView, timeout, modes } from "./rounds.mjs";
 import { advance, signalAction, signalView } from "./signal.mjs";
@@ -39,7 +39,7 @@ export default {
 };
 
 const limits = {
-  create: [2, 10], knockout: [2, 8], signal: [4, 10], "short-fuse": [3, 12],
+  create: [2, 10], knockout: [2, 8], signal: [4, 10], "short-fuse": [3, 12], duck: [2, 8],
   ...Object.fromEntries(Object.entries(modes).map(([id, mode]) =>
     [id, [mode.min ?? 3, mode.max]])),
 };
@@ -52,7 +52,8 @@ function newLobby(game, host, phonesOnly, expires) {
     mode,
     pack: "Family",
     fuse: game === "short-fuse",
-    arcade: game === "knockout",
+    arcade: game === "knockout" || game === "duck",
+    duck: game === "duck",
     signal: game === "signal",
     host,
     phonesOnly,
@@ -167,7 +168,7 @@ export class Room extends DurableObject {
       if (s.tutorial) {
         w.send(JSON.stringify({
           phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
-          arcade: s.arcade, signal: s.signal, fuse: s.fuse, mode: s.mode,
+          arcade: s.arcade, duck: s.duck, signal: s.signal, fuse: s.fuse, mode: s.mode,
           players, me, ...role, turn: s.turn,
         }));
         continue;
@@ -175,6 +176,9 @@ export class Room extends DurableObject {
       if (s.arcade) {
         w.send(JSON.stringify({
           arcade: true,
+          duck: s.duck,
+          rounds: s.duck ? duckRounds : undefined,
+          recap: ["break", "podium"].includes(s.phase) ? s.recap : undefined,
           phase: s.phase,
           players,
           ...role,

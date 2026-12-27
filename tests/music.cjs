@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
       "create",
       "signal",
       "knockout",
+      "duck",
       "short-fuse",
       "likely",
       "punch",
@@ -71,6 +72,7 @@ const assert = require("node:assert/strict");
       const bpm = {
         create: 120,
         knockout: 128,
+        duck: 128,
         "short-fuse": 128,
         signal: 112,
         agent: 112,
@@ -111,6 +113,7 @@ const assert = require("node:assert/strict");
       const expected = {
         create: "doodle",
         "short-fuse": "knockout",
+        duck: "knockout",
         pinpoint: "meld",
         agent: "signal",
       };

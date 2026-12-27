@@ -4,7 +4,9 @@ export const tutorialMs = 3 * slideMs;
 export function gameId(g) {
   return g.fuse
     ? "short-fuse"
-    : g.arcade
+    : g.duck
+      ? "duck"
+      : g.arcade
       ? "knockout"
       : g.signal
         ? "signal"
