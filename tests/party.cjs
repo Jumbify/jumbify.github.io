@@ -1,5 +1,6 @@
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
+const { host, finished } = require("./lobby.cjs");
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -63,6 +64,7 @@ const { chromium } = require("playwright"),
       p.on("websocket", (ws) => ws.on("socketerror", console.error));
     }
     await tv.goto(url);
+    await fits(tv, "#party", [[320, 568], [568, 320], [1280, 720]]);
     await fits(tv, "#join", [
       [320, 568],
       [568, 320],
@@ -72,7 +74,7 @@ const { chromium } = require("playwright"),
     assert.equal(await tv.innerText("h1"), "Party Games");
     await tv.click("#rules");
     await tv.click("dialog[open] button");
-    await tv.click("#create");
+    await host(tv, "create");
     await tv.waitForSelector("#qr canvas");
     const code = await tv.innerText("strong");
     console.log("created", code);
@@ -356,6 +358,7 @@ const { chromium } = require("playwright"),
       "450",
       "425",
     ]);
+    await finished(tv, "create");
     await tv.click("#reset");
     await tv.waitForSelector("#start:enabled");
     await tv.click('#pace button:text("Fast")');

@@ -1,6 +1,7 @@
 // The shared motion kit: ties, redraws, reloads and full rooms must always end
 // on the true standings, and nothing may show Pinpoint's target early.
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 const base = process.argv[2] + "/partygames";
 (async () => {
@@ -103,7 +104,7 @@ const base = process.argv[2] + "/partygames";
     // A real reveal, reloaded before its band opens.
     const tv = await open(1280, 720);
     await tv.goto(base);
-    await tv.click("#pinpoint");
+    await host(tv, "pinpoint");
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (const name of ["Maya", "Jordan", "Theo"]) {
@@ -169,7 +170,7 @@ const base = process.argv[2] + "/partygames";
     // Bluff Bowl: scores hold until the truth is out, and a reload skips ahead.
     const board = await open(1280, 720);
     await board.goto(base);
-    await board.click("#bluff");
+    await host(board, "bluff");
     await board.waitForSelector("#qr canvas");
     for (const [i, phone] of phones.entries()) {
       await phone.goto(board.url());

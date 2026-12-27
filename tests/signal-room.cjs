@@ -1,6 +1,7 @@
 // Signal Lost with a full room, long names and long clues: every TV screen
 // fits, and the words, clues and clock stay big enough to read from a couch.
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -32,7 +33,7 @@ const assert = require("node:assert/strict");
   try {
     const tv = await open({ width: 1280, height: 720 });
     await tv.goto(process.argv[2] + "/partygames");
-    await tv.click("#signal");
+    await host(tv, "signal");
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (let i = 0; i < 10; i++) {

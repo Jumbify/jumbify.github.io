@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -17,7 +18,7 @@ const assert = require("node:assert/strict");
     await tv.goto(process.argv[2] + "/partygames");
     await tv.click("#signalRules");
     await tv.click("#brief button");
-    await tv.click("#signal");
+    await host(tv, "signal");
     await tv.waitForSelector("#qr canvas");
     for (let i = 0; i < 4; i++) {
       const p = await browser.newPage({
@@ -152,6 +153,9 @@ const assert = require("node:assert/strict");
       if (round < 3) await tv.click("#next");
     }
     assert.equal(spies.size, 3);
+    // The lobby has its own vote badges. Results keep theirs in the row.
+    assert.equal(await tv.locator(".standings .votes").first().evaluate(el => getComputedStyle(el).position), "static");
+    await finished(tv, "signal");
     await tv.click("#again");
     await tv.waitForSelector("#qr canvas");
     assert.deepEqual(errors, []);

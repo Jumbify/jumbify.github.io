@@ -20,11 +20,12 @@ const assert = require("node:assert/strict");
     for (const [index, link] of links.entries()) {
       console.log(link);
       await owner.goto(link);
-      await owner.click("article:visible .phones-only");
+      await owner.click("#party");
+      await owner.click("#phonesOnly");
       await owner.fill("#hostName", "Taylor");
       await owner.click("#hostForm button");
       await owner.waitForSelector("#invite");
-      assert(await owner.isDisabled("#start"));
+      assert(await owner.isDisabled("#browseGames"));
       await owner.reload();
       await owner.waitForSelector("#qr canvas");
       await Promise.all(guests.map(async (guest, i) => {
@@ -32,9 +33,14 @@ const assert = require("node:assert/strict");
         await guest.fill("#name", "Guest " + i);
         await guest.click("#join button");
         await guest.waitForSelector("#room .person");
-        assert.equal(await guest.locator("#start").count(), 0);
+        assert.equal(await guest.locator("#browseGames").count(), 0);
       }));
       await owner.waitForSelector("#room .person:nth-child(4)");
+      // A game's own page suggests that game once everyone is in.
+      assert(await owner.isVisible("#allGames"));
+      await owner.click("#browseGames");
+      await owner.waitForSelector("#start");
+      assert(owner.url().startsWith(link + "?room="));
       assert.equal(await owner.locator("#room .person").count(), 4);
       assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), link);
       if (trial) {

@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 // Drive the visible controls. Observe server views to identify private roles
@@ -29,9 +30,7 @@ async function match(browser, game) {
       });
       if (!i) {
         await p.goto(process.argv[2] + "/partygames");
-        await p.click('[data-game="' + game + '"] .phones-only');
-        await p.fill("#hostName", "Player0");
-        await p.click("#hostForm button");
+        await host(p, game, "Player0");
         await p.waitForSelector("#invite");
       } else {
         await p.goto(phones[0].url());
@@ -41,6 +40,7 @@ async function match(browser, game) {
       }
     }
     const [owner, ...others] = phones;
+    const finish = ["create", "short-fuse", "signal", "pinpoint", "meld"].includes(game) ? "#another" : "#reset";
     await owner.click("#start");
     await owner.click("#skipTutorial");
     if (game === "create") {
@@ -60,7 +60,8 @@ async function match(browser, game) {
         await phase("reveal");
       }
       await phase("final");
-      await owner.click("#reset");
+      await finished(owner, "phone-" + game);
+      await owner.click(finish);
     } else if (game === "short-fuse") {
       await phase("lit");
       const states = await views();
@@ -73,7 +74,8 @@ async function match(browser, game) {
       assert(await p.isVisible(".sf[data-tempo]"));
       await Promise.all(others.map(q => q.close()));
       await owner.waitForSelector('body[data-phase="survivor"] #reset', { timeout: 23000 });
-      await owner.click("#reset");
+      await finished(owner, "phone-" + game);
+      await owner.click(finish);
     } else {
       for (let round = 1; ; round++) {
         assert(round <= 8);
@@ -127,9 +129,11 @@ async function match(browser, game) {
       await owner.reload();
       await phase("report");
       for (const p of others) assert.equal(await p.locator("#again").count(), 0);
-      await owner.click("#again");
+      await finished(owner, "phone-" + game);
+      await owner.click(finish === "#another" ? finish : "#again");
     }
-    await owner.waitForSelector("#invite");
+    // Either set up a rematch or take everyone straight back to the games.
+    await owner.waitForSelector(finish === "#another" ? ".browse" : "#start");
     assert((await owner.evaluate(() => view.players)).every(p => p.score === 0));
     assert.deepEqual(errors, []);
     console.log(game, "completed and reset");

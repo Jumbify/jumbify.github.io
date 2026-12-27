@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -15,7 +16,7 @@ const assert = require("node:assert/strict");
     await tv.goto(process.argv[2] + "/partygames/double-agent");
     await tv.click('[data-rules="agent"]');
     await tv.click("#roundHelp button");
-    await tv.click("#agent");
+    await host(tv, "agent");
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (let i = 0; i < 12; i++) {
@@ -171,6 +172,7 @@ const assert = require("node:assert/strict");
       return style.visibility + style.opacity;
     })), ["visible1", "visible1"]);
     assert.equal(handlers.size, 3);
+    await finished(tv, "agent");
     await tv.click("#again");
     await tv.waitForSelector("#qr canvas");
     assert.deepEqual(errors, []);

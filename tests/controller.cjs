@@ -28,23 +28,14 @@ const assert = require("node:assert/strict");
     await tv.goto(hub);
     assert(await tv.isVisible("#controllerHint"));
     await press(13);
-    await tv.waitForSelector(".controls button:first-child:focus");
-    await press(15);
-    await tv.waitForSelector(".phones-only:focus");
-    await press(15);
+    await tv.waitForSelector("#party:focus");
     await press(0);
-    await tv.waitForSelector("dialog[open]");
+    await tv.waitForSelector("#setup[open]");
+    await tv.focus("#tvHost");
+    await press(15);
+    await tv.waitForSelector("#phonesOnly:focus");
     await press(1);
     assert.equal(await tv.locator("dialog[open]").count(), 0);
-    await press("left");
-    await press("left");
-    await tv.waitForSelector(".controls button:first-child:focus");
-    for (const button of await tv
-      .locator(".controls button:first-child")
-      .all()) {
-      assert(await button.evaluate((el) => el === document.activeElement));
-      await press(13);
-    }
     const links = await tv
       .locator("#library h2 a")
       .evaluateAll((links) => links.map((a) => a.href));
@@ -57,11 +48,17 @@ const assert = require("node:assert/strict");
     for (const url of links) {
       await tv.goto(url);
       await press(13);
-      await tv.waitForSelector(".controls button:first-child:focus");
+      await tv.waitForSelector("#party:focus");
+      await press(0);
+      await tv.focus("#tvHost");
       await press(0);
       await tv.waitForSelector("#qr canvas");
       console.log(url, "hosted");
     }
+    await tv.goto(hub);
+    await tv.click("#party");
+    await tv.click("#tvHost");
+    await tv.waitForSelector("#qr canvas");
 
     for (let i = 0; i < 3; i++) {
       const phone = await browser.newPage();
@@ -71,6 +68,12 @@ const assert = require("node:assert/strict");
       await phone.waitForSelector("#room .person");
     }
     await tv.bringToFront();
+    await tv.waitForSelector("#browseGames:enabled");
+    await press(13);
+    await tv.waitForSelector("#browseGames:focus");
+    await press(0);
+    await tv.waitForSelector("[data-pick]:focus");
+    await press(0);
     await tv.waitForSelector("#start:focus");
     await press(0);
     await tv.waitForSelector(

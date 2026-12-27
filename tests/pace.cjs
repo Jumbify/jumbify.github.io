@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -14,7 +15,7 @@ const assert = require("node:assert/strict");
     );
     const [tv, a, b, writer] = pages;
     await tv.goto(process.argv[2] + "/partygames");
-    await tv.click("#bluff");
+    await host(tv, "bluff");
     const selected = "#pace button[aria-pressed=true]";
     await tv.waitForSelector(selected + ':text("Medium")');
     for (const pace of ["Slow", "Fast", "Medium"]) {

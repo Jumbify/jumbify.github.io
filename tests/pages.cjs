@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -44,7 +45,8 @@ const assert = require("node:assert/strict");
         slug,
       );
       await tv.setViewportSize({ width: 1280, height: 720 });
-      await tv.locator("article:visible .controls button:first-child").click();
+      assert(await tv.isVisible("#party"));
+      await host(tv, await tv.getAttribute("article:not([hidden])", "data-game"));
       await tv.waitForSelector("#qr canvas");
       assert(tv.url().startsWith(url + "?room="));
       await tv.reload();

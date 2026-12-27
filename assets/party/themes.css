@@ -26,11 +26,15 @@
 #library article p {
   color: inherit;
 }
-#library article button:first-child {
+#home #library [data-first] {
   background: var(--accent, #ffda54);
   color: #191632;
 }
-#home #library article button + button {
+/* A game's own page has the main button for this. */
+body[data-page] [data-first] {
+  display: none;
+}
+#home #library article button:not([data-first]) {
   color: inherit;
 }
 body[data-page]:not([data-phase]) header a:nth-child(2) {
