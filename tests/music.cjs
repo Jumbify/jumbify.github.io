@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -36,7 +37,8 @@ const assert = require("node:assert/strict");
         };
       });
       await tv.goto(url);
-      await tv.click("#" + id);
+      await host(tv, id);
+      await tv.click("h3");
       await tv.waitForFunction(
         () => songs[0]?.loop && songs[0].context.state === "running",
       );

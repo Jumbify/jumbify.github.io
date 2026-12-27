@@ -33,7 +33,9 @@ function navigate(action) {
     // Re-rendering the room replaces buttons. Require a fresh press to activate.
     focus(
       items.find((el) =>
-        el.matches(".controls button:first-child, #start, #next, #again"),
+        el.matches(
+          "#party, #ways button, #browseGames, [data-pick], #start, #next, #again",
+        ),
       ) ||
         items.find((el) => el.closest("#room")) ||
         items[0],
@@ -89,7 +91,11 @@ new MutationObserver(() => {
     document.body.matches(".shared.controller") &&
     document.activeElement === document.body
   )
-    focus(room.querySelector(":is(#start, #next, #again):enabled"));
+    focus(
+      room.querySelector(
+        ":is(#browseGames, [data-pick], #start, #next, #again):enabled",
+      ),
+    );
 }).observe(room, { childList: true });
 
 let polling = false,

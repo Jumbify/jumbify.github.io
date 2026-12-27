@@ -97,6 +97,8 @@ export class Room extends DurableObject {
       const params = new URL(req.url).searchParams;
       const game = params.get("game");
       this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl);
+      const first = params.get("first");
+      if (this.s.party && Object.hasOwn(limits, first)) this.s.first = first;
       if (buyer) Object.assign(this.s, {
         buyer, quota, network, matchId: crypto.randomUUID(), remaining: access.remaining, premium: access.premium,
       });
@@ -134,10 +136,11 @@ export class Room extends DurableObject {
   }
   broadcast(delta) {
     const s = this.s;
-    const players = s.players.map(({ name, score, token, stats }) => ({
+    const players = s.players.map(({ name, score, token, stats, pick }) => ({
       name,
       score,
       stats,
+      pick,
       online: this.connected(token),
     }));
     const seats = s.party ? s.players.filter(p => !p.away).length : undefined;
@@ -155,7 +158,9 @@ export class Room extends DurableObject {
         w.send(JSON.stringify({
           party: true, phase: "lobby", players, me, ...role, max: partyMax,
           seats,
-          limits: token === s.host ? limits : undefined,
+          browsing: !!s.browsing,
+          first: s.first,
+          limits: s.browsing || token === s.host ? limits : undefined,
         }));
         continue;
       }
@@ -450,9 +455,20 @@ export class Room extends DurableObject {
       next.players = players.map(({ token, name, seen = [], checkAt }) => ({
         token, name, seen, checkAt, score: 0, needsTutorial: !seen.includes(m.game),
       }));
+      // Everyone is already in, so changing games goes straight to the games.
+      next.browsing = next.party;
       this.s = next;
+    } else if (s.party && m.type === "browse") {
+      if (token !== s.host) return;
+      s.browsing = !!m.open;
     } else if (s.party) {
-      return;
+      // Votes are only suggestions. The host still selects the game.
+      const player = s.players.find((p) => p.token === token);
+      if (m.type !== "pick" || !s.browsing || !player || token === s.host) return;
+      if (typeof m.game !== "string" || !Object.hasOwn(limits, m.game)) return;
+      if (s.players.filter((p) => !p.away).length > limits[m.game][1]) return;
+      if (player.pick === m.game) delete player.pick;
+      else player.pick = m.game;
     } else if (s.tutorial) {
       if (m.type !== "skipTutorial" || m.turn !== s.turn ||
           (token !== s.host && !s.players.some(p => p.token === token))) return;

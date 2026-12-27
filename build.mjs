@@ -48,6 +48,7 @@ for (const [, slug, name] of links) {
     .replace('<body>', '<body data-page="' + slug + '">')
     .replace('<title>Party Games', '<title>' + name + ' · Party Games')
     .replace('<h1>Party Games</h1>', '<h1>' + name + '</h1>')
+    .replace('<li>Pick a game together</li>', '<li>Play ' + name + '</li>')
     .replace(/<article data-game="[^"]+">[\s\S]*?<\/article>/g, (card) =>
       card.includes('/partygames/' + slug + '"')
         ? card

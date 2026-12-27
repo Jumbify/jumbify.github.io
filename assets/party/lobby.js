@@ -1,0 +1,171 @@
+// The party before a game is picked: get everyone in, then browse together.
+import * as motion from "./motion.js";
+const $ = (id) => document.getElementById(id);
+
+// Fill #qr and wire #invite wherever a lobby shows them.
+export function invite() {
+  const button = $("invite");
+  if (button) {
+    const label = navigator.share ? "Share link" : "Copy link";
+    button.textContent = label;
+    button.onclick = async () => {
+      const url = location.href;
+      if (navigator.share) {
+        await navigator.share({ title: "Jumbify Party Games", url }).catch(() => {});
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        button.textContent = "Copied!";
+        setTimeout(() => (button.textContent = label), 2000);
+      } catch {
+        prompt("Copy this room link", url);
+      }
+    };
+  }
+  QrCreator.render(
+    {
+      text: location.href,
+      size: 640,
+      fill: "#211a42",
+      background: "#fff",
+      radius: 0,
+      ecLevel: "M",
+    },
+    $("qr"),
+  );
+}
+
+const face = (i) =>
+  `<span class="face" style="${motion.seat(i)}" aria-hidden="true"></span>`;
+
+function crew(players, me, escape) {
+  return players
+    .map(
+      (p, i) =>
+        `<div class="person" style="${motion.since(p.name)}">${face(i)}<span>${escape(p.name)}${i === me ? " (you)" : ""}${p.online ? "" : " (offline)"}</span></div>`,
+    )
+    .join("");
+}
+
+const card = (id) => document.querySelector(`article[data-game="${id}"]`);
+const title = (id) => card(id).querySelector("h2 a").textContent;
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+// Build each screen once and update it in place, so people joining or voting
+// never swallow a tap, move focus or lose a phone's scroll position.
+export function renderParty(room, game, code, send, escape) {
+  if (game.browsing) browse(room, game, code, send);
+  else gather(room, game, code, send, escape);
+}
+
+function gather(room, game, code, send, escape) {
+  const { players, me } = game;
+  const manages = game.host || game.owner;
+  const online = players.filter((p) => p.online).length;
+  if (!room.querySelector(".gather")) {
+    room.innerHTML = manages
+      ? `<div class="lobby gather">
+          <div class="panel">
+            <h2>Scan to join</h2>
+            <div id="qr"></div>
+            <p>or enter this code at <b>jumbify.com/partygames</b></p>
+            <strong>${code}</strong>
+            <button id="invite" class="quiet"></button>
+          </div>
+          <div class="panel">
+            <h2>Who’s in?</h2>
+            <p id="count"></p>
+            <div class="crew" aria-live="polite"></div>
+            <div class="next">
+              <button id="browseGames"></button>
+              <button id="allGames" class="quiet">Browse all games</button>
+              <p id="nextHint"></p>
+            </div>
+          </div>
+        </div>`
+      : `<div class="joined gather">
+          <div class="panel">
+            <img class="buddy" src="/assets/party/buddy.svg" alt="">
+            <h2>You’re in, ${escape(players[me].name)}!</h2>
+            <p class="waiting">Waiting for everyone to join…</p>
+            <p>${game.first ? "First up: " + title(game.first) + "." : "You’ll vote on a game next."} Keep this tab open.</p>
+            <p id="count"></p>
+            <div class="crew" aria-live="polite"></div>
+          </div>
+        </div>`;
+    if (manages) {
+      invite();
+      $("allGames").onclick = () => send({ type: "browse", open: true });
+    }
+  }
+  $("count").textContent = players.length
+    ? players.length + " of " + game.max + " players"
+    : "Nobody yet. Scan the code with your phone’s camera.";
+  room.querySelector(".crew").innerHTML = crew(players, me, escape);
+  if (!manages) return;
+  const { first } = game;
+  const direct = first && game.seats <= game.limits[first][1];
+  const ready = online >= 2;
+  const next = $("browseGames");
+  next.disabled = !ready;
+  next.textContent = !ready
+    ? "Waiting for players…"
+    : direct
+      ? "Play " + title(first)
+      : "Pick a game";
+  next.onclick = () =>
+    send(direct ? { type: "selectGame", game: first } : { type: "browse", open: true });
+  $("allGames").hidden = !ready || !direct;
+  $("nextHint").textContent = players.length >= game.max
+    ? "The lobby is full."
+    : ready
+    ? "Friends can still join until the game starts."
+    : "You need " + plural(2 - online, online ? "more player" : "player") + " to start" + (direct ? " " + title(first) : "") + ".";
+}
+
+function browse(room, game, code, send) {
+  const { players, me } = game;
+  const manages = game.host || game.owner;
+  const online = players.filter((p) => p.online).length;
+  if (!room.querySelector(".browse")) {
+    room.innerHTML = `<div class="browse">
+      <div class="browse-head">
+        <div><h2>${manages ? "Pick a game" : "What should we play?"}</h2>
+          <p>${manages ? "Players can vote on their phones. The host decides." : "Tap a game to vote. The host decides."}</p></div>
+        ${manages ? `<div class="late">${game.host ? '<div id="qr"></div>' : ""}<div>Still joining?<strong>${code}</strong></div><button id="gather" class="quiet">Invite players</button></div>` : ""}
+      </div>
+      <div id="gameChoices"></div></div>`;
+    for (const id of Object.keys(game.limits)) {
+      const button = document.createElement("button");
+      button.dataset.pick = id;
+      button.innerHTML =
+        card(id).querySelector(".cover").outerHTML +
+        "<b></b><small></small><p></p><span class=\"votes\"></span>";
+      button.querySelector("b:not(.cover b)").textContent = title(id);
+      button.querySelector("p").textContent = card(id).querySelector(".details p").textContent;
+      button.onclick = () =>
+        send({ type: manages ? "selectGame" : "pick", game: id });
+      $("gameChoices").append(button);
+    }
+    if (game.host) invite();
+    if (manages) $("gather").onclick = () => send({ type: "browse", open: false });
+  }
+  for (const button of $("gameChoices").children) {
+    const id = button.dataset.pick;
+    const [min, max] = game.limits[id];
+    const full = game.seats > max;
+    button.disabled = full;
+    button.classList.toggle("short-handed", online < min);
+    button.querySelector("small").textContent = full
+      ? "Max " + max + " players"
+      : online < min
+        ? "Needs " + plural(min - online, "more player")
+        : min + "–" + max + " players";
+    const votes = players.flatMap((p, i) => (p.pick === id && p.online ? [i] : []));
+    button.querySelector(".votes").innerHTML = votes.length
+      ? votes.map(face).join("") + "<span>" + plural(votes.length, "vote") + "</span>"
+      : "";
+    if (!manages) button.setAttribute("aria-pressed", players[me].pick === id);
+  }
+}

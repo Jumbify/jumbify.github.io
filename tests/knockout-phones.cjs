@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -16,10 +17,7 @@ const assert = require("node:assert/strict");
     }
     const [owner, guest] = phones;
     await owner.goto(process.argv[2] + "/partygames/knockout");
-    await owner.click("article:visible .phones-only");
-    await owner.fill("#hostName", "Berry");
-    await owner.click("#hostForm button:first-child");
-    await owner.waitForSelector("#start");
+    await host(owner, "knockout", "Berry");
     await guest.goto(owner.url());
     await guest.fill("#name", "Sky");
     await guest.click("#join button");

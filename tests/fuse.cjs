@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -17,7 +18,7 @@ const assert = require("node:assert/strict");
     await tv.goto(process.argv[2] + "/partygames");
     await tv.click("#fuseRules");
     await tv.click("#fuseHelp button");
-    await tv.click("#short-fuse");
+    await host(tv, "short-fuse");
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (let i = 0; i < 3; i++) {
@@ -91,6 +92,7 @@ const assert = require("node:assert/strict");
       await tv.innerText(".sf h2"),
       new RegExp("Player" + holder + " wins"),
     );
+    await finished(tv, "fuse");
     await tv.click("#reset");
     await tv.waitForSelector("#qr canvas");
     // Refill the lobby, then simulate staggered socket closes during a Wi-Fi outage.

@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -25,7 +26,7 @@ const assert = require("node:assert/strict");
       await tv.goto(url);
       await tv.click('[data-rules="' + mode + '"]');
       await tv.click("#roundHelp button");
-      await tv.click("#" + mode);
+      await host(tv, mode);
       await tv.waitForSelector("#qr canvas");
       if (mode === "pinpoint") {
         await tv.getByRole("button", {name:"Friends",exact:true}).click();
@@ -240,6 +241,7 @@ const assert = require("node:assert/strict");
         }
         if (round < rounds) await tv.click("#next");
       }
+      await finished(tv, mode);
       await tv.click("#again");
       await tv.waitForSelector("#qr canvas");
       console.log(mode, "passed");

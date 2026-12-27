@@ -87,31 +87,35 @@ the hint, and standard gamepad input also works without that name.
 Run `node tests/controller.cjs http://localhost:8787` with Playwright to
 simulate the controller. Verify Edge input and live gameplay separately on hardware.
 
-Open /partygames and choose **Host a party** before picking a game. Everyone
-joins once. Scan the QR code or use **Copy link** to share a prefilled join
-form. Guests can also enter the code and a nickname under **Join a party**.
-The lobby marks games with enough players as ready and disables games that
-cannot fit the group.
-The host can choose any game that fits the group, adjust settings and start.
-Use **Change game** during setup to return to the party with the same code and
-players. After a match, **Play again** opens setup. Switching games clears
+Every page has the same way in.
+
+1. **Start a lobby** on /partygames, or line up a game with **Start with this game** on its card
+   or **Start a lobby** on its own page.
+2. Choose where you're playing.
+   - **With a TV or laptop** makes that screen the display. Everyone joins from a phone.
+     On a phone, this first suggests opening the site on the big screen.
+   - **Phones only** asks for your nickname and counts you as a player. Your phone controls
+     settings, starts the game and advances rounds while showing only your own private
+     information. Keep this tab open. Reloading it restores your seat and controls, but a
+     nickname alone cannot restore host access after you close it.
+3. Friends scan the QR code, open the shared link, or enter the code under **Join a lobby**.
+4. With two or more players in, **Pick a game** moves every screen to the games.
+   Guests vote on their phones (votes are suggestions) and the host picks. Games that cannot fit
+   the group are disabled. **Invite players** goes back to the large QR code.
+5. Adjust the settings and start. **Change game** returns to the games with the same code and players.
+
+A lobby started for a specific game offers that game first, with **Browse all games** beside it. After a match, **Play again**
+opens its setup and **Pick another game** returns to the games. Switching games clears
 scores and settings. The original two-hour room expiry still applies.
 
-Individual game links open directly to that game's hosting options. Both the
-catalog and individual titles support two ways to host.
-
-- **Big screen** creates a dedicated display on a TV or laptop. Everyone joins from a phone.
-- **Phones only** asks for your nickname and counts you as a player. Share the QR code,
-  room code or copied link. Your phone controls settings, starts the game and
-  advances rounds while showing only your own private information. Keep this
-  tab open. Reloading it restores your seat and controls, but a nickname alone
-  cannot restore host access after you close it.
+The screens before a game is picked live in `assets/party/lobby.js` and `lobby.css`. They are
+built once and updated in place, so people joining or voting never interrupt a tap.
 
 Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions.
 With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
-for all ten phone lobbies and starts. Use the same URL with these browser checks.
+to start each of the ten games from its own page. Use the same URL with these browser checks.
 
-- `tests/shared-party.cjs` checks game changes and reconnects in both hosting modes.
+- `tests/shared-party.cjs` checks starting, joining, voting, game changes, reconnects and a full TV lobby in both hosting modes. Other suites open a room for one game directly with `tests/lobby.cjs`.
 - `tests/phone-matches.cjs` plays nine games through results and reset. Append game IDs
   to select individual games, for example `node tests/phone-matches.cjs http://localhost:8787 signal agent`.
 - `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match.
@@ -306,7 +310,7 @@ checks automatic selection, hints and a missed turn in a rematch.
 
 ### Signal Lost
 
-Select the second game on /partygames. Four to ten phones join the shared
+Four to ten phones join the shared
 screen. Choose three rounds or a full rotation with one interceptor turn per player. Tap to check your secret on your phone. The crew sees
 one answer, while the interceptor sees three candidates. Everyone sends
 one clue in 45 seconds. After the simultaneous reveal, the crew votes and

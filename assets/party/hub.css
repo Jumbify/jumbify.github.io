@@ -352,9 +352,6 @@ body.controller :is(button, a, input, textarea):focus {
 #home .controls button {
   padding-inline: 12px;
 }
-#home .controls .phones-only {
-  background: #82e4c4;
-}
 #hostForm {
   display: grid;
   gap: 16px;

@@ -1,5 +1,6 @@
 // Full rooms with awkward names: every TV screen must fit without scrolling.
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 const url = process.argv[2] + "/partygames";
 const tvs = [
@@ -27,7 +28,7 @@ const long = "An answer that rambles on and on until it reaches the hundred char
   async function room(game, count) {
     const tv = await open({ width: 1280, height: 720 });
     await tv.goto(url);
-    await tv.click("#" + game);
+    await host(tv, game);
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (let i = 0; i < count; i++) {

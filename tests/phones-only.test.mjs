@@ -237,6 +237,40 @@ for (const phonesOnly of [false, true]) {
   });
 }
 
+test("guests vote while the host opens the games and decides", async () => {
+  const { room, owner, guest, join } = await setup("party", false);
+  await guest.act("browse", { open: true });
+  await guest.act("pick", { game: "meld" });
+  assert(!owner.view.browsing);
+  assert.equal(room.s.players[0].pick, undefined);
+  await owner.act("browse", { open: true });
+  assert(guest.view.browsing);
+  assert(guest.view.limits.meld);
+  await guest.act("pick", { game: "__proto__" });
+  await guest.act("pick", { game: 3 });
+  assert.equal(owner.view.players[0].pick, undefined);
+  await guest.act("pick", { game: "meld" });
+  assert.equal(owner.view.players[0].pick, "meld");
+  assert(guest.view.party);
+  await guest.act("pick", { game: "meld" });
+  assert.equal(owner.view.players[0].pick, undefined);
+  for (let i = 0; i < 8; i++) await join("Guest " + i);
+  await guest.act("pick", { game: "knockout" });
+  assert.equal(owner.view.players[0].pick, undefined);
+  await guest.act("pick", { game: "likely" });
+  await owner.act("selectGame", { game: "likely" });
+  await owner.act("selectGame", { game: "party" });
+  assert(guest.view.browsing);
+  assert.equal(owner.view.players[0].pick, undefined);
+});
+
+test("a game page suggests its own game first", async () => {
+  const { owner } = await setup("party&first=meld");
+  assert(owner.view.party);
+  assert.equal(owner.view.first, "meld");
+  assert.equal((await setup("party&first=nope")).owner.view.first, undefined);
+});
+
 test("selection respects game capacity without evicting players", async () => {
   const { owner, join } = await setup("party");
   for (let i = 0; i < 7; i++) await join("Guest " + i);

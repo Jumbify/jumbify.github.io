@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch();
@@ -31,7 +32,7 @@ const assert = require("node:assert/strict");
       }).observe(document, { childList: true, subtree: true });
     });
     await tv.goto(process.argv[2] + "/partygames");
-    await tv.click("#knockout");
+    await host(tv, "knockout");
     await tv.waitForSelector("#qr canvas");
     for (const [i, p] of phones.entries()) {
       await p.goto(tv.url());
@@ -136,6 +137,7 @@ const assert = require("node:assert/strict");
     await a.mouse.down();
     await tv.waitForSelector(".ko-results");
     assert.match(await tv.innerText(".ko-results h2"), /Sky\s+wins/);
+    await finished(tv, "knockout");
     await tv.click("#reset");
     await tv.waitForSelector("#qr canvas");
     assert.deepEqual(errors, []);

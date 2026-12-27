@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -26,7 +27,7 @@ const assert = require("node:assert/strict");
     const home = process.argv[2] + "/partygames";
     async function start(id) {
       await tv.goto(home);
-      await tv.click("#" + id);
+      await host(tv, id);
       await tv.waitForSelector("#qr canvas");
       await Promise.all(
         phones.map(async (p, i) => {

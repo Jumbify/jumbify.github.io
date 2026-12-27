@@ -579,7 +579,7 @@ body.signal #room #locked { font-size: 1.15em; font-weight: 800; }
   body.signal.shared[data-phase] #room > .panel .verdict h3 { margin: 0; font-size: 1.9em; }
   .signal.shared .verdict .scope { height: 1.8em; margin-top: .3em; }
   .signal.shared .report:has(.standings > :nth-child(7)) .verdict .scope { display: none; }
-  .signal.shared .report > #reset { grid-column: 1 / -1; justify-self: start; }
+  .signal.shared .report > :is(#reset, #another) { grid-column: 1 / -1; justify-self: start; }
   .signal.shared .facts { grid-template-columns: auto auto; gap: 1.6em; white-space: nowrap; }
   .signal.shared .facts b { font-size: 1.5em; }
   /* The winner takes the top line, with the result under the wave. */

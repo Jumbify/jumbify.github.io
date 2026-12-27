@@ -17,7 +17,7 @@ body:not([data-page]) #home h1::after,
 }
 #home .intro {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.25fr 1fr;
   align-items: stretch;
   gap: clamp(16px, 2vw, 32px);
 }
@@ -29,7 +29,7 @@ body:not([data-page]) #home h1::after,
   border-radius: 24px;
   box-shadow: 4px 5px #241b40;
 }
-#home .intro h2, #browse {
+#home .intro h2, #browse h2 {
   font-size: clamp(23px, 2vw, 38px);
   font-weight: 900;
   line-height: 1.12;
@@ -40,7 +40,8 @@ body:not([data-page]) #home h1::after,
   grid-column: 1/-1;
 }
 #home #join {
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr) auto;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr);
+  align-content: center;
   background: #d6c7ff;
   gap: 12px;
   align-items: end;
@@ -57,8 +58,9 @@ body:not([data-page]) #home h1::after,
   min-height: 48px;
 }
 #home #join button {
+  grid-column: 1/-1;
   margin-bottom: 3px;
-  padding-inline: 16px;
+  background: white;
 }
 #home #code {
   letter-spacing: .08em;
@@ -66,36 +68,80 @@ body:not([data-page]) #home h1::after,
 }
 #home #partyHost {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  align-content: center;
+  gap: clamp(14px, 2vw, 28px);
   background: #a6efcf;
 }
-#home #partyHost p {
-  grid-column: 1/-1;
-  font-size: .95em;
-  color: inherit;
+#partyHost ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-weight: 700;
+  line-height: 1.25;
 }
-#home #partyHost button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5em;
-  margin: 0 0 3px;
-  padding-inline: 5px;
+#partyHost li { counter-increment: step; }
+#partyHost li::before {
+  content: counter(step);
+  display: block;
+  font-size: 1.7em;
+  font-weight: 900;
+  line-height: 1.1;
 }
-#home #partyHost .phones-only { background: white; }
-#partyHost svg {
-  width: 1.4em;
-  stroke: currentColor;
+#home #party {
+  margin-bottom: 4px;
+  padding-block: .6em;
+  font-size: clamp(23px, 2.4vw, 46px);
+  font-weight: 900;
+  letter-spacing: -.02em;
+}
+#browse { margin-bottom: 20px; }
+#browse h2 { margin: 0 0 4px; }
+#home #browse p { color: inherit; }
+
+/* Step one: TV or phones. */
+#setup { max-width: min(760px, 94vw); }
+#setup h2 { margin: 0; }
+#ways:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+#ways h2 { grid-column: 1/-1; }
+#ways button {
+  display: grid;
+  align-content: start;
+  gap: 4px 14px;
+  padding: 18px;
+  text-align: left;
+  background: #a6efcf;
+  color: #211a42;
+}
+#ways #phonesOnly { background: #d6c7ff; }
+#ways button:hover { filter: brightness(1.05); transform: translateY(-2px); }
+#ways svg {
+  width: 100%;
+  max-height: 130px;
+  margin-bottom: 8px;
+  stroke: #211a42;
   fill: none;
-  stroke-width: 2;
+  stroke-width: 3;
+  stroke-linejoin: round;
   stroke-linecap: round;
 }
-body[data-page] #home #partyHost, body[data-page] #browse,
+#ways b { font-size: 1.25em; font-weight: 900; line-height: 1.2; }
+#ways span { font-weight: 550; line-height: 1.35; }
+#tvTip:not([hidden]) { display: grid; gap: 16px; }
+#tvTip p { margin: 0; }
+#closeSetup { margin-top: 10px; }
+body[data-page] #browse,
 #home.invited :is(h1, #partyHost, #browse, #controllerHint) {
   display: none;
 }
-body[data-page] #home .intro, #home.invited .intro {
+#home.invited .intro {
   grid-template-columns: 1fr;
   max-width: 36em;
 }
@@ -117,6 +163,7 @@ body[data-page] #home .intro, #home.invited .intro {
   background: url(buddy.svg) center / contain no-repeat;
 }
 #home.invited h2 { text-align: center; }
+#home.invited #join button { background: #ffda54; }
 #home.invited #code { letter-spacing: .25em; }
 #hostForm h2, #hostForm p { margin: 0; }
 #hostForm .row { flex-wrap: wrap; }
@@ -127,26 +174,38 @@ body[data-page] #home .intro, #home.invited .intro {
 }
 [data-theme="dark"] #home #join { background: #393057; }
 [data-theme="dark"] #home #partyHost { background: #174442; }
+[data-theme="dark"] #ways button { background: #a6efcf; }
+[data-theme="dark"] #ways #phonesOnly { background: #d6c7ff; }
 [data-theme="dark"] #home .intro > * { border-color: #968cbf; }
 [data-theme="dark"] body:not([data-phase]) #status { background: #292543; }
 
-@media (max-width: 1000px) {
+@media (max-width: 850px) {
   #home .intro { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
-  #home #join { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
-  #home #join button { grid-column: 1/-1; }
-  #home #partyHost button { font-size: 15px; gap: 5px; }
-  #home .intro > * { border-radius: 18px; }
-  #home h1 { font-size: 36px; }
+  #home .intro > * { border-radius: 18px; padding: 14px; }
+  #partyHost ol { font-size: 14px; }
+  #home h1 { font-size: 36px; margin-bottom: 12px; }
+  #ways:not([hidden]) { grid-template-columns: 1fr; gap: 12px; }
+  #ways button { grid-template-columns: 76px 1fr; padding: 14px 12px; }
+  #ways svg { grid-row: span 2; margin: 0; align-self: center; }
+  /* On a phone, phones only is the likelier answer. */
+  #ways #phonesOnly { order: 1; }
+  #ways #tvHost { order: 2; }
 }
 @media (max-width: 370px) {
-  #partyHost svg { display: none; }
   #home h1 { font-size: 32px; }
 }
 @media (max-height: 440px) {
-  #home.invited .intro { margin: 0 auto; }
+  #home .intro { grid-template-columns: 1fr 1fr; gap: 12px; }
+  #home .intro > *, #home #join { padding: 10px 12px 12px; }
+  #home #partyHost { gap: 8px; }
+  #partyHost ol { font-size: 13px; }
+  #home h1 { font-size: 26px; margin-bottom: 6px; }
+  #ways svg { display: none; }
+  #home.invited .intro { grid-template-columns: 1fr; margin: 0 auto; }
   #home.invited #join { grid-template-columns: 1fr 1.2fr auto; max-width: none; }
+  #home.invited #join button { grid-column: auto; }
   #home.invited h2::before { display: none; }
 }
 
@@ -156,37 +215,52 @@ body[data-page] #home .intro, #home.invited .intro {
   padding: clamp(16px, 2.6vh, 32px);
   overflow-wrap: anywhere;
 }
-#room.party-room .lobby {
-  grid-template-columns: 2fr 3fr;
-  align-items: start;
+#room .gather.lobby {
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
 }
-#room.party-room .lobby > :first-child {
+#room .gather.lobby > :first-child {
   background: #ffde66;
+  text-align: center;
 }
-#room.party-room .lobby #qr canvas {
-  width: min(35vh, 90%);
+#room .gather #qr canvas {
+  width: min(44vh, 82%);
   background: white;
   padding: 10px;
-  margin: 8px auto;
+  margin: 10px auto;
   display: block;
 }
-#room.party-room .lobby strong {
-  font-size: min(7vh, 5vw);
-  line-height: 1.25;
+#room .gather :is(h2, p) { margin: 0; }
+#room .gather #count { font-size: 1.15em; font-weight: 700; }
+#room .gather strong {
+  display: block;
+  font: 900 min(9vh, 6vw)/1.2 system-ui, sans-serif;
+  letter-spacing: .08em;
+}
+#room .gather.lobby > :last-child {
+  display: flex;
+  flex-direction: column;
+  gap: .7em;
+}
+#room .gather .next {
+  display: grid;
+  gap: .5em;
+  margin-top: auto;
+  text-align: center;
+}
+#room #browseGames {
+  padding: .7em;
+  font-size: 1.25em;
 }
 #room.party-room #invite {
   font-size: max(16px, .9em);
   font-weight: 800;
   text-underline-offset: .2em;
 }
-#room.party-room h3 {
-  margin: .35em 0;
-  font-size: 1.35em;
-}
 #room.party-room .crew {
   display: flex;
   flex-wrap: wrap;
-  gap: .35em;
+  gap: .45em;
 }
 body #room.party-room .crew .person {
   display: inline-flex;
@@ -220,39 +294,102 @@ body #room.party-room .crew .person {
   border-radius: 0 0 50% 50%;
 }
 .person:nth-child(even) .face { border-radius: 32%; transform: rotate(9deg); }
-#room.party-room #gameChoices button {
+
+/* Step three: everyone browses, friends vote, the host chooses. */
+.browse-head {
   display: flex;
   align-items: center;
-  text-align: left;
-  gap: .65em;
-  background: var(--tile, #ffda54);
-  padding: .45em .68em;
-  color: #211a42;
-  border: 2px solid;
-  box-shadow: 0 3px #211a42;
+  justify-content: space-between;
+  gap: 1em 2em;
+  margin-bottom: 1em;
 }
-#gameChoices button:nth-child(5n+1) { --tile: #ffabb5; }
-#gameChoices button:nth-child(5n+2) { --tile: #91ebd6; }
-#gameChoices button:nth-child(5n+3) { --tile: #c6b6ff; }
-#gameChoices button:nth-child(5n+5) { --tile: #93d6ff; }
-#gameChoices button::after { content: "›"; margin-left: auto; font-size: 1.35em; }
-#gameChoices button:disabled::after { content: none; }
-#gameChoices button:enabled:hover { filter: brightness(1.07); transform: translateY(-2px); }
-#gameChoices button:enabled:active { transform: translateY(2px); }
-#gameChoices button small {
+#room .browse-head :is(h2, p) { margin: 0; }
+.late {
+  display: flex;
+  align-items: center;
+  gap: .8em;
+  line-height: 1.2;
+}
+#room .late strong {
+  display: block;
+  font: 900 1.7em/1.1 system-ui, sans-serif;
+  letter-spacing: .06em;
+}
+.late #qr canvas {
+  display: block;
+  width: 5em;
+  height: auto;
+  padding: 4px;
+  border-width: 2px;
+  border-radius: 8px;
+  background: white;
+}
+#gameChoices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .9em;
+}
+#room #gameChoices button {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: .5em .5em .7em;
+  text-align: left;
+  line-height: 1.25;
+  font-size: 1em;
+  font-weight: 550;
+  background: white;
+  color: #211a42;
+}
+#gameChoices .cover {
+  width: 100%;
+  margin-bottom: .5em;
+  border-radius: 10px;
+}
+#gameChoices button > b { font-size: 1.2em; font-weight: 900; }
+#room #gameChoices small {
+  font-size: .85em;
+  font-weight: 650;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 650;
-  margin-top: 3px;
 }
+#room #gameChoices p { margin: .35em 0 0; font-size: .85em; }
+#gameChoices .short-handed .cover { filter: saturate(.35) opacity(.75); }
+#gameChoices button:enabled:hover { transform: translateY(-3px); }
+#gameChoices button:enabled:active { transform: translateY(2px); }
+#room #gameChoices button[aria-pressed="true"] {
+  background: #ffde66;
+  outline: 4px solid #7246f6;
+}
+#gameChoices .votes:not(:empty) {
+  position: absolute;
+  top: .3em;
+  left: .3em;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - .6em);
+  padding: .2em .55em .2em .25em;
+  border-radius: 2em;
+  background: white;
+  color: #211a42;
+  font-weight: 800;
+  font-size: .9em;
+}
+#gameChoices .votes .face { width: 1.4em; }
+#gameChoices .votes .face + .face { margin-left: -.55em; }
+#gameChoices .votes .face:nth-of-type(n+7) { display: none; }
+#gameChoices .votes > :last-child { margin-left: .35em; white-space: nowrap; }
 #room.party-room .buddy {
   display: block;
   width: min(38vw, 160px);
   margin: 0 auto 1em;
 }
-#room.party-room .joined:has(.buddy) .lobby-head { text-align: center; }
+#room.party-room .joined:has(.buddy) .panel { text-align: center; }
 #room.party-room .joined:has(.buddy) .crew { justify-content: center; }
-#room.party-room .waiting { font-weight: 900; margin-bottom: .3em; }
+#room .gather .waiting { font-weight: 900; }
+#room .joined.gather .panel > * + * { margin-top: .5em; }
 
 @media (prefers-reduced-motion: no-preference) {
   .buddy { animation: bob 3s ease-in-out infinite; }
@@ -262,25 +399,51 @@ body #room.party-room .crew .person {
   }
 }
 @media (min-width: 851px) {
-  #room.party-room .lobby .panel:last-child { font-size: clamp(14px, 2.3vh, 30px); }
-  #room.party-room .lobby .crew { font-size: .94em; }
-  #room.party-room .lobby .crew:has(.person:nth-child(10)) { font-size: .83em; }
-  #room.party-room .lobby .crew p { margin: 0; }
+  #room.party-room { font-size: clamp(14px, min(2.4vh, 1.5vw), 52px); }
+  #room .gather h2, #room .browse h2 { font-size: 2em; }
+  #room .gather.lobby > * { min-height: 76vh; }
+  #room .gather .crew { font-size: 1.35em; }
+  #room .gather .crew:has(.person:nth-child(9)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: .95em;
+  }
+}
+/* Keep all ten games on one TV screen. */
+@media (min-width: 851px) and (min-height: 600px) {
+  .shared #room.party-room:has(.browse) { font-size: min(2.25vh, 1.27vw); }
+  .shared #gameChoices { grid-auto-rows: 1fr; }
+  .shared #gameChoices .cover { aspect-ratio: 1.95; }
+  .shared .browse-head { margin-bottom: .6em; }
 }
 @media (max-width: 850px) {
-  #room.party-room .lobby { grid-template-columns: 1fr; }
-  #room.party-room .lobby strong { font-size: 2.5em; }
+  #room .gather.lobby { grid-template-columns: 1fr; gap: 16px; }
+  /* The code sits beside the QR so names and the next step stay on screen. */
+  #room .gather.lobby > :first-child {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    gap: 2px 14px;
+  }
+  #room .gather.lobby > :first-child h2 { grid-column: 1/-1; }
+  #room .gather #qr { grid-row: 2 / span 2; }
+  #room .gather #qr canvas { width: min(44vw, 230px); margin: 6px 0 0; padding: 8px; }
+  #room .gather strong { align-self: end; font-size: min(8vw, 48px); letter-spacing: .03em; white-space: nowrap; }
+  #room .gather #invite { align-self: start; }
+  #room .gather.lobby > :first-child p { grid-column: 1/-1; order: 1; margin-top: 8px; font-size: .9em; }
+  .browse-head { flex-wrap: wrap; }
+  .browse-head .late { width: 100%; justify-content: space-between; }
+  #gameChoices { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 }
 @media (max-width: 480px) {
-  #room.party-room #gameChoices button { padding: .62em .45em; gap: 0; }
-  #gameChoices button::after { content: none; }
-  #room.party-room .phone-invite { gap: .6em; }
+  #gameChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Invited guests only need the room and nickname fields. */
 main:has(#home.invited:not([hidden])) #partyPass {
   display: none;
 }
+/* Starting a lobby is the main thing to press here. */
 #partyPass:not([hidden]) {
   font-size: clamp(14px, 1.5vw, 18px);
   background: #9176e01c;
@@ -294,23 +457,23 @@ main:has(#home.invited:not([hidden])) #partyPass {
   min-height: 40px;
   margin-bottom: 3px;
 }
+body:not([data-phase]) #partyPass #openPass {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-decoration: underline;
+}
 body.shared[data-phase="lobby"] #partyPass:not([hidden]) {
   margin-bottom: 6px;
   padding-block: 3px;
 }
-@media (min-width: 851px) and (max-height: 800px) {
-  .shared #room.party-room .lobby:has(.person:nth-child(10)) #gameChoices button {
-    padding-block: .25em;
-    min-height: 42px;
-  }
-}
-
 /* Keep the invitation and roster first on guest phones. */
-main:has(#room.party-room:not([hidden]) .buddy) {
+main:has(#room.party-room:not([hidden]) :is(.buddy, .browse)) {
   display: flex;
   flex-direction: column;
 }
-main:has(#room.party-room .buddy) #partyPass {
+main:has(#room.party-room :is(.buddy, .browse)) #partyPass {
   order: 1;
   margin-top: 20px;
 }

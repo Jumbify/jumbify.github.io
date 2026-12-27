@@ -1,6 +1,7 @@
 // Doodle Dash: the drawing's size, sharpness and accuracy on every screen,
 // in a full room with awkward names.
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 const url = process.argv[2] + "/partygames";
 const shots = process.argv[3];
@@ -69,7 +70,7 @@ const handhelds = [[390, 780], [320, 568], [740, 340], [568, 320], [768, 1024], 
   try {
     const tv = await open(tvs[0]);
     await tv.goto(url);
-    await tv.click("#create");
+    await host(tv, "create");
     await tv.waitForSelector("#qr canvas");
     const phones = [];
     for (let i = 0; i < 10; i++) {

@@ -1,72 +1,160 @@
+// The way in: start a lobby, choose TV or phones, gather, browse, then play.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
+  const mobile = { width: 360, height: 800 };
+  async function open(viewport) {
+    const page = await browser.newPage({ viewport });
+    page.on("pageerror", e => errors.push(e.message));
+    page.setDefaultTimeout(5000);
+    return page;
+  }
+  const wide = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   try {
     const hub = process.argv[2] + "/partygames";
+    // A card starts the same lobby with its game lined up. Cancelling forgets it.
+    const solo = await open({ width: 1280, height: 720 });
+    await solo.goto(hub);
+    await solo.click('[data-game="meld"] [data-first]');
+    assert.match(await solo.innerText("#setupTitle"), /Mind Meld/);
+    await solo.click("#closeSetup");
+    await solo.click("#party");
+    assert.equal(await solo.innerText("#setupTitle"), "Where are you playing?");
+    await solo.click("#closeSetup");
+    await solo.click('[data-game="meld"] [data-first]');
+    await solo.click("#tvHost");
+    await solo.waitForSelector(".gather #qr canvas");
+    for (const name of ["Ann", "Bo"]) {
+      const page = await open(mobile);
+      await page.goto(solo.url());
+      await page.fill("#name", name);
+      await page.click("#join button");
+      await page.getByText("First up: Mind Meld").waitFor();
+    }
+    assert.match(await solo.innerText("#browseGames"), /Play Mind Meld/);
+    assert(await solo.isVisible("#allGames"));
+    await solo.click("#browseGames");
+    await solo.waitForSelector("#start");
+    assert(new URL(solo.url()).pathname.endsWith("/mind-meld"));
+
     for (const phones of [false, true]) {
-      const mobile = { width: 360, height: 800 };
-      const host = await browser.newPage({
-        viewport: phones ? mobile : { width: 1280, height: 720 },
-      });
-      const guest = await browser.newPage({ viewport: mobile });
-      for (const page of [host, guest]) {
-        page.on("pageerror", e => errors.push(e.message));
-        page.setDefaultTimeout(5000);
-      }
+      const host = await open(phones ? mobile : { width: 1280, height: 720 });
+      const guest = await open(mobile);
+      const names = ["Casey", "Christopher Wu 1"];
       await host.goto(hub);
       for (const [width, height] of [[320, 568], [568, 320], [1024, 768]]) {
         await guest.setViewportSize({ width, height });
         await guest.goto(hub);
-        const box = await guest.locator("#join").boundingBox();
-        assert(box.y + box.height <= height, "Join fits at width " + width);
-        assert(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        for (const id of ["#party", "#join"]) {
+          const box = await guest.locator(id).boundingBox();
+          assert(box.y + box.height <= height, id + " fits at width " + width);
+        }
+        assert(await wide(guest));
+        await guest.click("#party");
+        assert(await guest.locator("#setup").evaluate(d => d.scrollWidth <= d.clientWidth));
+        await guest.click("#closeSetup");
       }
       await guest.setViewportSize(mobile);
       await guest.fill("#code", "ab2cd");
       assert.equal(await guest.inputValue("#code"), "AB2CD");
+      await host.click("#party");
       if (phones) {
-        await host.click("#partyHost .phones-only");
+        // A phone that picks TV is told where to go first.
+        await host.click("#tvHost");
+        assert(await host.isVisible("#tvHere"));
+        await host.click("#closeSetup");
+        await host.click("#party");
+        await host.click("#phonesOnly");
         await host.fill("#hostName", "Taylor");
         await host.click("#hostForm button");
-      } else await host.click("#party");
-      await host.waitForSelector("#gameChoices button");
+      } else await host.click("#tvHost");
+      await host.waitForSelector(".gather #qr canvas");
+      assert(await host.isDisabled("#browseGames"));
+      assert.equal(await host.locator("#gameChoices").count(), 0);
       const invite = host.url();
-      await host.focus('[data-pick="likely"]');
       await guest.goto(invite);
       await guest.waitForSelector("#name:focus");
       assert(await guest.isHidden("#partyHost"));
       assert(await guest.isHidden("#library"));
       assert.equal(await guest.inputValue("#code"), new URL(invite).searchParams.get("room"));
-      await guest.fill("#name", "Casey");
-      await guest.click("#join button");
-      await guest.waitForSelector("#room .person");
-      assert.equal(await guest.locator("#gameChoices").count(), 0);
+      const guests = [guest, await open(mobile)];
+      await guests[1].goto(invite);
+      for (const [i, page] of guests.entries()) {
+        await page.fill("#name", names[i]);
+        await page.click("#join button");
+        await page.waitForSelector(".gather .person");
+        assert.equal(await page.locator("#browseGames").count(), 0);
+      }
       assert.match(await guest.innerText(".crew"), /Casey \(you\)/);
-      await host.waitForSelector(".crew .person", { state: "visible" });
-      await host.getByText("Casey", { exact: true }).waitFor();
-      assert(await host.isVisible('[data-pick="likely"]:focus'));
-      assert(await host.isVisible("#invite"));
+      await host.waitForSelector("#browseGames:enabled");
+      await host.focus("#browseGames");
       await host.reload();
-      await host.waitForSelector("#gameChoices button");
-      assert.equal(await host.locator("#gameChoices button").count(), 10);
-      for (const id of ["likely", "knockout", "signal", "create"]) {
+      await host.waitForSelector("#browseGames:enabled");
+      assert(await wide(host));
+
+      // Every screen moves to the games together. Votes show up for everyone.
+      await host.click("#browseGames");
+      for (const page of [host, ...guests]) {
+        await page.waitForSelector(".browse");
+        assert.equal(await page.locator("#gameChoices button").count(), 10);
+        assert(await wide(page));
+      }
+      await host.focus('[data-pick="likely"]');
+      for (const page of guests) await page.click('[data-pick="likely"]');
+      await host.getByText("2 votes").waitFor();
+      assert(await host.isVisible('[data-pick="likely"]:focus'));
+      await guest.waitForSelector('[data-pick="likely"][aria-pressed=true]');
+      await guest.click('[data-pick="likely"]');
+      await host.getByText("1 vote", { exact: true }).waitFor();
+      assert(await host.isVisible(".browse"));
+      await host.click("#gather");
+      await guest.waitForSelector(".gather");
+      await host.click("#browseGames");
+      await host.reload();
+      await host.waitForSelector(".browse");
+
+      for (const id of ["likely", "knockout", "short-fuse", "create"]) {
         await host.click('[data-pick="' + id + '"]');
         await host.waitForSelector("#start");
         await guest.waitForURL(host.url());
         assert.equal(await guest.locator("#changeGame").count(), 0);
-        assert.equal(await host.locator(".crew .person").count(), phones ? 2 : 1);
-        assert(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await host.locator(".crew .person").count(), phones ? 3 : 2);
+        assert(await wide(host));
         await host.click("#changeGame");
         await guest.waitForURL(invite);
-        await host.waitForSelector("#gameChoices button");
-        assert(await host.locator(".crew").getByText("Casey").isVisible());
+        await host.waitForSelector(".browse");
         assert.deepEqual(errors, []);
       }
-      await guest.close();
-      await host.close();
+
+      // The TV keeps all ten games, or a full room, on one screen.
+      if (!phones) {
+        for (let i = 2; i < 16; i++) {
+          const page = await open(mobile);
+          await page.goto(invite);
+          await page.fill("#name", "W".repeat(14) + String(i).padStart(2, 0));
+          await page.click("#join button");
+          await page.waitForSelector("#room .browse");
+          if (i % 2) await page.click('[data-pick="likely"]');
+        }
+        const fits = async label => {
+          for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [3840, 2160]]) {
+            await host.setViewportSize({ width, height });
+            const spare = await host.evaluate(() => innerHeight - document.documentElement.scrollHeight);
+            assert(spare >= 0 && await wide(host), `${label} overflows at ${width}: ${spare}`);
+          }
+          await host.setViewportSize({ width: 1280, height: 720 });
+        };
+        await host.waitForSelector('[data-pick="knockout"]:disabled');
+        await fits("Games");
+        await host.click("#gather");
+        await host.waitForSelector(".gather .person:nth-child(16)");
+        await fits("Full lobby");
+      }
+      for (const context of browser.contexts()) await context.close();
+      console.log(phones ? "Phones only" : "TV", "passed");
     }
   } finally {
     await browser.close();

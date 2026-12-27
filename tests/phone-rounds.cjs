@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -13,9 +14,7 @@ const assert = require("node:assert/strict");
     }));
     const [owner, ...guests] = phones;
     await owner.goto(process.argv[2] + "/partygames/most-likely");
-    await owner.click("article:visible .phones-only");
-    await owner.fill("#hostName", "Fox");
-    await owner.click("#hostForm button:first-child");
+    await host(owner, "likely", "Fox");
     await owner.waitForSelector("#qr canvas");
     await owner.getByText("Custom", { exact: true }).click();
     await owner.fill("#prompts textarea", "become a DJ\npaint a portrait");
