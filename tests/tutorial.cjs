@@ -51,6 +51,7 @@ const assert = require("node:assert/strict");
       "bluff",
       "short-fuse",
       "knockout",
+      "duck",
     ]) {
       await start(id);
       await Promise.all(

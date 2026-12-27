@@ -88,7 +88,7 @@ html[data-theme="dark"] body {
 
 /* Each game's stylesheet sets its own backdrop for both appearances:
    --day, --night and the dark panel color --night-panel. */
-[data-theme="light"] body:is([data-mode], .arcade, .signal, .fuse) {
+[data-theme="light"] body:is([data-mode], .arcade, .odd, .signal, .fuse) {
   background: var(--day);
   color: #211a42;
 }

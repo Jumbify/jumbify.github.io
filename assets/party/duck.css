@@ -1,0 +1,618 @@
+/* A sunny bathroom around a pool full of identical ducks. Yellow, round and
+   bubbly. The only game where the water is the whole screen. */
+body.odd {
+  --day: linear-gradient(#ffe066, #ffd02e) fixed;
+  --night: linear-gradient(#0d4f6e, #083349) fixed;
+  --night-panel: #0f4059;
+  --ink: #4a2c05;
+  --round: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  --enter: od-float;
+  --join: od-pop;
+  --gain: od-pop;
+  min-height: 100dvh;
+}
+[data-theme="dark"] body.odd {
+  --ink: #fff3c4;
+}
+[data-game="duck"] {
+  --paper: #0f86b8;
+  --text: #fff;
+  --accent: #ffd32e;
+}
+#library [data-game="duck"] h2 {
+  font: 900 clamp(40px, 4.8vw, 74px)/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  letter-spacing: -0.04em;
+  color: #ffe26a;
+}
+#home #library #duckRules {
+  color: white;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-decoration: underline;
+  padding-inline: 0;
+}
+.cover.duck-art {
+  background:
+    radial-gradient(ellipse 34% 22% at 22% 88%, #ffffff40 96%, transparent),
+    radial-gradient(ellipse 60% 30% at 74% 78%, #ffffff30 97%, transparent),
+    #43bdee;
+}
+.cover.duck-art::before,
+.cover.duck-art::after {
+  display: none;
+}
+.cover.duck-art div {
+  top: 22%;
+  font: 900 19cqw/0.86 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  letter-spacing: -0.05em;
+  transform: rotate(-6deg);
+  -webkit-text-stroke: 1.5cqw #4a2c05;
+  text-shadow: 0 1.4cqw #4a2c05;
+}
+.cover.duck-art em {
+  padding: 0;
+}
+.cover.duck-art img {
+  width: 60%;
+  top: 6%;
+  right: -3%;
+  transform: none;
+  filter: none;
+}
+
+body.odd[data-phase] #room :is(h2, .panel h3),
+body.odd dialog h2 {
+  font-family: var(--round);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+[data-theme="light"] body.odd :is(#room .panel, dialog) {
+  color: #3a2405;
+}
+[data-theme="dark"] body.odd #room :is(.panel, .lobby .panel:first-child) :is(h2, h3) {
+  color: #ffe26a;
+}
+body.odd[data-phase] :is(#room .panel, dialog) {
+  border: 0;
+  border-radius: 28px;
+  box-shadow: none;
+}
+body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #dash) {
+  border: 0;
+  border-radius: 999px;
+  background: #ff5f8d;
+  color: #35101d;
+  font-family: var(--round);
+  font-weight: 900;
+  box-shadow: 0 6px #a32a52;
+}
+body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #dash):is(:active, :disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px #a32a52;
+}
+
+/* Bubbles drift up behind every screen. */
+.odd > .backdrop {
+  display: block;
+}
+.odd > .backdrop i {
+  position: absolute;
+  bottom: -20vmax;
+  left: calc(var(--x) * 1%);
+  width: var(--w);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.5vmax solid #ffffff70;
+  background: radial-gradient(circle at 32% 28%, #ffffffb0 0 9%, #ffffff28 10%);
+  animation: od-rise 22s calc(var(--x) * -0.31s) linear infinite;
+}
+.odd[data-phase="playing"] > .backdrop {
+  display: none;
+}
+[data-theme="dark"] .odd > .backdrop i {
+  opacity: 0.3;
+}
+.odd > .backdrop i:nth-child(1) { --x: 6; --w: 9vmax; }
+.odd > .backdrop i:nth-child(2) { --x: 27; --w: 5vmax; }
+.odd > .backdrop i:nth-child(3) { --x: 48; --w: 12vmax; }
+.odd > .backdrop i:nth-child(4) { --x: 71; --w: 6vmax; }
+.odd > .backdrop i:nth-child(5) { --x: 88; --w: 10vmax; }
+
+/* The tub fills to the brim, then drains away. */
+.odd > .wipe {
+  display: block;
+  top: -14vh;
+  background: linear-gradient(#8bdcf8, #43bdee 18vh);
+  mask:
+    radial-gradient(circle at 50% 7vh, #000 7vh, transparent 7.1vh) 0 0 / 11vh 14vh repeat-x,
+    linear-gradient(#000 0 0) 0 7vh / 100% 100% no-repeat;
+  animation: od-fill 760ms both;
+}
+
+/* Everything during a round uses the full screen. */
+.odd:not([data-phase="lobby"], [data-phase="tutorial"]) header {
+  display: none;
+}
+body.odd[data-phase]:not([data-phase="lobby"], [data-phase="tutorial"]) main {
+  padding: 0;
+}
+.od-stage,
+.od-phone,
+.od-results {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow: clip;
+  color: var(--ink);
+  font-family: var(--round);
+}
+body.odd[data-phase] #room :is(.od-stage, .od-phone, .od-results) small {
+  font: 800 1em var(--round);
+  color: inherit;
+  background: none;
+  transform: none;
+  padding: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.od-mini {
+  flex: none;
+  width: 2em;
+  height: 2em;
+}
+
+/* TV */
+.od-stage {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5vw;
+  padding: 2.5vh 2.5vw 2.5vh 2.5vh;
+  box-sizing: border-box;
+  font-size: min(2.6vh, 1.5vw);
+}
+.od-stage canvas {
+  width: min(calc(95vh * 1.3), 70vw);
+  aspect-ratio: 1.3;
+  box-sizing: border-box;
+  border: 1.6vh solid white;
+  border-radius: 6vh;
+  background: #43bdee;
+  box-shadow: 0 0.9vh #0000002b;
+}
+.od-stage aside p {
+  margin: 0;
+  font-weight: 700;
+}
+body.odd[data-phase] #room .od-clock {
+  margin: 0;
+  font-size: 5em;
+  line-height: 1;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+body.odd[data-phase] #room .od-clock.od-late {
+  color: #c4203f;
+}
+[data-theme="dark"] body.odd[data-phase] #room .od-clock.od-late {
+  color: #ff9db1;
+}
+.od-stage #tip {
+  min-height: 3.9em;
+  margin-top: 0.6em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.od-best > div {
+  display: flex;
+  gap: 0.5em;
+  margin: 0.5em 0 1em;
+}
+.od-best i {
+  width: 1.5em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.2em solid currentColor;
+  box-sizing: border-box;
+}
+.od-best i.on {
+  background: #ff5f8d;
+  animation: od-pop 340ms backwards;
+}
+.od-names {
+  display: grid;
+  gap: 0.15em;
+  margin-bottom: 0.8em;
+}
+.od-names > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  font-weight: 800;
+}
+.od-names span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.od-names .out {
+  opacity: 0.55;
+}
+.od-names .out span {
+  text-decoration: line-through 0.14em;
+}
+.od-names .out svg {
+  transform: rotate(180deg);
+  transition: transform 300ms;
+}
+.odd #room .od-stage button {
+  font-size: 0.8em;
+}
+
+/* Phones */
+.od-phone {
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+body.odd[data-phase] #room .od-phone h2 {
+  margin: 0;
+  font-size: clamp(26px, 9vmin, 44px);
+  color: inherit;
+  max-width: 88vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.od-toys {
+  display: flex;
+  justify-content: center;
+  gap: 2vw;
+}
+.od-toys svg {
+  width: min(16vw, 11dvh);
+  height: auto;
+  filter: grayscale(1) opacity(0.35);
+}
+[data-theme="dark"] .od-toys svg:not(.found) {
+  filter: grayscale(1) brightness(1.7) opacity(0.45);
+}
+.od-toys svg.found {
+  filter: none;
+  animation: od-pop 340ms;
+}
+.od-phone > p {
+  margin: 0;
+  min-height: 2.5em;
+  max-width: 22em;
+  font-weight: 800;
+  font-size: clamp(18px, 5.4vmin, 28px);
+  line-height: 1.25;
+}
+.od-pad {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+.od-phone #stick {
+  width: min(48vw, 34dvh);
+  background: #43bdee;
+  border: 6px solid white;
+}
+.od-phone #stick i {
+  background: #ffd32e;
+  box-shadow: inset 0 -7px #0000002b;
+}
+body.odd[data-phase] #room .od-pad #dash {
+  width: min(34vw, 25dvh);
+  height: min(34vw, 25dvh);
+  padding: 0;
+  font-size: min(8vw, 6dvh);
+  line-height: 1.05;
+}
+.od-pad #dash span {
+  display: block;
+  font-size: 0.45em;
+  font-weight: 800;
+}
+.od-phone[data-stage="3"] .od-toys {
+  opacity: 0.4;
+}
+/* The pool and both thumbs stay on screen together. */
+.od-handheld {
+  padding: max(6px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+  gap: 4px;
+}
+.od-handheld canvas {
+  width: min(100vw - 16px, 52dvh);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 5px solid white;
+  border-radius: 22px;
+  background: #43bdee;
+}
+.od-handheld .od-toys svg {
+  width: min(13vw, 6dvh);
+}
+.od-handheld > p {
+  font-size: min(4.6vw, 2.6dvh);
+  min-height: 1.25em;
+}
+.od-handheld #stick {
+  width: min(42vw, 25dvh);
+}
+body.odd[data-phase] #room .od-handheld .od-pad #dash {
+  width: min(30vw, 19dvh);
+  height: min(30vw, 19dvh);
+}
+body.odd #room .od-top button.quiet {
+  min-height: 0;
+  padding: 2px 4px;
+  font-size: 14px;
+}
+@media (orientation: landscape) {
+  .od-phone:not(.od-handheld) .od-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .od-phone:not(.od-handheld) .od-toys svg {
+    width: 15dvh;
+  }
+  .od-phone:not(.od-handheld) > p {
+    min-height: 1.25em;
+    max-width: none;
+  }
+  .od-phone #stick {
+    width: 48dvh;
+  }
+  body.odd[data-phase] #room .od-pad #dash {
+    width: 38dvh;
+    height: 38dvh;
+    font-size: 9dvh;
+  }
+  /* Stick, pool, button, left to right. */
+  .od-handheld {
+    display: grid;
+    grid-template: auto auto 1fr auto / minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+  }
+  .od-handheld canvas {
+    grid-area: 1 / 2 / 5 / 3;
+    width: calc(100dvh - 18px);
+  }
+  .od-handheld .od-top {
+    grid-area: 1 / 1;
+  }
+  .od-handheld .od-toys {
+    grid-area: 1 / 3;
+  }
+  .od-handheld .od-toys {
+    gap: 4px;
+  }
+  .od-handheld .od-toys svg {
+    width: 3.4vw;
+  }
+  .od-handheld > p {
+    grid-area: 2 / 3;
+    font-size: 14px;
+    min-height: 3.75em;
+  }
+  .od-handheld .od-pad {
+    display: contents;
+  }
+  .od-handheld #stick {
+    grid-area: 3 / 1 / 5 / 2;
+    width: min(20vw, 50dvh);
+  }
+  body.odd[data-phase] #room .od-handheld .od-pad #dash {
+    grid-area: 3 / 3 / 5 / 4;
+    width: min(20vw, 40dvh);
+    height: min(20vw, 40dvh);
+  }
+}
+
+/* Results: the winner floats on the pool, the scores beside it. */
+.od-results {
+  --drop: calc(200ms + var(--since, -9s));
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+}
+.od-pool {
+  display: grid;
+  place-items: end center;
+  height: 30dvh;
+}
+.od-pool > div {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.od-duck {
+  display: block;
+  width: calc(min(46vw, 27dvh) / (0.55 + var(--ducks) * 0.45));
+  height: auto;
+  margin-bottom: -2%;
+  animation:
+    od-splash 700ms var(--drop) cubic-bezier(0.3, 1.4, 0.5, 1) backwards,
+    od-bob 2.6s calc(var(--drop) + 700ms) ease-in-out infinite;
+}
+.od-duck {
+  overflow: visible;
+}
+.od-over {
+  rotate: 180deg;
+}
+.od-verdict {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 70dvh;
+  padding: 26px 20px 20px;
+  text-align: center;
+  color: white;
+  background: #0b75a5;
+  border-radius: 34px 34px 0 0;
+}
+[data-theme="dark"] .od-verdict {
+  background: #0b75a5;
+}
+body.odd[data-phase] #room .od-results h2 {
+  margin: 0.1em 0;
+  font-size: clamp(32px, 10vw, 60px);
+  line-height: 1;
+  color: #ffe26a;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.od-results p {
+  margin: 0.5em 0;
+}
+.od-story {
+  font-weight: 700;
+}
+.od-story span {
+  display: inline-block;
+  margin: 0 0.7em;
+}
+.od-results .standings {
+  gap: 2px;
+  text-align: left;
+}
+.od-results .standings div {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.1em 1em 0.1em 0.8em;
+  font-weight: 800;
+  color: white;
+}
+.od-results .standings span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.od-results .standings i {
+  opacity: 1;
+}
+.od-results .standings .lead {
+  background: #ffd32e;
+  color: #3a2405;
+}
+.od-results > #music {
+  position: absolute;
+  right: 1vw;
+  top: 1.5vh;
+  color: white;
+}
+@media (orientation: landscape) {
+  .od-results {
+    grid-template-columns: 34% minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .od-pool {
+    height: 100dvh;
+    place-items: center;
+  }
+  .od-pool > div {
+    flex-wrap: wrap;
+  }
+  .od-duck {
+    width: calc(min(30vw, 60dvh) / (0.55 + var(--ducks) * 0.45));
+  }
+  .od-verdict {
+    min-height: 100dvh;
+    border-radius: 34px 0 0 34px;
+    padding-block: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  body:not(.shared) .od-results .standings {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 4px 0;
+    font-size: 15px;
+  }
+  body.odd[data-phase]:not(.shared) #room .od-results h2 {
+    font-size: min(6vw, 11vh);
+  }
+  body:not(.shared) .od-results p {
+    margin: 2px 0;
+    font-size: 15px;
+  }
+}
+@media (min-width: 851px) {
+  .shared .od-results {
+    font-size: min(2.7vh, 1.6vw);
+  }
+  .shared .od-verdict {
+    border-radius: 6vh 0 0 6vh;
+    text-align: left;
+    align-items: flex-start;
+    padding: 4vh 5vw;
+  }
+  body.odd[data-phase].shared #room .od-results h2 {
+    font-size: min(11vh, 6.4vw);
+  }
+  .shared .od-story span {
+    margin: 0 1.4em 0 0;
+  }
+  .shared .od-results .standings {
+    width: min(100%, 26em);
+    margin: 0.8em 0;
+  }
+  /* A big room gets two columns and a smaller headline. */
+  .shared .od-results .standings:has(> :nth-child(6)) {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1em;
+  }
+  body.odd[data-phase].shared #room .od-results:has(.standings > :nth-child(6)) h2 {
+    font-size: min(8.5vh, 5vw);
+  }
+  body.odd[data-phase].shared #room .od-results #reset {
+    font-size: 1.5em;
+    padding: 0.4em 1.2em;
+  }
+}
+
+@keyframes od-rise {
+  to { transform: translate(4vw, calc(-130vh - 20vmax)); }
+}
+@keyframes od-fill {
+  from { transform: translateY(116%); animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
+  45%, 52% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  to { transform: translateY(116%); }
+}
+@keyframes od-float {
+  from { opacity: 0; transform: translateY(1.6em); }
+}
+@keyframes od-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  60% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes od-splash {
+  from { opacity: 0; transform: translateY(70%) rotate(-24deg) scale(0.6); }
+}
+@keyframes od-bob {
+  50% { transform: translateY(-4%) rotate(-5deg); }
+}

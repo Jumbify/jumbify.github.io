@@ -1,6 +1,7 @@
 import { loop, realtime, controller } from "./realtime.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 import { age, gains } from "./motion.js";
+import { tone, soundButton } from "./sound.js";
 
 const colors = [
   "#ff5979",
@@ -270,29 +271,6 @@ function painter(canvas, world, players) {
   return { draw, burst };
 }
 
-let audio,
-  muted = false;
-export function enableSound() {
-  if (!window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-    audio.resume().catch(() => {});
-  } catch {}
-}
-function tone(hz, end, duration) {
-  if (muted || audio?.state !== "running") return;
-  const osc = audio.createOscillator(),
-    volume = audio.createGain(),
-    t = audio.currentTime;
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(hz, t);
-  osc.frequency.exponentialRampToValueAtTime(end, t + duration);
-  volume.gain.setValueAtTime(0.12, t);
-  volume.gain.exponentialRampToValueAtTime(0.001, t + duration);
-  osc.connect(volume).connect(audio.destination);
-  osc.start();
-  osc.stop(t + duration);
-}
 let current;
 export function dispose() {
   current?.close();
@@ -451,15 +429,7 @@ export function knockout(room, g, send, escape) {
     room.querySelector("#reset").onclick = () => {
       if (confirm("Leave the match and clear scores?")) send({ type: "reset" });
     };
-    const sound = room.querySelector("#sound");
-    const label = () =>
-      (sound.textContent = muted || !audio ? "Enable effects" : "Mute effects");
-    sound.onclick = () => {
-      muted = audio ? !muted : false;
-      if (!muted) enableSound();
-      label();
-    };
-    label();
+    soundButton(room.querySelector("#sound"));
   }
   if (!host && !g.phonesOnly) return;
   world = arena(players.length, round);

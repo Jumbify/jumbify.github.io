@@ -78,7 +78,7 @@ phone flow. Run the unrestricted browser suites without billing settings.
 ### Playing and hosting
 
 Use the moon or sun in the header to switch themes. The initial theme follows
-the device preference. Each browser remembers its choice across all ten games.
+the device preference. Each browser remembers its choice across all games.
 
 For Xbox Edge, open /partygames and enable Game controls if prompted.
 Use the D-pad or left stick to highlight a control, A to select and B to
@@ -117,11 +117,12 @@ built once and updated in place, so people joining or voting never interrupt a t
 
 Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions.
 With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
-to start each of the ten games from its own page. Use the same URL with these browser checks.
+to start each game from its own page. Use the same URL with these browser checks.
 
 - `tests/shared-party.cjs` checks starting, joining, voting, game changes, reconnects and a full TV lobby in both hosting modes. Other suites open a room for one game directly with `tests/lobby.cjs`.
 - `tests/phone-matches.cjs` plays nine games through results and reset. Append game IDs
   to select individual games, for example `node tests/phone-matches.cjs http://localhost:8787 signal agent`.
+- `tests/duck.cjs` plays Odd Duck in both hosting modes.
 - `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match.
 - `tests/phone-rounds.cjs` checks custom prompts and reconnecting after a private vote.
 
@@ -130,7 +131,7 @@ timeouts, final scores and a second start. They advance server alarms directly.
 
 The build generates
 /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
-/partygames/punchline, /partygames/double-agent, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl and /partygames/short-fuse.
+/partygames/punchline, /partygames/double-agent, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl, /partygames/short-fuse and /partygames/odd-duck.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After
 12 seconds away, a phone no longer holds up other players' submissions.
@@ -143,13 +144,13 @@ remembers the games it has seen (including skipped demos) in local storage.
 A returning group goes straight into play. The room alarm controls playback
 and the first turn keeps its full time. Reduced motion shows still scenes.
 Run `node tests/tutorial.cjs http://localhost:8787` with Playwright against
-the local Worker to check all ten games, reconnects and repeat play.
+the local Worker to check every game, reconnects and repeat play.
 
 Each host lobby starts a 64-bar instrumental loop with a contrasting second
 section. The full track runs for 2:00 to 2:22 before repeating. Music continues
 across rounds, pauses in hidden tabs and resumes on return. If the browser
 blocks autoplay, click or press a key. The Music toggle remembers the
-host's choice across games. Short Fuse shares the Knockout music. Those two games have separate effects controls. Pinpoint uses the Mind Meld track and Double Agent uses the Signal Lost track.
+host's choice across games. Short Fuse and Odd Duck share the Knockout music. Those three games have separate effects controls. Pinpoint uses the Mind Meld track and Double Agent uses the Signal Lost track.
 Guest phones do not download or play the music.
 
 The scores in `assets/party/music/` are original Sound-generated instrumentals
@@ -160,8 +161,8 @@ to check all seven tracks, host-only playback and the saved preference.
 Screens stay awake while in a room where the browser supports it.
 Text typed but not sent is submitted just before a writing timer ends.
 
-Hosts choose Game pace in the lobby of every game except Short Fuse and
-Knockout. Medium is the default. Slow gives 150% of the normal action time
+Hosts choose Game pace in the lobby of every game except Short Fuse,
+Knockout and Odd Duck. Medium is the default. Slow gives 150% of the normal action time
 and Fast gives 75%. The choice stays in the room for replay. Intros,
 reveals, results and reconnect windows keep their usual durations.
 Times below refer to Medium unless otherwise indicated.
@@ -246,6 +247,26 @@ restarts the current round and keeps completed scores.
 Run `node --test tests/arcade.test.mjs` for physics, relay and scoring.
 Run `node tests/knockout.cjs http://localhost:8787` with Playwright for a
 mixed direct and relay match, TV and phone reloads and returning to the lobby.
+
+### Odd Duck
+
+Two to eight players hide among identical ducks in a pool. It runs on the arcade
+engine above, with the same host rules. `assets/party/pond.js` has the rules and
+the crowd, `assets/party/duck.js` the screens and `assets/party/duck-art.js` the
+drawings, which the tutorial shares.
+
+- Players and the crowd use one movement function: one speed, one turning rate.
+  Keep it that way, or a player stands out.
+- The host sends each phone a private `tell` with its stage, toys found, dunks left
+  and starting corner. Pool snapshots for Phones only never say who steers which
+  duck. The hosting device does know, as in Knockout.
+- The host reports how a round ended and who dunked whom. `arcade.mjs` checks that
+  and works out the points.
+
+Run `node --test tests/duck.test.mjs` for rules, privacy and scoring. Run
+`node tests/duck.cjs http://localhost:8787` with Playwright to find a duck, reach
+every toy, dunk a rival, drop bread and finish a match. Set `SHOTS` to a folder for
+screenshots.
 
 ### Doodle Dash
 The shared catalog and room form use assets/party/hub.css and the locally

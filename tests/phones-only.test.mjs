@@ -55,7 +55,7 @@ async function setup(game, phonesOnly = true, env) {
   return { room, owner, guest, join, token };
 }
 
-const games = ["create", "short-fuse", "knockout", "signal", "likely", "agent", "pinpoint", "punch", "bluff", "meld"];
+const games = ["create", "short-fuse", "knockout", "duck", "signal", "likely", "agent", "pinpoint", "punch", "bluff", "meld"];
 for (const game of games) {
   test(game + " lets only the seated owner manage a phones-only game", async () => {
     const { owner, guest, join } = await setup(game);
@@ -148,7 +148,7 @@ test("Knockout relays the owner's arena only to other seated phones", async () =
 // including untimed solo turns where the other players must start the clock.
 for (const phonesOnly of [true, false]) {
   for (const game of games) {
-    const timed = !["knockout", "short-fuse"].includes(game);
+    const timed = !["knockout", "duck", "short-fuse"].includes(game);
     for (const pace of timed ? ["slow", "medium", "fast"] : ["fixed"]) {
       test(`${game} ${phonesOnly ? "phone" : "TV"} host · ${pace} · timeouts to replay`, async () => {
         const { room, owner, guest, join } = await setup(game, phonesOnly);
@@ -174,7 +174,7 @@ for (const phonesOnly of [true, false]) {
             if (owner.view.round === owner.view.rounds) break;
             await owner.act("next");
           } else if (s.phase === "playing") {
-            await owner.act("finish", { winner: 0 });
+            await owner.act("finish", { winner: 0, how: "last", out: s.players.map((_, i) => (i ? 0 : -1)) });
           } else {
             if (s.wait && !s.until) {
               assert.notEqual(pace, "fast");

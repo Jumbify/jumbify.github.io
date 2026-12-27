@@ -2,12 +2,13 @@
 
 Each game has one idea, carried from the lobby to the winner. Put the fun where the room is watching: reveals, scoring, near misses and wins. Keep reading, typing, drawing and guessing screens calm. When fun and usefulness clash, usefulness wins.
 
-All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a good example of a game that draws its own screens and stages a reveal.
+All eleven are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a good example of a game that draws its own screens and stages a reveal.
 
-## The ten worlds
+## The eleven worlds
 
 | Game | World | Backdrop, light / dark | Display type | Shape and texture | Motif | Signature motion |
 | --- | --- | --- | --- | --- | --- | --- |
+| Odd Duck | A pool full of rubber ducks | Sunny yellow `#ffe066` / deep pool `#0d4f6e`, bubbles | Rounded (`ui-rounded`, Arial Rounded) | Round, bubbly, white tub rims | Rubber duck | The tub fills, then drains |
 | Doodle Dash | A comic being drawn | Cream `#fff7db` / ink `#17152d`, ray lines | Bangers with offset ink | Halftone, thick outlines | Pencil and speech burst | Printed strip sweeps across |
 | Knockout | Floodlit bumper arena | Lime `#d2f56e` / black `#0b0c14`, one slant | Bangers, very large | Hard slanted edges, no texture | Bumper bots | Slam in from the side, then recoil |
 | Signal Lost | A radio picking up a spy | Steel `#b9cbd6` / midnight `#071127`, scanlines | Wide caps, monospace words | Thin lines, square corners, dark glass | Waveform and dial | Static, then tune in |
@@ -23,6 +24,7 @@ All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a
 
 | Game | Reveal | Winner |
 | --- | --- | --- |
+| Odd Duck | Done: every player’s duck shows its color and name in the pool | Done: the winning duck floats up in a crown |
 | Doodle Dash | Done: POW burst, points stamped on, rows trade places | Done: podium and paper confetti. The only game with confetti |
 | Knockout | Done: every bot knocked out is flung up at the room and off the screen, the last one over the transition | Done: the winning bot fills the screen under a floodlight |
 | Signal Lost | Done: the interceptor takes over every screen. The dial seeks past names and stops, the wave spikes or flatlines, then mint (caught) or orange (escaped) floods the room | Done: every line locks to one clean wave under a huge name |
@@ -36,17 +38,18 @@ All ten are built. Pinpoint (`assets/party/pinpoint.js` and `pinpoint.css`) is a
 
 ## Overlap check
 
-Compared in pairs after redrawing all ten in both appearances. No two share a dominant color, motif or signature motion. These rules keep it that way:
+Compared in pairs after redrawing all of them in both appearances. No two share a dominant color, motif or signature motion. These rules keep it that way:
 
 - **Rings belong to Pinpoint.** No darts: what each player chose must be readable at a glance. Its rounds have no card: the dial’s rings carry on across the page. Signal Lost’s cover has a radar, but its screens use scanlines and a waveform.
 - **Rays belong to Doodle Dash**, slanted stripes to Most Likely. Knockout uses a single slant and Short Fuse uses heat, not the rays on their covers.
 - **Purple belongs to Mind Meld.** Doodle Dash’s dark page is ink navy. Knockout keeps an indigo arena floor and headings, on a lime or black page.
+- **Yellow and water belong to Odd Duck.** Short Fuse only turns gold for its survivor.
 - **Stamps:** Doodle Dash stamps points in ink. Double Agent’s are bordered rubber stamps, for the Handler’s answers and the verdict.
 - **Bangers** is shared by Doodle Dash, Knockout, Punchline and Short Fuse, as on their covers. Tell them apart by treatment: offset ink, plain and huge, marquee caps, stencil.
 
 ## Where things go
 
-Each game has its own stylesheet, loaded last: `doodle`, `knockout`, `signal`, `likely`, `punch`, `agent`, `pinpoint`, `meld`, `bluff` and `fuse`. Work there and in the game’s own script. Its body hook is `[data-mode="…"]`, or `.doodle`, `.arcade`, `.signal` or `.fuse`. Set `--day`, `--night` and `--night-panel` for the backdrop, `--theme` and `--pop` for the two accents. `style.css`, `screens.css`, `rounds.css`, `appearance.css` and `motion.css` are shared. They are plain on purpose, so add character in the game’s file.
+Each game has its own stylesheet, loaded last: `doodle`, `knockout`, `signal`, `likely`, `punch`, `agent`, `pinpoint`, `meld`, `bluff`, `fuse` and `duck`. Work there and in the game’s own script. Its body hook is `[data-mode="…"]`, or `.doodle`, `.arcade`, `.signal`, `.fuse` or `.odd`. Set `--day`, `--night` and `--night-panel` for the backdrop, `--theme` and `--pop` for the two accents. `style.css`, `screens.css`, `rounds.css`, `appearance.css` and `motion.css` are shared. They are plain on purpose, so add character in the game’s file.
 
 Only things you can press look raised. Avoid pills, badges and boxes around plain text.
 
