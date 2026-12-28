@@ -174,7 +174,7 @@ for (const phonesOnly of [true, false]) {
             if (owner.view.round === owner.view.rounds) break;
             await owner.act("next");
           } else if (s.phase === "playing") {
-            await owner.act("finish", { winner: 0, how: "last", out: s.players.map((_, i) => (i ? 0 : -1)) });
+            await owner.act("finish", { winner: 0, tasks: s.players.map(() => 1), hits: s.players.map((_, i) => (i ? [] : [1])), wrong: s.players.map(() => 0) });
           } else {
             if (s.wait && !s.until) {
               assert.notEqual(pace, "fast");

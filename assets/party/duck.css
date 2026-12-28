@@ -79,7 +79,7 @@ body.odd[data-phase] :is(#room .panel, dialog) {
   border-radius: 28px;
   box-shadow: none;
 }
-body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #dash) {
+body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #accuse) {
   border: 0;
   border-radius: 999px;
   background: #ff5f8d;
@@ -88,7 +88,7 @@ body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #dash) {
   font-weight: 900;
   box-shadow: 0 6px #a32a52;
 }
-body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #dash):is(:active, :disabled) {
+body.odd[data-phase] #room :is(#start, #reset:not(.quiet), #accuse):is(:active, :disabled) {
   transform: translateY(5px);
   box-shadow: 0 1px #a32a52;
 }
@@ -222,21 +222,15 @@ body.odd[data-phase] #room .od-clock.od-late {
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.od-best > div {
-  display: flex;
-  gap: 0.5em;
-  margin: 0.5em 0 1em;
+.od-wanted ul {
+  margin: 0.3em 0 1em;
+  padding: 0;
+  list-style: none;
+  font-weight: 800;
+  line-height: 1.35;
 }
-.od-best i {
-  width: 1.5em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 0.2em solid currentColor;
-  box-sizing: border-box;
-}
-.od-best i.on {
-  background: #ff5f8d;
-  animation: od-pop 340ms backwards;
+.od-wanted li::before {
+  content: "•  ";
 }
 .od-names {
   display: grid;
@@ -255,22 +249,25 @@ body.odd[data-phase] #room .od-clock.od-late {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.od-names:has(> :nth-child(5)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 0.85em;
+}
+.od-names .out span::after {
+  content: " · found";
+}
 .od-names .out {
-  opacity: 0.55;
+  color: #c4203f;
 }
-.od-names .out span {
-  text-decoration: line-through 0.14em;
-}
-.od-names .out svg {
-  transform: rotate(180deg);
-  transition: transform 300ms;
+[data-theme="dark"] .od-names .out {
+  color: #ff9db1;
 }
 .odd #room .od-stage button {
   font-size: 0.8em;
 }
 
 /* The 3D pool has its own rim, so only the flat one needs a frame. */
-#room .od-view:has(.od-water:not([hidden])) {
+#room .od-view:has(.od-water) {
   border: 0;
   border-radius: 0;
   background: none;
@@ -301,22 +298,163 @@ body.odd[data-phase] #room .od-phone h2 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.od-toys {
-  display: flex;
-  justify-content: center;
-  gap: 2vw;
+.od-task {
+  box-sizing: border-box;
+  width: min(100%, 26rem);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 14px;
+  padding: 10px 16px;
+  text-align: left;
+  color: #3a2405;
+  background: white;
+  border-radius: 22px;
 }
-.od-toys svg {
-  width: min(16vw, 11dvh);
+.od-task svg {
+  display: block;
+  width: min(17vw, 10dvh);
   height: auto;
-  filter: grayscale(1) opacity(0.35);
+  grid-row: 1 / 3;
 }
-[data-theme="dark"] .od-toys svg:not(.found) {
-  filter: grayscale(1) brightness(1.7) opacity(0.45);
+.od-task > :first-child {
+  grid-row: 1 / 3;
 }
-.od-toys svg.found {
-  filter: none;
-  animation: od-pop 340ms;
+.od-task p {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(18px, 5.6vmin, 28px);
+  line-height: 1.15;
+}
+.od-bar {
+  height: 12px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #3a24051f;
+}
+.od-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #1f9d55;
+  transition: width 150ms;
+}
+.od-task.od-ready p {
+  text-decoration: line-through 0.12em;
+}
+.od-found .od-task {
+  display: none;
+}
+
+/* Picking a duck covers the stick, so nobody has to do both. */
+.od-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6dvh;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  color: white;
+  background: #0b75a5;
+}
+.od-ask[hidden] {
+  display: none;
+}
+.od-ask p {
+  margin: 0;
+  max-width: 34em;
+  font-weight: 700;
+  font-size: clamp(14px, 4vmin, 19px);
+  line-height: 1.3;
+}
+body.odd[data-phase] #room .od-ask h2 {
+  white-space: normal;
+  line-height: 1.05;
+  max-width: none;
+  color: #ffe26a;
+  font-size: clamp(24px, 7.6vmin, 40px);
+}
+.od-ask svg {
+  width: min(100%, 60dvh * 1.3);
+  max-height: 58dvh;
+  box-sizing: border-box;
+  border: 4px solid white;
+  border-radius: 20px;
+  background: #43bdee;
+  touch-action: manipulation;
+}
+.od-ask svg circle {
+  fill: white;
+  stroke: #4a2c05;
+  stroke-width: 4;
+}
+.od-ask svg text {
+  font-family: var(--round);
+  font-weight: 900;
+  fill: #4a2c05;
+}
+.od-ask [data-own] circle {
+  fill: #ffd32e;
+}
+.od-ask .od-chosen circle {
+  fill: #ff5f7e;
+  stroke: white;
+  stroke-width: 7;
+  transform: scale(1.5);
+}
+.od-ask .od-chosen text {
+  fill: white;
+  transform: scale(1.5);
+}
+.od-choose {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.od-choose #accuse {
+  min-width: 9em;
+  font-size: clamp(19px, 6vmin, 28px);
+}
+body.odd[data-phase] #room .od-choose #accuse:disabled {
+  color: white;
+  background: #ffffff2e;
+  opacity: 1;
+  box-shadow: none;
+}
+.odd #room .od-choose #skip {
+  color: white;
+  font-size: 18px;
+}
+@media (orientation: landscape) {
+  .od-ask {
+    display: grid;
+    grid-template: 1fr auto auto auto 1fr / auto minmax(0, 1fr);
+    gap: 1.6dvh 16px;
+  }
+  .od-ask svg {
+    grid-area: 1 / 1 / 6 / 2;
+    width: auto;
+    height: calc(100dvh - 24px);
+    max-width: 62vw;
+    max-height: none;
+  }
+  .od-ask h2 { align-self: end; }
+  .od-ask > :not(svg) { grid-column: 2; }
+  .od-choose {
+    flex-direction: column;
+    gap: 4px;
+  }
+  body.odd[data-phase] #room .od-choose #accuse {
+    min-width: 0;
+    width: 100%;
+    font-size: min(6vmin, 24px);
+    padding: 10px;
+  }
 }
 .od-phone > p {
   margin: 0;
@@ -341,22 +479,7 @@ body.odd[data-phase] #room .od-phone h2 {
   background: #ffd32e;
   box-shadow: inset 0 -7px #0000002b;
 }
-body.odd[data-phase] #room .od-pad #dash {
-  width: min(34vw, 25dvh);
-  height: min(34vw, 25dvh);
-  padding: 0;
-  font-size: min(8vw, 6dvh);
-  line-height: 1.05;
-}
-.od-pad #dash span {
-  display: block;
-  font-size: 0.45em;
-  font-weight: 800;
-}
-.od-phone[data-stage="3"] .od-toys {
-  opacity: 0.4;
-}
-/* The pool and both thumbs stay on screen together. */
+/* The pool and the stick stay on screen together. */
 .od-handheld {
   padding: max(6px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
   gap: 4px;
@@ -369,8 +492,18 @@ body.odd[data-phase] #room .od-pad #dash {
   border-radius: 22px;
   background: #43bdee;
 }
-.od-handheld .od-toys svg {
-  width: min(13vw, 6dvh);
+.od-handheld .od-task {
+  padding: 4px 12px;
+}
+.od-handheld .od-task svg {
+  width: min(12vw, 6dvh);
+}
+.od-handheld .od-task p {
+  font-size: min(4.8vw, 2.7dvh);
+}
+.od-handheld .od-bar {
+  height: 7px;
+  margin-top: 4px;
 }
 .od-handheld > p {
   font-size: min(4.6vw, 2.6dvh);
@@ -378,10 +511,6 @@ body.odd[data-phase] #room .od-pad #dash {
 }
 .od-handheld #stick {
   width: min(42vw, 25dvh);
-}
-body.odd[data-phase] #room .od-handheld .od-pad #dash {
-  width: min(30vw, 19dvh);
-  height: min(30vw, 19dvh);
 }
 body.odd #room .od-top button.quiet {
   min-height: 0;
@@ -394,20 +523,12 @@ body.odd #room .od-top button.quiet {
     align-items: center;
     gap: 16px;
   }
-  .od-phone:not(.od-handheld) .od-toys svg {
-    width: 15dvh;
-  }
   .od-phone:not(.od-handheld) > p {
     min-height: 1.25em;
     max-width: none;
   }
   .od-phone #stick {
     width: 48dvh;
-  }
-  body.odd[data-phase] #room .od-pad #dash {
-    width: 38dvh;
-    height: 38dvh;
-    font-size: 9dvh;
   }
   /* Stick, pool, button, left to right. */
   .od-handheld {
@@ -423,17 +544,21 @@ body.odd #room .od-top button.quiet {
   .od-handheld .od-top {
     grid-area: 1 / 1;
   }
-  .od-handheld .od-toys {
-    grid-area: 1 / 3;
+  .od-handheld .od-task {
+    grid-area: 1 / 3 / 3 / 4;
+    width: 100%;
+    display: block;
+    text-align: center;
   }
-  .od-handheld .od-toys {
-    gap: 4px;
+  .od-handheld .od-task svg {
+    width: 15dvh;
+    margin: auto;
   }
-  .od-handheld .od-toys svg {
-    width: 3.4vw;
+  .od-handheld .od-task p {
+    font-size: 15px;
   }
   .od-handheld > p {
-    grid-area: 2 / 3;
+    grid-area: 3 / 3;
     font-size: 14px;
     min-height: 3.75em;
   }
@@ -443,11 +568,6 @@ body.odd #room .od-top button.quiet {
   .od-handheld #stick {
     grid-area: 3 / 1 / 5 / 2;
     width: min(20vw, 50dvh);
-  }
-  body.odd[data-phase] #room .od-handheld .od-pad #dash {
-    grid-area: 3 / 3 / 5 / 4;
-    width: min(20vw, 40dvh);
-    height: min(20vw, 40dvh);
   }
 }
 
@@ -483,9 +603,6 @@ body.odd #room .od-top button.quiet {
 .od-duck {
   overflow: visible;
 }
-.od-over {
-  rotate: 180deg;
-}
 .od-verdict {
   position: relative;
   box-sizing: border-box;
@@ -518,6 +635,7 @@ body.odd[data-phase] #room .od-results h2 {
   margin: 0 0.7em;
 }
 .od-results .standings {
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   text-align: left;
 }
@@ -533,6 +651,14 @@ body.odd[data-phase] #room .od-results h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.od-results .standings u {
+  color: #8ff0b0;
+  text-decoration: none;
+  letter-spacing: 0.1em;
+}
+.od-results .standings .lead u {
+  color: #14683a;
 }
 .od-results .standings i {
   opacity: 1;

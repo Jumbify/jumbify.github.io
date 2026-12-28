@@ -1,4 +1,4 @@
-import { frameLength, dunks, toys } from "./assets/party/pond.js";
+import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 
 // The relay stamps the sender from the authenticated socket. Never accept
 // a seat, score, or destination supplied by a controller.
@@ -21,13 +21,27 @@ export function route(s, me, m) {
     return { to, data: { cue: m.cue, turn: s.turn } };
   // What one Odd Duck player's phone may know. Only that phone gets it.
   if (host && s.duck && m.type === "tell") {
-    const most = [3, 2 ** toys.length - 1, dunks, 3];
     if (
       Array.isArray(m.tell) &&
-      m.tell.length === most.length &&
-      m.tell.every((n, i) => Number.isInteger(n) && n >= 0 && n <= most[i])
+      m.tell.length === tellMost.length &&
+      m.tell.every((n, i) => Number.isInteger(n) && n >= 0 && n <= tellMost[i])
     )
       return { to, data: { tell: m.tell, turn: s.turn } };
+    return;
+  }
+  // The frozen pool, for picking a duck. It includes that player's own duck.
+  if (host && s.duck && m.type === "ask") {
+    if (
+      Array.isArray(m.ask) &&
+      m.ask.length < 160 &&
+      m.ask.every((n) => Number.isInteger(n) && Math.abs(n) <= 2000)
+    )
+      return { to, data: { ask: m.ask, turn: s.turn } };
+    return;
+  }
+  if (!host && s.duck && m.type === "guess") {
+    if (Number.isInteger(m.pick) && m.pick >= -1 && m.pick < 60)
+      return { to, data: { guess: true, from: me, pick: m.pick, turn: s.turn } };
     return;
   }
   if (m.type === "rtc" && typeof m.sdp === "string" && m.sdp.length <= 12000) {
@@ -42,28 +56,37 @@ export function route(s, me, m) {
   )
     return { to, data: { pad: true, from: me, frame: m.frame, turn: s.turn } };
 }
-// Odd Duck: a point per rival dunked, two for finding every toy and one for
-// being the last player left. The host reports what happened, not the points.
-export const duckRounds = 5;
-function scoreDucks(s, { how, winner, out }) {
-  const seat = (n) => Number.isInteger(n) && n >= -1 && n < s.players.length;
+// Odd Duck: a point per task, two per player you name, one off for naming the
+// crowd, and two for never being named. The host reports what happened, not
+// the points.
+export const duckRounds = 3;
+function scoreDucks(s, { tasks, hits, wrong }) {
+  const n = s.players.length;
+  const count = (list) =>
+    Array.isArray(list) && list.length === n && list.every((x) => Number.isInteger(x) && x >= 0 && x <= looks);
   if (
-    !["toys", "last", "time", "none"].includes(how) ||
-    !seat(winner) ||
-    !Array.isArray(out) ||
-    out.length !== s.players.length ||
-    !out.every((by, i) => seat(by) && by !== i) ||
-    ["toys", "last"].includes(how) !== winner >= 0 ||
-    (winner >= 0 && out[winner] >= 0)
+    !count(tasks) ||
+    !count(wrong) ||
+    !Array.isArray(hits) ||
+    hits.length !== n ||
+    !hits.every(
+      (list, i) =>
+        Array.isArray(list) &&
+        list.length + wrong[i] <= looks &&
+        new Set(list).size === list.length &&
+        list.every((k) => Number.isInteger(k) && k >= 0 && k < n && k !== i),
+    )
   )
     return false;
-  for (const by of out) if (by >= 0) s.players[by].score++;
-  if (winner >= 0) s.players[winner].score += how === "toys" ? 2 : 1;
-  s.winner = winner;
-  s.recap = { how, out };
+  const found = new Set(hits.flat());
+  const points = s.players.map((_, i) => tasks[i] + 2 * hits[i].length - wrong[i] + (found.has(i) ? 0 : 2));
+  s.players.forEach((p, i) => (p.score = Math.max(0, p.score + points[i])));
+  const best = Math.max(...points);
+  s.winner = points.filter((p) => p === best).length === 1 ? points.indexOf(best) : -1;
+  s.recap = { tasks, hits, wrong };
   const done = s.round >= duckRounds;
   s.phase = done ? "podium" : "break";
-  s.until = done ? null : Date.now() + 8000;
+  s.until = done ? null : Date.now() + 9000;
   return true;
 }
 export function matchAction(s, m, connected) {

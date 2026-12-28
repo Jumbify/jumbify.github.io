@@ -185,13 +185,13 @@ const long = "An answer that rambles on and on until it reaches the hundred char
       console.log(label, "fits");
     };
     await tidy("Odd Duck pool");
-    for (let round = 1; round <= 5; round++) {
+    for (let round = 1; round <= 3; round++) {
       await tv.waitForSelector(".od-stage canvas");
-      const last = round === 5;
-      await tv.evaluate((out) => {
+      await tv.evaluate((next) => {
         const [, turn] = document.body.dataset.scene.match(/^playing\d(\d+)$/);
-        window.sockets.at(-1).send(JSON.stringify({ type: "finish", how: "none", winner: -1, out, turn: +turn }));
-      }, last ? [1, 2, 3, 4, 5, 6, 7, 0] : Array(8).fill(-1));
+        const tasks = Array(8).fill(next ? 3 : 0);
+        window.sockets.at(-1).send(JSON.stringify({ type: "finish", tasks, hits: next ? next.map((k) => [k]) : tasks.map(() => []), wrong: Array(8).fill(0), turn: +turn }));
+      }, round === 3 ? [1, 2, 3, 4, 5, 6, 7, 0] : null);
       await tv.waitForSelector(".od-results");
     }
     await tv.waitForTimeout(2500);
