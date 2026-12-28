@@ -269,6 +269,14 @@ body.odd[data-phase] #room .od-clock.od-late {
   font-size: 0.8em;
 }
 
+/* The 3D pool has its own rim, so only the flat one needs a frame. */
+#room .od-view:has(.od-water:not([hidden])) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 /* Phones */
 .od-phone {
   height: 100dvh;
