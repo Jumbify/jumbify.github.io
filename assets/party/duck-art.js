@@ -17,5 +17,18 @@ export const toyArt = {
   whale: `<g ${line}><path fill="none" stroke="#fff" stroke-width="5" d="M-9-15v-8m0 0q-7-7-11 0m11 0q7-7 11 0"/><path fill="#3157c9" d="M-28 5C-28-17 8-19 14 1 17 4 21 1 21-3 14-5 13-14 17-16q5 0 7 5 3-5 8-3 1 9-5 13C28 18 14 25-5 25-20 25-28 17-28 5Z"/></g><circle cx="-16" cy="4" r="3" fill="#fff"/>`,
 };
 
+// A small picture for each kind of task, with the toy or corner it's about.
+const shrink = (art, x = 0, y = 0, k = 0.62) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const round = `<g fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M23-19A30 30 0 1 1 2-30"/><path d="M-6-34l9 4-7 8"/></g>`;
+const toyList = Object.values(toyArt);
+export const taskArt = (kind, what) =>
+  [
+    () => `${shrink(toyList[what], 0, -4, 0.85)}<g fill="${ink}"><rect x="8" y="10" width="7" height="20" rx="2"/><rect x="20" y="10" width="7" height="20" rx="2"/></g>`,
+    () => shrink(toyList[what], 0, 0, 0.6) + round,
+    () => `<rect x="-29" y="-24" width="58" height="48" rx="8" fill="#43bdee" stroke="${ink}" stroke-width="3"/><circle cx="${what % 2 ? 18 : -18}" cy="${what > 1 ? 13 : -13}" r="8" fill="#ff5f7e" stroke="${ink}" stroke-width="3"/>`,
+    () => shrink(duck()) + round,
+    () => shrink(duck(), 14, -9, 0.6) + shrink(duck(), -14, 13, 0.6),
+  ][kind]();
+
 export const picture = (art, name = "") =>
   `<svg class="${name}" xmlns="http://www.w3.org/2000/svg" viewBox="-34 -36 68 68" width="272" height="272" aria-hidden="true">${art}</svg>`;

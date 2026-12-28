@@ -22,6 +22,15 @@ export function tone(hz, end, duration, delay = 0) {
   osc.start(t);
   osc.stop(t + duration);
 }
+// Shouts a line in the device's own voice, where it has one.
+export function say(line) {
+  if (muted || audio?.state !== "running" || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const voice = new SpeechSynthesisUtterance(line);
+  voice.rate = 1.05;
+  voice.pitch = 1.2;
+  speechSynthesis.speak(voice);
+}
 export function soundButton(button) {
   const label = () =>
     (button.textContent = muted || !audio ? "Enable effects" : "Mute effects");

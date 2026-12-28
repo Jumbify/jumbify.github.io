@@ -170,7 +170,7 @@ function enter(id, token, name) {
         openPass("Could not check free plays. Please try starting again.");
         return;
       }
-      if (data.pad || data.rtc || data.cue || data.arena || data.tell) {
+      if (data.pad || data.rtc || data.cue || data.arena || data.tell || data.ask || data.guess) {
         packet(data);
         duckPacket(data);
         return;

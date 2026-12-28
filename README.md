@@ -257,21 +257,25 @@ drawings, which the tutorial shares.
 
 - Players and the crowd use one movement function: one speed, one turning rate.
   Keep it that way, or a player stands out.
-- The host sends each phone a private `tell` with its stage, toys found, dunks left
-  and starting corner. Pool snapshots for Phones only never say who steers which
-  duck. The hosting device does know, as in Knockout.
-- The host reports how a round ended and who dunked whom. `arcade.mjs` checks that
-  and works out the points.
+- A round alternates between swimming and guessing, so nobody does both at once.
+  Tasks use one tracker, `work`, for players and crowd. `borrow` sets how often the
+  crowd copies players' tasks, which is the main difficulty setting.
+- The host sends each phone a private `tell` (phase, task, progress, starting corner)
+  and, at each freeze, an `ask` with the map and that player's own duck. Phones send
+  back a `guess`. Pool snapshots for Phones only never say who steers which duck. The
+  hosting device does know, as in Knockout.
+- The host reports tasks, finds and wrong guesses. `arcade.mjs` checks them and works
+  out the points.
 - The pool is drawn in 3D with WebGL 2 and no library. `assets/party/swell.js` runs
   the wave grid and buoyancy on the CPU, `assets/party/water.js` draws it and
   `assets/party/shapes.js` builds the duck and toy meshes when a round first loads.
   It reads only what anyone at the screen can see and never feeds back into the
-  rules. It lowers its sharpness on slow devices. Without WebGL 2, after losing it,
-  or if it stays too slow, `duck.js` draws the flat pool.
+  rules. Slow devices get a softer picture and a lost graphics context is rebuilt.
+  `duck.js` draws a flat pool only in browsers with no WebGL 2.
 
 Run `node --test tests/duck.test.mjs tests/water.test.mjs` for rules, privacy, scoring
-and the water. Run `node tests/duck.cjs http://localhost:8787` with Playwright to find a duck, reach
-every toy, dunk a rival, drop bread and finish a match. Set `SHOTS` to a folder for
+and the water. Run `node tests/duck.cjs http://localhost:8787` with Playwright to swim, freeze,
+guess, reveal and finish a match. Set `SHOTS` to a folder for
 screenshots.
 
 ### Doodle Dash

@@ -1,8 +1,8 @@
 import { loop, realtime, controller } from "./realtime.js";
-import { pond, step, tell, snapshot, restore, news, seconds, grace, toys } from "./pond.js";
-import { duck, crown, toyArt, picture, yellow } from "./duck-art.js";
+import { pond, step, tell, ask, guess, wanted, snapshot, restore, news, looks, phases, size, suspense, thinking, toys } from "./pond.js";
+import { duck, crown, toyArt, taskArt, picture, yellow } from "./duck-art.js";
 import { gains } from "./motion.js";
-import { tone, soundButton } from "./sound.js";
+import { tone, say, soundButton } from "./sound.js";
 import { water as deep } from "./water.js";
 
 export const colors = [
@@ -16,6 +16,29 @@ export const colors = [
   "#3fe0c5",
 ];
 const corners = ["top left", "top right", "bottom left", "bottom right"];
+export const taskText = (kind, what) =>
+  [
+    `Stop beside the ${toys[what]}`,
+    `Swim around the ${toys[what]}`,
+    `Touch the ${corners[what]} corner`,
+    "Spin in circles",
+    "Follow another duck",
+  ][kind];
+// Pushes labels apart until none overlap.
+function spread(points, gap) {
+  for (let n = 0; n < 40; n++)
+    for (const a of points)
+      for (const b of points) {
+        const dx = a.x - b.x, dy = a.y - b.y, away = Math.hypot(dx, dy);
+        if (a === b || away >= gap) continue;
+        const k = (gap - away) / 2 / (away || 1);
+        a.x += away ? dx * k : 1;
+        a.y += dy * k;
+        b.x -= dx * k;
+        b.y -= dy * k;
+      }
+  return points;
+}
 const face = "ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif";
 
 function sprite(art) {
@@ -40,10 +63,14 @@ function painter(canvas, world, players) {
     while (c.measureText(text).width > 170) text = text.replace(/…$/, "").slice(0, -1).trimEnd() + "…";
     return text;
   });
-  // The pool is 3D where the device can manage it, with names and messages on
-  // this canvas above it. Otherwise this canvas draws everything, flat.
-  const pool = deep(world, colors);
-  if (pool) canvas.after(pool.canvas);
+  // The pool is 3D, with names and messages on this canvas above it. A browser
+  // with no WebGL 2 gets everything on this canvas, flat.
+  let pool, tries = 0;
+  function dive() {
+    pool = deep(world, colors);
+    if (pool) canvas.after(pool.canvas);
+  }
+  dive();
   let backdrop;
   function tub() {
     backdrop = document.createElement("canvas");
@@ -88,6 +115,20 @@ function painter(canvas, world, players) {
     c.fillStyle = color;
     c.fillText(label, x, y, max);
   }
+  function badge(label, x, y, r) {
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fillStyle = "#fff";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = "#4a2c05";
+    c.stroke();
+    c.fillStyle = "#4a2c05";
+    c.font = "900 " + r * 1.15 + "px " + face;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(label, x, y + 1);
+  }
   function rings(x, y, age, big = 1) {
     if (age < 0 || age > 0.9) return;
     c.strokeStyle = `rgba(255,255,255,${1 - age / 0.9})`;
@@ -112,32 +153,16 @@ function painter(canvas, world, players) {
     }
   }
   function flat() {
-    const { time: t, news: heard, done } = world;
+    const { time: t, done } = world;
     if (!backdrop) tub();
     c.drawImage(backdrop, 0, 0, width, height);
     function float(toy, i) {
-      const age = heard[0] === news.toy && heard[1] === i ? t - heard[2] : 9;
-      const jump = Math.max(0, 1 - age / 1.2);
-      c.fillStyle = "#1687bb55";
+            c.fillStyle = "#1687bb55";
       c.beginPath();
       c.ellipse(toy.x, toy.y + 24, 42, 14, 0, 0, 7);
       c.fill();
-      rings(toy.x, toy.y, age, 1.3);
-      draw(things[i], toy.x, toy.y - 10 * jump, 84 * (1 + jump * 0.35), Math.sin(t * 1.6 + i) * 0.07 + Math.sin(age * 22) * 0.3 * jump);
+      draw(things[i], toy.x, toy.y, 84, Math.sin(t * 1.6 + i) * 0.07);
     }
-    world.hands.forEach(({ crumb: [x, y, at] }) => {
-      const age = t - at;
-      if (age < 0 || age > 3) return;
-      c.fillStyle = "#fff0c9";
-      c.strokeStyle = "#a8691f";
-      c.lineWidth = 2;
-      for (let i = 0; i < 7; i++) {
-        c.beginPath();
-        c.arc(x + Math.cos(i * 2.4) * 5 * Math.sqrt(i) * 2, y + Math.sin(i * 2.4) * 4 * Math.sqrt(i) * 2, 6 * (1 - age / 4), 0, 7);
-        c.fill();
-        c.stroke();
-      }
-    });
     // Lower on the screen is closer, so nothing hides a toy completely.
     const floating = [...world.ducks, ...world.toys.map((toy, i) => ({ toy, i, y: toy.y + 4 }))];
     for (const d of floating.sort((a, b) => a.y - b.y)) {
@@ -149,60 +174,99 @@ function painter(canvas, world, players) {
       if (Math.abs(cos) > 0.2) side[d.id] = Math.sign(cos);
       const sunk = d.sunk > -9 ? t - d.sunk : -1;
       const known = d.who >= 0;
-      if (sunk > (known ? 2.2 : 1.1) && !done) continue;
+      if (sunk > 1.1 && !known) continue;
       if (done && known) continue;
-      const lunge = t - d.lunge;
-      const hop = lunge < 0.36 ? Math.sin((lunge / 0.36) * Math.PI) * 24 : 0;
+      const hop = known && sunk >= 0 && sunk < 0.9 ? Math.sin((sunk / 0.9) * Math.PI) * 60 : 0;
       c.save();
-      if (done) c.globalAlpha = d.sunk > -9 ? 0 : 0.35;
-      else if (sunk >= 0) c.globalAlpha = Math.min(1, (known ? 2.2 : 1.1) - sunk);
+      if (done) c.globalAlpha = 0.35;
+      else if (sunk >= 0 && !known) c.globalAlpha = Math.min(1, 1.1 - sunk);
       c.fillStyle = "#1687bb66";
       c.beginPath();
       c.ellipse(d.x, d.y + 17, 25, 9, 0, 0, 7);
       c.fill();
       const paddle = d.moving ? Math.sin(t * 13 + d.id) * 0.13 : Math.sin(t * 2 + d.id) * 0.04;
-      const over = sunk >= 0 ? Math.min(1, sunk / 0.3) * Math.PI : 0;
+      const over = sunk < 0 ? 0 : known ? Math.min(1, sunk / 0.9) * Math.PI * 2 : Math.min(1, sunk / 0.3) * Math.PI;
       draw(known ? mine[d.who] : plain, d.x, d.y - hop + Math.sin(t * 2.4 + d.id * 1.7) * 2, known ? 70 : 62, paddle + over, side[d.id]);
       c.restore();
-      if (lunge < 0.9) rings(d.x, d.y, lunge, 0.6);
       if (sunk >= 0) rings(d.x, d.y, sunk);
     }
     if (done)
       for (const d of world.ducks)
-        if (d.who >= 0) draw(mine[d.who], d.x, d.y, 60 + 30 * Math.min(1, (t - done.at) / 0.25), d.sunk > -9 ? Math.PI : 0, side[d.id]);
+        if (d.who >= 0) draw(mine[d.who], d.x, d.y, 60 + 30 * Math.min(1, (t - done.at) / 0.25), 0, side[d.id]);
   }
   // `direct` means this device runs the round, so positions need no smoothing.
   return function (direct) {
     const { time: t, done } = world;
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, width, height);
-    const solid = pool?.draw(direct);
+    let solid = pool?.draw(direct);
+    // After a graphics crash, build the pool again.
+    if (!solid && tries++ % 30 === 0) {
+      dive();
+      solid = pool?.draw(direct);
+    }
     const place = solid ? pool.place : (x, y) => [x, y];
     if (!solid) flat();
     for (const d of world.ducks) {
-      if (d.who < 0) continue;
-      const [x, y] = place(d.x, d.y),
-        sunk = t - d.sunk;
-      // The round is over: show who everyone was.
-      if (done) text(names[d.who], x, y < 80 ? y + 54 : y - 54, 26, colors[d.who]);
-      else if (sunk < 2.2) text(names[d.who] + "!", x, Math.max(30, y - 48 - sunk * 14), 34, colors[d.who]);
+      if (d.who < 0 || t - d.sunk < 0.9) continue;
+      const [x, y] = place(d.x, d.y);
+      text(names[d.who], x, y < 80 ? y + 54 : y - 50, done ? 26 : 20, colors[d.who]);
     }
-    if (!done)
-      for (const d of world.ducks) {
-        if (d.sunk === -9 || d.who < 0) continue;
-        const hand = world.hands[d.who],
-          [x, y] = place(hand.x, hand.y);
-        c.beginPath();
-        c.roundRect(x - 15, y - 14, 30, 28, 9);
-        c.fillStyle = "#f7cf8d";
-        c.fill();
-        c.lineWidth = 5;
-        c.strokeStyle = colors[d.who];
-        c.stroke();
-      }
-    if (t < 0) text(t < -3 ? "Which one is you?" : Math.ceil(-t), width / 2, height / 2, t < -3 ? width / 11 : width / 5, "#fff27a");
-    else if (t < 1.4) text("Find your duck!", width / 2, height / 2, width / 11, "#fff27a");
-    else if (t >= grace && t < grace + 1.3) text("Dunking is on!", width / 2, height / 2, width / 11, "#fff27a");
+    if (done) return text("Here’s who was who", width / 2, height * 0.09, width / 16, "#fff27a");
+    if (t < 0) return text(t < -3 ? "Which one is you?" : Math.ceil(-t), width / 2, height / 2, t < -3 ? width / 11 : width / 5, "#fff27a");
+    if (world.phase === phases.swim) {
+      const [kind, , at] = world.news;
+      if (kind === news.task && t - at < 2) text("Someone completed their task!", width / 2, height * 0.09, width / 18, "#fff27a");
+      else if (!world.look && t < 1.4) text("Find your duck!", width / 2, height / 2, width / 11, "#fff27a");
+      else if (world.look && world.until - t > 20.5) text("Keep swimming!", width / 2, height / 2, width / 11, "#fff27a");
+      return;
+    }
+    const [accused, since, by] = world.accused;
+    if (world.phase === phases.guess) {
+      for (const { x, y, id } of spread(world.ducks.filter((d) => d.who < 0 && d.sunk === -9).map((d) => {
+        const [x, y] = place(d.x, d.y, 30);
+        return { x, y: Math.max(20, y - (solid ? 24 : 38)), id: d.id };
+      }), 40)) badge(id + 1, x, y, 18);
+      if (world.until - t > thinking - 3) text("Freeze! Who’s a real player?", width / 2, height * 0.09, width / 17, "#fff27a");
+      return;
+    }
+    if (accused < 0) {
+      if (world.until - since > 1) text("Nobody named a duck", width / 2, height / 2, width / 14, "#fff27a");
+      return;
+    }
+    const target = world.ducks[accused],
+      [x, y] = place(target.x, target.y, 15),
+      known = target.sunk > -9;
+    // A spotlight that closes in while everyone waits to find out.
+    const wait = Math.min(1, (t - since) / suspense);
+    c.fillStyle = `rgba(6, 34, 52, ${known ? 0.35 : 0.3 + wait * 0.4})`;
+    c.save();
+    c.beginPath();
+    if (solid) {
+      // Only the pool goes dark, not the page around it.
+      const [a, b, e, f] = [[-28, -28], [width + 28, -28], [width + 28, height + 28], [-28, height + 28]].map(([u, v]) => place(u, v, 13));
+      c.moveTo((a[0] + b[0]) / 2, a[1]);
+      for (const [p, q] of [[b, e], [e, f], [f, a], [a, b]]) c.arcTo(...p, ...q, 56);
+      c.closePath();
+      c.clip();
+      c.beginPath();
+    }
+    c.rect(0, 0, width, height);
+    const beam = known ? 90 : 170 - 100 * wait;
+    c.moveTo(x + beam, y);
+    c.arc(x, y, beam, 0, Math.PI * 2);
+    c.fill("evenodd");
+    c.restore();
+    const low = y < height * 0.4 ? 0.72 : 0.2;
+    if (!known) {
+      const who = players.flatMap((_, i) => (by & (1 << i) ? [names[i]] : []));
+      text(who.length < 3 ? who.join(" and ") : who.length + " players", width / 2, height * low, width / 16);
+      text(`${who.length > 1 ? "say" : "says"} ${accused + 1} is real…`, width / 2, height * low + width / 14, width / 16, "#fff27a");
+      badge(accused + 1, x, Math.max(24, y - 62), 24);
+    } else if (target.who >= 0) {
+      const grow = 1 + 0.35 * Math.max(0, 1 - (t - target.sunk) / 0.25);
+      text(`It’s ${players[target.who].name}!`.toUpperCase(), width / 2, height * low + 20, (width / 8) * grow, colors[target.who]);
+    } else text("Just a duck!", width / 2, height * low + 20, width / 9);
   };
 }
 
@@ -215,6 +279,8 @@ export function duckPacket(data) {
   if (!current || current.turn !== data.turn) return;
   if (data.arena) current.display?.(data.arena);
   else if (data.tell) current.tell?.(data.tell);
+  else if (data.ask) current.ask?.(data.ask);
+  else if (data.guess) current.guess?.(data.from, data.pick);
   else current.net.receive(data);
 }
 
@@ -222,44 +288,55 @@ const list = (names) =>
   names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
 
 function results(room, g, send, escape) {
-  const { players, host, me, round, rounds, phase, recap, winner } = g;
+  const { players, host, me, round, rounds, phase, recap } = g;
   const leader = host || g.owner;
   const won = gains(players);
   const final = phase === "podium";
   const top = Math.max(...players.map((p) => p.score));
-  const stars = players.flatMap((p, i) => ((final ? p.score === top : i === winner) ? [i] : []));
+  const best = Math.max(...won);
+  const stars = players.flatMap((p, i) => ((final ? p.score === top : best > 0 && won[i] === best) ? [i] : []));
   const self = (i) => !host && i === me;
   const name = (i) => (self(i) ? "You" : escape(players[i].name));
   const [star] = stars;
+  const { tasks, hits, wrong } = recap;
   const headline = final
     ? stars.length > 1
       ? "It’s a tie!"
       : `${name(star)} ${self(star) ? "win" : "wins"}!`
-    : { toys: `${name(star ?? 0)} found every toy!`, last: `${name(star ?? 0)} ${self(star) ? "are" : "is"} the last one left!`, time: "Time’s up!", none: "Nobody’s left!" }[recap.how];
-  // Who got whom is the part everyone wants to hear. The TV has it all, and a
-  // phone keeps to its own part so the scores stay on screen.
-  const mine = (by, k) => host || self(by) || self(k);
-  const story = players
-    .map((_, i) => [i, recap.out.flatMap((by, k) => (by === i && mine(by, k) ? [self(k) ? "you" : escape(players[k].name)] : []))])
-    .filter(([, got]) => got.length)
-    .map(([i, got]) => `<span>${name(i)} dunked ${list(got)}</span>`)
-    .join("");
+    : stars.length > 1
+      ? "It’s a tie this round!"
+      : stars.length
+        ? `${name(star)} had the best round!`
+        : "What a crowd!";
+  // Who found whom is the part everyone wants to hear. The TV has it all, and
+  // a phone keeps to its own part so the scores stay on screen.
+  const found = hits.flat();
+  const lines = players.flatMap((_, i) => {
+    const got = hits[i].filter((k) => host || self(i) || self(k));
+    return got.length ? [`${name(i)} found ${list(got.map((k) => (self(k) ? "you" : escape(players[k].name))))}`] : [];
+  });
+  if (!host) {
+    if (tasks[me]) lines.unshift(`${tasks[me]} ${tasks[me] > 1 ? "tasks" : "task"}: +${tasks[me]}`);
+    if (!found.includes(me)) lines.push("Nobody found you: +2");
+    if (wrong[me]) lines.push(`${wrong[me]} wrong ${wrong[me] > 1 ? "guesses" : "guess"}: −${wrong[me]}`);
+  } else if (!found.length) lines.push("Nobody got found.");
+  const story = lines.map((line) => `<span>${line}</span>`).join("");
   const rank = (i) => 1 + players.filter((p) => p.score > players[i].score).length;
   const rows = players
     .map((_, i) => i)
     .sort((a, b) => players[b].score - players[a].score)
     .map(
       (i) =>
-        `<div class="${stars.includes(i) ? "lead" : ""}"><i>${rank(i)}</i>${picture(duck(colors[i]), "od-mini")}<span>${escape(players[i].name)}${self(i) ? " (you)" : ""}</span>${won[i] ? `<em class="gain">+${won[i]}</em>` : ""}<b>${players[i].score}</b></div>`,
+        `<div class="${stars.includes(i) ? "lead" : ""}"><i>${rank(i)}</i>${picture(duck(colors[i]), "od-mini")}<span>${escape(players[i].name)}${self(i) ? " (you)" : ""}</span>${host && tasks[i] ? `<u role="img" aria-label="${tasks[i]} of ${looks} tasks">${"✓".repeat(tasks[i])}</u>` : ""}${won[i] ? `<em class="gain">+${won[i]}</em>` : ""}<b>${players[i].score}</b></div>`,
     )
     .join("");
   const flock = (stars.length ? stars : [-1])
-    .map((i) => picture(duck(colors[i], final ? crown : ""), i < 0 ? "od-duck od-over" : "od-duck"))
+    .map((i) => picture(duck(colors[i], final ? crown : ""), "od-duck"))
     .join("");
   room.innerHTML = `<section class="od-results${final ? " od-final" : ""}">
     <div class="od-pool" style="--ducks:${stars.length || 1}"><div>${flock}</div></div>
     <div class="od-verdict"><small>Round ${round} of ${rounds}</small><h2>${headline}</h2>
-      <p class="od-story">${story ? (final ? "<span>Last round:</span>" : "") + story : final || recap.out.some((by) => by >= 0) ? "" : "Nobody got dunked."}</p>
+      <p class="od-story">${story && final ? "<span>Last round:</span>" : ""}${story}</p>
       <div class="standings">${rows}</div>
       ${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : "<p>Next round coming up…</p>"}
     </div></section>`;
@@ -285,24 +362,33 @@ export function renderDuck(room, g, send, escape) {
   });
   const told = [];
   const report = () => {
-    if (!world?.done || world.time - world.done.at < 3) return;
-    const { how, winner, out } = world.done;
-    send({ type: "finish", how, winner, out, turn });
+    if (!world?.done || world.time - world.done.at < 4) return;
+    const { tasks, hits, wrong } = world.done;
+    send({ type: "finish", tasks, hits, wrong, turn });
   };
   // Tell each phone only about its own duck, whenever that changes.
   function inform(all) {
     for (let i = 0; i < players.length; i++) {
+      const mine = g.owner && i === me;
       const state = tell(world, i);
-      const key = state.join();
-      if (!all && told[i] === key) continue;
-      told[i] = key;
-      if (g.owner && i === me) current.tell(state);
+      const picking = world.phase === phases.guess ? world.look + 1 : 0;
+      const key = state.join() + "/" + picking;
+      if (!all && told[i]?.key === key) continue;
+      const fresh = all || told[i]?.picking !== picking;
+      told[i] = { key, picking };
+      if (mine) current.tell(state);
       else send({ type: "tell", to: i, tell: state, turn });
+      if (!picking || !fresh) continue;
+      if (mine) current.ask(ask(world, i));
+      else send({ type: "ask", to: i, ask: ask(world, i), turn });
     }
   }
   current = {
     turn,
     net,
+    guess(from, pick) {
+      if (leader && world) guess(world, from, pick);
+    },
     sync() {
       report();
       inform(true);
@@ -319,7 +405,7 @@ export function renderDuck(room, g, send, escape) {
       <small>Odd Duck · Round ${round} of ${rounds}</small>
       <h2 class="od-clock"></h2>
       <p id="tip" role="status">Move your stick and watch for a duck that copies you.</p>
-      <div class="od-best"><p></p><div>${toys.map(() => "<i></i>").join("")}</div></div>
+      <div class="od-wanted"><p>Real ducks were told to:</p><ul></ul></div>
       <div class="od-names">${players.map((p, i) => `<div>${picture(duck(colors[i]), "od-mini")}<span>${escape(p.name)}</span></div>`).join("")}</div>
       <button class="quiet" id="sound"></button>${reset}</aside></section>`;
     status = room.querySelector("#tip");
@@ -327,69 +413,101 @@ export function renderDuck(room, g, send, escape) {
     room.innerHTML = `<section class="od-phone${g.phonesOnly ? " od-handheld" : ""}" style="--p:${colors[me]}">
       <div class="od-top"><small>Round ${round} of ${rounds} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small>${g.phonesOnly ? "" : `<h2>${escape(players[me].name)}</h2>`}</div>
       ${g.phonesOnly ? '<div class="od-view"><canvas aria-label="Pool full of ducks"></canvas></div>' : ""}
-      <div class="od-toys" role="img">${toys.map((name) => picture(toyArt[name])).join("")}</div>
+      <div class="od-task"><div></div><p></p><div class="od-bar"><i></i></div></div>
       <p role="status"></p>
-      <div class="od-pad"><div id="stick" aria-label="Drag to swim"><i></i></div><button id="dash">Dunk<span></span></button></div></section>`;
+      <div class="od-pad"><div id="stick" aria-label="Drag to swim"><i></i></div></div>
+      <div class="od-ask" hidden></div></section>`;
     path = room.querySelector("#path");
     const phone = room.querySelector(".od-phone");
-    const button = room.querySelector("#dash");
-    const line = phone.querySelector("p");
-    const icons = [...phone.querySelectorAll(".od-toys svg")];
-    let state = [0, 0, 0, 0],
-      resting = false,
-      timer;
-    const ready = () => {
-      const [stage, , left] = state;
-      button.disabled = resting || !(stage === 3 || (stage === 2 && left));
-    };
-    const pause = (ms) => {
-      clearTimeout(timer);
-      resting = true;
-      timer = setTimeout(() => {
-        resting = false;
-        ready();
-      }, ms);
-    };
+    const line = phone.querySelector("p[role]");
+    const task = phone.querySelector(".od-task");
+    const sheet = phone.querySelector(".od-ask");
+    let was = [];
     current.tell = (next) => {
-      const [stage, found, left, zone] = next;
-      if (stage === 2 && left < state[2] && state[0] === 2) pause(1200);
-      if (stage === 3 && state[0] !== 3) {
-        clearTimeout(timer);
-        resting = false;
-      }
-      if (found > state[1] && state[0]) navigator.vibrate?.(60);
-      state = next;
+      const [phase, look, kind, what, amount, found, zone, going] = next;
+      const stage = phase === phases.swim ? going : phase + 1;
       phone.dataset.stage = stage;
-      icons.forEach((icon, i) => icon.classList.toggle("found", !!(found & (1 << i))));
-      const count = icons.filter((icon) => icon.matches(".found")).length;
-      phone.querySelector(".od-toys").setAttribute("aria-label", count + " of 5 toys found");
-      button.innerHTML = stage === 3 ? "Bread" : `Dunk<span>${left ? left + " left" : "None left"}</span>`;
+      phone.classList.toggle("od-found", !!found);
+      if (was[2] !== kind || was[3] !== what || !was.length) {
+        task.firstElementChild.innerHTML = picture(taskArt(kind, what));
+        task.querySelector("p").textContent = taskText(kind, what);
+      }
+      task.classList.toggle("od-ready", amount === 10);
+      task.querySelector("i").style.width = amount * 10 + "%";
+      if (amount === 10 && was[4] < 10) navigator.vibrate?.(60);
+      if (found && was[5] === 0) navigator.vibrate?.([120, 60, 120, 60, 300]);
+      was = next;
+      sheet.hidden = stage !== 2;
       line.textContent =
         stage === 0
           ? `You start in the ${corners[zone]}.`
-          : stage === 1
-            ? `Find your duck. You started in the ${corners[zone]}.`
+          : stage === 2
+            ? ""
             : stage === 3
-              ? "You’re out! Drop bread and the crowd will chase it."
-              : count === 4
-                ? "One toy to go!"
-                : left
-                  ? "Reach all 5 toys, or dunk a rival."
-                  : "Out of dunks. Reach all 5 toys.";
-      ready();
+              ? g.phonesOnly ? "Let’s see who’s real…" : "Watch the TV…"
+              : found
+                ? "You’ve been found! Keep watching. You can still find the others."
+                : amount === 10
+                  ? "Task done! Keep acting like a duck."
+                  : look
+                    ? "Do your task and blend in."
+                    : `Find your duck. You started in the ${corners[zone]}.`;
     };
-    current.tell(state);
-    if (!g.owner) line.textContent = "Get ready…";
-    unbind = controller(room.querySelector("#stick"), button, {
-      move: net.move,
-      press() {
-        if (button.disabled) return;
-        net.press();
-        if (state[0] !== 3) return;
-        pause(4100);
-        ready();
-      },
-    });
+    current.ask = (all) => {
+      const [own, pick, count] = all;
+      const jobs = Array.from({ length: count }, (_, i) => all.slice(3 + i * 2, 5 + i * 2));
+      const things = toys.map((name, i) => [name, ...all.slice(3 + count * 2 + i * 2, 5 + count * 2 + i * 2)]);
+      const rest = all.slice(3 + count * 2 + toys.length * 2);
+      const ducks = Array.from({ length: rest.length / 3 }, (_, id) => ({ id, x: rest[id * 3], y: rest[id * 3 + 1], who: rest[id * 3 + 2] })).filter((d) => d.who > -2);
+      const { width, height } = size(players.length, g.phonesOnly);
+      spread(ducks, width / 17);
+      const r = width / 32;
+      sheet.innerHTML = `<h2>Who’s a real player?</h2>
+        <p>Real ducks were told to: ${jobs.map(([kind, what]) => taskText(kind, what).toLowerCase()).join(" · ")}</p>
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Map of the pool">${things.map(([name, x, y]) => `<g transform="translate(${x} ${y}) scale(${width / 800})" opacity=".55">${toyArt[name]}</g>`).join("")}
+        ${ducks.map(({ id, x, y, who }) => `<g data-duck="${id}"${id === own ? " data-own" : ""}${who >= 0 ? ` data-who="${who}"` : ""} transform="translate(${x} ${y})"><circle r="${r}"${who >= 0 ? ` style="fill:${colors[who]}"` : ""}/><text font-size="${id === own ? r * 0.85 : r * 1.15}" y="${r * 0.38}" text-anchor="middle">${id === own ? "You" : who >= 0 ? "" : id + 1}</text></g>`).join("")}</svg>
+        <div class="od-choose"><button id="accuse" disabled>Tap a duck</button><button id="skip" class="quiet">Skip</button></div>
+        <p class="od-stakes">Right: +2 points. Wrong: −1.</p>`;
+      const name = sheet.querySelector("#accuse");
+      const skip = sheet.querySelector("#skip");
+      const pool = sheet.querySelector("svg");
+      let chosen = -1;
+      const lock = (id) => {
+        pool.classList.add("od-locked");
+        name.disabled = skip.disabled = true;
+        name.textContent = id < 0 ? "Skipped" : `You picked ${id + 1}`;
+        skip.hidden = true;
+        sheet.querySelector(".od-stakes").textContent = "Waiting for everyone…";
+      };
+      const mark = (id) => {
+        chosen = id;
+        pool.querySelector(".od-chosen")?.classList.remove("od-chosen");
+        const one = pool.querySelector(`[data-duck="${id}"]`);
+        one?.classList.add("od-chosen");
+        if (one) pool.append(one);
+      };
+      if (pick > -2) {
+        mark(pick);
+        return lock(pick);
+      }
+      pool.onclick = (e) => {
+        if (pool.matches(".od-locked")) return;
+        const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(pool.getScreenCTM().inverse());
+        const [near] = ducks.filter((d) => d.who < 0 && d.id !== own).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y));
+        if (!near || Math.hypot(near.x - at.x, near.y - at.y) > width / 9) return;
+        mark(near.id);
+        name.disabled = false;
+        name.textContent = `${near.id + 1} is real!`;
+      };
+      const settle = (id) => {
+        lock(id);
+        if (g.owner) current.guess(me, id);
+        else send({ type: "guess", pick: id, turn });
+      };
+      name.onclick = () => settle(chosen);
+      skip.onclick = () => settle(-1);
+    };
+    unbind = controller(room.querySelector("#stick"), document.createElement("button"), { move: net.move, press() {} });
   }
   if (g.owner)
     path.insertAdjacentHTML("afterend", ' · <button class="quiet" id="sound"></button> · <button class="quiet" id="reset">End match</button>');
@@ -407,25 +525,27 @@ export function renderDuck(room, g, send, escape) {
   let last, heard;
   function show() {
     paint(leader);
-    const left = Math.max(0, Math.ceil(seconds - Math.max(0, world.time)));
+    const { phase, look } = world;
+    const still = phase === phases.reveal || world.done;
+    const left = still ? -1 : Math.max(0, Math.ceil(Math.min(world.until - world.time, world.until - (look ? 0 : Math.max(0, world.time)))));
     if (last !== left) {
       last = left;
-      clock.textContent = (host ? "" : " · ") + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-      clock.classList.toggle("od-late", left <= 15);
+      clock.textContent = still ? (host ? "\u00a0" : "") : (host ? "" : " · ") + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      clock.classList.toggle("od-late", left >= 0 && left <= 5);
     }
-    if (!host || heard === world.news[2] + world.best) return;
-    heard = world.news[2] + world.best;
-    const [kind, what] = world.news;
-    if (kind)
-      status.textContent = kind === news.toy
-        ? `Somebody just reached the ${toys[what]}!`
-        : kind === news.player
-          ? `${players[what].name} got dunked!`
-          : "That was just a duck.";
-    room.querySelector(".od-best p").textContent = world.best
-      ? `Someone has found ${world.best} of 5 toys`
-      : "Nobody has found a toy yet";
-    room.querySelectorAll(".od-best i").forEach((pip, i) => pip.classList.toggle("on", i < world.best));
+    if (!host) return;
+    const state = [world.finished, world.news[2], phase, look, world.time > 0, world.picks.filter((p) => p !== null).length].join();
+    if (heard === state) return;
+    heard = state;
+    status.textContent =
+      phase === phases.guess
+        ? `Pick a duck on your phone, or skip. ${world.picks.filter((p) => p !== null).length} of ${players.length} ready.`
+        : phase === phases.reveal
+          ? "Let’s see who’s real."
+          : look
+            ? "Do your task. Act like a duck."
+            : "Move your stick and watch for a duck that copies you.";
+    room.querySelector(".od-wanted ul").innerHTML = wanted(world).map(([kind, what]) => `<li>${taskText(kind, what)}</li>`).join("");
     for (const d of world.ducks)
       if (d.who >= 0 && d.sunk > -9) room.querySelectorAll(".od-names > div")[d.who].classList.add("out");
   }
@@ -440,25 +560,26 @@ export function renderDuck(room, g, send, escape) {
   current.sync();
   let published = -Infinity,
     reported = false;
-  function effect(type) {
-    if (type === "toy") for (const [i, hz] of [660, 880].entries()) tone(hz, hz * 1.02, 0.18, i * 0.11);
-    if (type === "duck") tone(420, 140, 0.22);
+  function effect(type, who) {
+    if (type === "task") for (const [i, hz] of [660, 880].entries()) tone(hz, hz * 1.02, 0.18, i * 0.11);
+    if (type === "freeze") for (const [i, hz] of [990, 660, 440].entries()) tone(hz, hz, 0.16, i * 0.09);
+    if (type === "go") tone(440, 880, 0.3);
+    // A drum roll of sorts, up to the answer.
+    if (type === "accuse") for (let i = 0; i < 12; i++) tone(150 + i * 9, 120, 0.09, i * (suspense / 12));
+    if (type === "duck") tone(420, 140, 0.35);
     if (type === "player") {
-      tone(620, 65, 0.4);
-      tone(300, 900, 0.16, 0.36);
+      for (const [i, hz] of [523, 659, 784, 1047, 1047].entries()) for (const part of [1, 1.5]) tone(hz * part, hz * part, 0.26, i * 0.12);
+      say(`It’s ${players[who].name}!`);
     }
-    if (type === "bread") tone(300, 380, 0.08);
   }
   stop = loop(
     (dt) => {
       const before = Math.ceil(-world.time);
-      const waiting = world.time < grace;
       const playing = !world.done;
       step(world, net.read, dt, effect);
       if (before > 0 && before < 4 && Math.ceil(-world.time) !== before) tone(before === 1 ? 660 : 330, before === 1 ? 960 : 330, 0.14);
-      if (waiting && world.time >= grace) tone(520, 1040, 0.3);
       if (playing && world.done) for (const [i, hz] of [523, 659, 784].entries()) tone(hz, hz, 0.22, 0.1 + i * 0.12);
-      if (!reported && world.done && world.time - world.done.at >= 3) {
+      if (!reported && world.done && world.time - world.done.at >= 4) {
         reported = true;
         report();
       }

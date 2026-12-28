@@ -1,8 +1,8 @@
 // Draws Odd Duck's pool in 3D with WebGL: waves, caustics on the tiles,
 // refraction, reflections, floating bodies and splashes. swell.js moves the
 // water on the CPU, which costs little and lets the ducks and waves push each
-// other. If any of this can't run, draw() returns false and the flat pool is
-// drawn instead.
+// other. Slow devices get a softer picture, never a flat one. The flat pool in
+// duck.js is only for browsers with no WebGL 2 at all.
 import { swell, body, float, tick } from "./swell.js";
 import { build, names } from "./shapes.js";
 import { news, toys } from "./pond.js";
@@ -234,7 +234,7 @@ const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) 
 const yellow = [1, 0.62, 0.02];
 const toyTints = { boat: [0.85, 0.06, 0.04], ball: [1, 0.6, 0.6], octopus: [0.36, 0.12, 0.95], sponge: [1, 0.34, 0.07], whale: [0.03, 0.12, 0.6] };
 
-let stage, broken = false;
+let stage, opened = false, broken = false;
 const meshes = {};
 
 function open() {
@@ -243,10 +243,10 @@ function open() {
   canvas.setAttribute("aria-hidden", "true");
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "high-performance" });
   if (!gl) throw new Error("No WebGL 2");
-  // The page falls back to the flat pool, which needs nothing from here.
+  // A lost graphics context can't be used again, so start over with a new one.
   canvas.addEventListener("webglcontextlost", () => {
-    broken = true;
-    canvas.hidden = true;
+    canvas.remove();
+    if (stage?.canvas === canvas) stage = null;
   });
   const compiled = Object.entries(programs).map(([name, sources]) => {
     const program = gl.createProgram();
@@ -328,6 +328,7 @@ function open() {
     for (const [key, value] of [["MIN_FILTER", "LINEAR"], ["MAG_FILTER", "LINEAR"], ["WRAP_S", "CLAMP_TO_EDGE"], ["WRAP_T", "CLAMP_TO_EDGE"]])
       gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + key], gl[value]);
   }
+  opened = true;
   return { canvas, gl, fine, use, things: Object.fromEntries(things), prints, target, smooth, array, layout, vao, pools: {} };
 }
 
@@ -417,10 +418,10 @@ function aim(width, height) {
   };
 }
 
-// Sharpness adjusts to the device, and a device that still can't keep up gets
-// the flat pool from then on.
-const sharpness = [1, 0.75, 0.55];
-let level = 0;
+// Sharpness adjusts to the device. If less of it doesn't help, something else
+// sets the pace, such as a battery saver, so the last step is undone.
+const sharpness = [1, 0.75, 0.55, 0.4, 0.3];
+let level = 0, before = Infinity, settled = false;
 
 export function water(world, colors) {
   if (broken) return null;
@@ -429,20 +430,19 @@ export function water(world, colors) {
     stage ??= open();
     pool = stage.pools[world.width] ??= dig(stage, world.width, world.height);
   } catch (error) {
+    // It has worked before, so it can work again in a moment.
+    if (opened) return null;
     console.warn("Odd Duck is using its flat pool.", error);
     broken = true;
-    stage?.canvas.remove();
     return null;
   }
   const { canvas, gl, use, things } = stage;
   const { water, width, height } = pool;
   for (const field of [water.h, water.v, water.foam]) field.fill(0);
   const tints = colors.map(linear);
-  const floats = world.ducks.map((d) => Object.assign(body(d.x, d.y, 25), { lunge: d.lunge, sunk: d.sunk }));
+  const floats = world.ducks.map((d) => Object.assign(body(d.x, d.y, 25), { sunk: d.sunk }));
   const baubles = world.toys.map((t, i) => Object.assign(body(t.x, t.y, 31, 1.1), { face: [-0.35, 0, 0, 0.3, 0.25][i] }));
   let drops = [],
-    crumbs = world.hands.map((h) => h.crumb[2]),
-    heard = world.news[2],
     last = 0,
     debt = 0,
     slow = 0,
@@ -463,25 +463,8 @@ export function water(world, colors) {
     const t = world.time;
     world.ducks.forEach((d, i) => {
       const b = floats[i];
-      if (d.lunge > b.lunge) b.landing = d.lunge + 0.36;
-      if (d.sunk > b.sunk && t - d.sunk < 1) splash(d.x, d.y, 1.5);
-      b.lunge = d.lunge;
+      if (d.sunk > b.sunk && t - d.sunk < 1) splash(d.x, d.y, d.who < 0 ? 1.1 : 1.9);
       b.sunk = d.sunk;
-      if (b.landing && t > b.landing) {
-        b.landing = 0;
-        splash(d.x, d.y, 0.8);
-      }
-    });
-    if (world.news[2] > heard && world.news[0] === news.toy) {
-      const b = baubles[world.news[1]];
-      b.rise += 150;
-      b.dr += 7;
-      splash(b.x, b.y, 1);
-    }
-    heard = world.news[2];
-    world.hands.forEach(({ crumb: [x, y, at] }, i) => {
-      if (at > crumbs[i]) water.push(x, y, 26, -3, 0.4);
-      crumbs[i] = at;
     });
   }
   // The rules let ducks overlap. Here they nudge apart a little, and off the
@@ -495,7 +478,7 @@ export function water(world, colors) {
       push[i][0] += away ? dx * k : Math.cos(i) * room * share;
       push[i][1] += away ? dy * k : Math.sin(i) * room * share;
     };
-    const up = world.ducks.flatMap((d, i) => (d.sunk > -9 || (world.done && d.who < 0) ? [] : [i]));
+    const up = world.ducks.flatMap((d, i) => (d.who < 0 && (d.sunk > -9 || world.done) ? [] : [i]));
     for (const i of up) {
       for (const j of up) if (i !== j) shove(i, ...floats[j].to, 42, 0.5);
       for (const toy of world.toys) shove(i, toy.x, toy.y, 54, 1);
@@ -529,9 +512,10 @@ export function water(world, colors) {
         const x = Math.max(24, Math.min(width - 24, b.to[0] + b.aside[0])), y = Math.max(24, Math.min(height - 24, b.to[1] + b.aside[1]));
         b.x += (x - b.x) / (ticks - k + 1);
         b.y += (y - b.y) / (ticks - k + 1);
-        const age = world.time - d.lunge;
-        b.hop = age >= 0 && age < 0.36 ? Math.sin((age / 0.36) * Math.PI) * 26 : 0;
-        b.weight = d.sunk > -9 || (world.done && d.who < 0) ? Math.max(0, b.weight - tick * 2) : 1;
+        // A player who's been named leaps out of the water.
+        const age = world.time - d.sunk;
+        b.hop = d.who >= 0 && age >= 0 && age < 0.9 ? Math.sin((age / 0.9) * Math.PI) * 85 : 0;
+        b.weight = d.who < 0 && (d.sunk > -9 || world.done) ? Math.max(0, b.weight - tick * 2) : 1;
         // Every swimmer kicks, so moving ducks leave the same small wake.
         if (d.moving) b.dr += Math.sin(clock * 13 + i * 1.7) * 9 * tick;
         float(water, b, tick, b.hop);
@@ -574,25 +558,17 @@ export function water(world, colors) {
     const pop = done ? Math.min(1, (t - done.at) / 0.3) : 0;
     world.ducks.forEach((d, i) => {
       const b = floats[i], known = d.who >= 0, out = d.sunk > -9;
-      const age = out ? t - d.sunk : -1, stay = known ? 2.2 : 1.1;
-      // A dunked duck rolls over, then goes under. At the end the crowd
-      // dives and everyone's own duck stays up.
+      const age = out ? t - d.sunk : 9;
+      // A crowd duck that was named rolls over and goes under. A player leaps
+      // and flips, then swims on in color. At the end the rest of the crowd dives.
       let under = 0;
-      if (done ? !known : out && age > stay - 0.6) under = done ? pop : Math.min(1, (age - stay + 0.6) / 0.6);
+      if (!known && (done || out)) under = done && !out ? pop : Math.max(done ? pop : 0, Math.min(1, Math.max(0, age - 0.9) / 0.7));
       if (under >= 1) return;
-      const over = out ? Math.min(1, age / 0.35) * Math.PI : 0;
+      const over = !out ? 0 : known ? Math.min(1, age / 0.9) * Math.PI * 2 : Math.min(1, age / 0.35) * Math.PI;
       const size = done && known ? 1 + 0.35 * pop : 1;
-      const z = b.z + b.hop + (out ? 9 : 0) * Math.min(1, age / 0.35) - under * 75;
+      const z = b.z + b.hop + (out && !known ? 9 : 0) * Math.min(1, age / 0.35) - under * 75;
       put("duck", b.x, b.y, z, b.face, b.pitch, b.roll + over, size, known ? tints[d.who] : yellow, 1);
-      spots.push(b.x, b.y, 33 * size, ...(known ? tints[d.who] : yellow), (1 - under) * (1 - b.hop / 60));
-    });
-    world.hands.forEach(({ crumb: [x, y, at] }) => {
-      const age = t - at;
-      if (age < 0 || age > 3) return;
-      for (let i = 0; i < 7; i++) {
-        const u = x + Math.cos(i * 2.4) * 11 * Math.sqrt(i), v = y + Math.sin(i * 2.4) * 11 * Math.sqrt(i);
-        put("bread", u, v, water.at(u, v) + Math.max(0, 1 - age * 4) * 40, i * 2, Math.sin(clock * 3 + i) * 0.12, 0, 1 - age / 4, yellow);
-      }
+      spots.push(b.x, b.y, 33 * size, ...(known ? tints[d.who] : yellow), (1 - under) * (1 - b.hop / 120));
     });
     for (const [x, y, z, , , , size] of drops) put("drop", x, y, z, 0, 0, 0, size, yellow, 0.85);
     return spots;
@@ -692,20 +668,21 @@ export function water(world, colors) {
     place: pool.place,
     // `direct` is false on phones that follow another device's picture.
     draw(direct) {
-      if (broken || !canvas.parentNode) return false;
+      if (!canvas.parentNode || gl.isContextLost()) return false;
       const now = performance.now(), gap = last ? now - last : 16;
       last = now;
       // Judge speed on steady play, not on the first frames or a hidden tab.
       if (++frames > 40 && gap < 400) slow += (gap - slow) * 0.03;
       else slow = 16;
-      if (slow > 27) {
-        if (level < sharpness.length - 1) level++;
-        else if (slow > 40) {
-          broken = true;
-          canvas.remove();
-          return false;
-        }
-        frames = 0;
+      if (!settled && frames > 100) {
+        if (slow > before * 0.92) {
+          level--;
+          settled = true;
+        } else if (slow > 27 && level < sharpness.length - 1) {
+          before = slow;
+          level++;
+          frames = 0;
+        } else before = Infinity;
       }
       notice();
       move(Math.min(0.05, gap / 1000), direct);

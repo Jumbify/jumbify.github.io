@@ -12,18 +12,8 @@ function plain() {
   };
 }
 
-// Notes where each picture lands on the pool, which is all a viewer can see.
-function watch() {
-  const draw = CanvasRenderingContext2D.prototype.drawImage;
-  window.seen = {};
-  CanvasRenderingContext2D.prototype.drawImage = function (image, ...rest) {
-    if (image.src?.startsWith("data:")) {
-      const { e, f } = this.getTransform();
-      (window.seen[image.src] ??= []).push([e / 2, f / 2, performance.now()]);
-      if (window.seen[image.src].length > 200) window.seen[image.src].splice(0, 100);
-    }
-    return draw.call(this, image, ...rest);
-  };
+// Keeps the socket, so later rounds can be skipped with a report.
+function tap() {
   const Socket = window.WebSocket;
   window.WebSocket = class extends Socket {
     constructor(url) {
@@ -32,15 +22,17 @@ function watch() {
     }
   };
 }
-// Where the five toys are now. Each has its own picture, drawn once a frame.
-const toysOn = (page) =>
-  page.evaluate(() => {
-    const now = Math.max(...Object.values(seen).flat().map((p) => p[2]));
-    return Object.values(seen)
-      .map((all) => all.filter((p) => now - p[2] < 8))
-      .filter((all) => all.length === 1)
-      .map(([[x, y]]) => [x, y]);
-  });
+// Each phone's map shows that player's own duck, and nobody else's.
+const own = (phone) => phone.getAttribute(".od-ask [data-own]", "data-duck");
+async function pick(phone, id) {
+  await phone.locator(`.od-ask [data-duck="${id}"] circle`).click({ force: true });
+  await phone.click("#accuse:enabled");
+}
+const visible = (page, all) =>
+  page.evaluate((all) => all.filter((s) => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return r.top < 0 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 || r.width < 20;
+  }), all);
 
 async function stick(phone, x, y) {
   const box = await phone.locator("#stick").boundingBox();
@@ -69,8 +61,7 @@ async function release(phone) {
     };
     const shot = async (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
     const tv = await open({ width: 1280, height: 720 });
-    await tv.addInitScript(plain);
-    await tv.addInitScript(watch);
+    await tv.addInitScript(tap);
     const phones = [
       await open({ width: 390, height: 780 }, { hasTouch: true }),
       await open({ width: 320, height: 568 }, { hasTouch: true }),
@@ -92,125 +83,96 @@ async function release(phone) {
     await tv.click("#start");
     await tv.click("#skipTutorial");
 
-    // Round 1: one phone swims into a corner to be sure where it is, then
-    // steers to every toy by dead reckoning.
+    // Round 1, played through: swim, freeze, guess, reveal.
     await tv.waitForSelector(".od-stage .od-view");
     await Promise.all(phones.map((p) => p.waitForSelector('.od-phone[data-stage="0"]')));
     await a.waitForFunction(() => /You start in the (top|bottom) (left|right)/.test(document.querySelector(".od-phone > p").textContent));
-    const corner = await a.innerText(".od-phone > p");
-    for (const p of phones) {
-      const cut = await p.evaluate(() =>
-        [".od-toys", "#stick", "#dash", ".od-phone > p"].filter((s) => {
-          const r = document.querySelector(s).getBoundingClientRect();
-          return r.top < 0 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1;
-        }),
-      );
-      assert.deepEqual(cut, [], "controls are cut off");
-      assert(await p.isDisabled("#dash"));
-    }
+    for (const p of phones) assert.deepEqual(await visible(p, [".od-task", "#stick", ".od-phone > p"]), [], "controls are cut off");
     const spare = await tv.evaluate(() => [
       document.documentElement.scrollWidth - innerWidth,
       document.documentElement.scrollHeight - innerHeight,
     ]);
     assert(spare[0] <= 0 && spare[1] <= 0, "TV scrolls: " + spare);
-    // Nothing on the TV gives a player's color away.
-    assert.equal(await tv.locator(".od-names .out").count(), 0);
     await a.waitForSelector('.od-phone[data-stage="1"]');
-    await tv.waitForTimeout(400);
-    await shot(tv, "find");
-    const right = /right/.test(corner), low = /bottom/.test(corner);
-    await stick(a, right ? 1 : -1, 0);
-    await a.waitForSelector('.od-phone[data-stage="2"]');
-    await a.waitForTimeout(1500);
-    await shot(tv, "go");
-    for (const [i, p] of phones.entries()) await shot(p, "phone" + i);
-    await stick(a, 0, low ? 1 : -1);
-    await a.waitForTimeout(7000);
-    await stick(a, right ? 1 : -1, 0);
-    await a.waitForTimeout(1500);
-    let [x, y] = [right ? 1006 : 34, low ? 766 : 34];
-    let left = await toysOn(tv);
-    assert.equal(left.length, 5);
-    while (left.length && !(await tv.locator(".od-results").count())) {
-      left.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y));
-      const [tx, ty] = left.shift();
-      const far = Math.hypot(tx - x, ty - y);
-      await stick(a, (tx - x) / far, (ty - y) / far);
-      await a.waitForTimeout((far / 74) * 1000);
-      [x, y] = [tx, ty];
-      if (left.length === 2) {
-        assert((await a.locator(".od-toys .found").count()) >= 3);
-        await tv.getByText(/Someone has found [3-4] of 5 toys/).waitFor();
-        await shot(tv, "toys");
-        await shot(a, "phone-toys");
-      }
+    assert((await tv.locator(".od-wanted li").count()) >= 1);
+    for (const p of phones) {
+      const task = await p.innerText(".od-task p");
+      assert((await tv.locator(".od-wanted li", { hasText: task }).count()) === 1, "the TV lists " + task);
     }
+    // Spinning is a task anyone can do without watching, so try it on them all.
+    for (let i = 0; i < 40; i++) for (const p of phones) await stick(p, Math.cos(i * 0.9), Math.sin(i * 0.9));
+    await shot(tv, "swim");
+    for (const [i, p] of phones.entries()) await shot(p, "phone" + i);
+    for (const p of phones) await release(p);
+    await Promise.all(phones.map((p) => p.waitForSelector(".od-ask:not([hidden]) svg", { timeout: 40000 })));
+    await tv.waitForTimeout(300);
+    await shot(tv, "freeze");
+    for (const [i, p] of phones.entries()) {
+      await shot(p, "ask" + i);
+      assert.deepEqual(await visible(p, [".od-ask h2", ".od-ask svg", "#accuse", "#skip", ".od-stakes"]), [], "the map is cut off");
+      assert(await p.isDisabled("#accuse"));
+    }
+    const ids = await Promise.all(phones.map(own));
+    assert.equal(new Set(ids).size, 3);
+    const other = await a.evaluate((ids) => [...document.querySelectorAll("[data-duck]")].map((g) => g.dataset.duck).find((id) => !ids.includes(id)), ids);
+    await pick(a, ids[1]);
+    await shot(a, "picked");
+    await tv.getByText("1 of 3 ready").waitFor();
+    // A reload keeps the guess it already made.
+    await a.reload();
+    await a.waitForSelector(".od-ask .od-locked");
+    assert.match(await a.innerText("#accuse"), new RegExp("You picked " + (+ids[1] + 1) + "$"));
+    await pick(c, other);
+    await b.click("#skip");
+    await tv.waitForTimeout(1700);
+    await shot(tv, "accuse");
+    await tv.waitForTimeout(1300);
+    await shot(tv, "innocent");
+    await tv.waitForSelector(".od-names .out");
+    assert.match(await tv.innerText(".od-names .out"), /Sky/);
     await tv.waitForTimeout(700);
+    await shot(tv, "found");
+    await b.waitForSelector(".od-found");
+    console.log("Freeze, guess and reveal");
+
+    // Found players still get a guess at the next freeze.
+    await Promise.all(phones.map((p) => p.waitForSelector('.od-phone[data-stage="1"]')));
+    await tv.waitForTimeout(1200);
+    await shot(b, "phone-found");
+    await b.waitForSelector(".od-ask:not([hidden]) svg", { timeout: 40000 });
+    assert.equal(await b.locator("[data-who]").count(), 1);
+    await pick(b, ids[0]);
+    for (const p of [a, c]) await p.click("#skip");
+    await tv.waitForFunction(() => document.querySelectorAll(".od-names .out").length === 2);
+    for (const p of phones) await p.waitForSelector(".od-ask:not([hidden]) svg", { timeout: 40000 });
+    for (const p of phones) await p.click("#skip");
+    await tv.waitForTimeout(3600);
     await shot(tv, "reveal");
     await tv.waitForSelector(".od-results");
-    await release(a);
-    assert.match(await tv.innerText(".od-results h2"), /Berry found every toy!/);
-    assert.match(await a.innerText(".od-results h2"), /You found every toy!/);
+    const story = await tv.innerText(".od-story");
+    assert.match(story, /Berry found Sky/);
+    assert.match(story, /Sky found Berry/);
+    assert.match(await c.innerText(".od-story"), /Nobody found you: \+2/);
+    assert.match(await c.innerText(".od-story"), /1 wrong guess: −1/);
     await tv.waitForTimeout(2200);
-    assert.match(await tv.innerText(".standings .lead"), /Berry\s*\+2\s*2/);
     await shot(tv, "results");
     for (const [i, p] of phones.entries()) await shot(p, "results" + i);
-    console.log("Round won with every toy");
-
-    // Round 2: two phones head for the same corner. One dunks until the
-    // other is out, then the dunked one throws bread.
-    await tv.waitForSelector(".od-stage .od-view");
-    await a.waitForSelector('.od-phone[data-stage="1"]');
-    for (const p of [a, b]) await stick(p, -1, 0);
-    await a.waitForTimeout(14500);
-    for (const p of [a, b]) await stick(p, 0, -1);
-    await a.waitForTimeout(11500);
-    for (let i = 0; i < 3 && (await a.getAttribute(".od-phone", "data-stage")) !== "3"; i++) {
-      await b.waitForSelector("#dash:enabled");
-      await b.tap("#dash");
-      if (!i) await tv.waitForTimeout(150), await shot(tv, "dunk");
-      await b.waitForTimeout(1300);
-    }
-    await a.waitForSelector('.od-phone[data-stage="3"]');
-    await tv.waitForSelector(".od-names .out");
-    assert.match(await tv.innerText(".od-names .out"), /Berry/);
-    await stick(a, 1, 0.6);
-    await a.waitForTimeout(900);
-    await release(a);
-    await a.click("#dash");
-    assert(await a.isDisabled("#dash"));
-    await tv.waitForTimeout(2300);
-    await shot(tv, "bread");
-    await shot(a, "phone-out");
-    console.log("Dunk and bread");
-
-    // A reloaded phone gets its own progress back.
-    await a.reload();
-    await a.waitForSelector('.od-phone[data-stage="3"]');
+    for (const p of phones) assert(await p.evaluate(() => [...document.querySelectorAll(".standings b")].every((b) => b.getBoundingClientRect().right <= innerWidth)), "a score is off screen");
+    console.log("Round finished");
 
     // Skip to the end. The room still checks and scores every report.
-    const report = (how, winner, out) =>
-      tv.evaluate(([how, winner, out]) => {
-        const turn = window.turn;
-        socket.send(JSON.stringify({ type: "finish", how, winner, out, turn }));
-      }, [how, winner, out]);
     await tv.evaluate(() => {
       socket.addEventListener("message", (e) => {
         const { turn, phase } = JSON.parse(e.data);
         if (phase) window.turn = turn;
       });
     });
-    await tv.evaluate(() => (window.turn = Number(document.body.dataset.scene.match(/\d+$/)[0].slice(1))));
-    await report("last", 1, [1, -1, 1]);
-    await tv.waitForSelector(".od-results");
-    assert.match(await tv.innerText(".od-story"), /Sky dunked Berry and W+/);
-    assert.equal((await a.innerText(".od-story")).trim(), "Sky dunked you");
-    for (let round = 3; round <= 5; round++) {
+    for (let round = 2; round <= 3; round++) {
       await tv.waitForSelector(".od-stage .od-view");
-      assert.match(await tv.innerText(".od-stage small"), new RegExp(`Round ${round} of 5`));
-      await report("time", -1, [-1, -1, -1]);
+      assert.match(await tv.innerText(".od-stage small"), new RegExp(`Round ${round} of 3`));
+      await tv.evaluate(() => socket.send(JSON.stringify({ type: "finish", tasks: [0, 3, 0], hits: [[], [0, 2], []], wrong: [0, 0, 0], turn: window.turn })));
       await tv.waitForSelector(".od-results");
-      assert.match(await tv.innerText(".od-results h2"), round < 5 ? /Time’s up!/ : /Sky wins!/);
+      assert.match(await tv.innerText(".od-results h2"), round < 3 ? /Sky had the best round!/ : /Sky wins!/);
     }
     await tv.waitForTimeout(1600);
     await finished(tv, "duck");
@@ -244,7 +206,7 @@ async function release(phone) {
       await p.waitForSelector('.od-handheld[data-stage="1"]');
       if (shots) await shot(p, "small" + [owner, guest, small].indexOf(p));
       const cut = await p.evaluate(() =>
-        [".od-handheld .od-view", ".od-toys", "#stick", "#dash", ".od-phone > p"].filter((s) => {
+        [".od-handheld .od-view", ".od-task", "#stick", ".od-phone > p"].filter((s) => {
           const r = document.querySelector(s).getBoundingClientRect();
           return r.top < 0 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 || r.width < 40;
         }),
@@ -262,8 +224,15 @@ async function release(phone) {
       assert(one.length > 40000, "the pool is blank");
       assert(!one.equals(two), "the pool is still");
     }
-    await guest.waitForSelector('.od-handheld[data-stage="2"]');
-    await owner.waitForTimeout(1500);
+    for (const p of [owner, guest, small]) await p.waitForSelector(".od-ask:not([hidden]) svg", { timeout: 40000 });
+    await shot(guest, "handheld-ask");
+    for (const p of [owner, guest, small]) assert.deepEqual(await visible(p, [".od-ask svg", "#accuse", ".od-stakes"]), []);
+    const target = await own(guest);
+    await pick(owner, target);
+    await pick(small, target);
+    await guest.click("#skip");
+    await guest.waitForSelector(".od-found");
+    await owner.waitForTimeout(700);
     await shot(owner, "handheld0");
     await shot(guest, "handheld1");
     await shot(small, "handheld2");
@@ -271,7 +240,7 @@ async function release(phone) {
     await owner.click("#reset");
     await owner.waitForSelector("#start");
 
-    // Losing the graphics card mid-round falls back to the flat pool.
+    // Losing the graphics card mid-round rebuilds the 3D pool.
     const screen = await open({ width: 1920, height: 1080 });
     await screen.goto(process.argv[2] + "/partygames/odd-duck");
     await host(screen, "duck");
@@ -287,11 +256,31 @@ async function release(phone) {
     await screen.waitForSelector(".od-stage canvas.od-water");
     await screen.waitForTimeout(7000);
     await shot(screen, "tv3d");
-    const flat = () => screen.evaluate(() => document.querySelector(".od-view canvas").getContext("2d").getImageData(9, 9, 1, 1).data[3]);
+    const [first, second] = [owner, guest];
+    for (const p of [first, second]) await p.waitForSelector(".od-ask:not([hidden]) svg", { timeout: 40000 });
+    await shot(screen, "tv3d-freeze");
+    await pick(first, await own(second));
+    await second.click("#skip");
+    await screen.waitForTimeout(1500);
+    await shot(screen, "tv3d-accuse");
+    await screen.waitForSelector(".od-names .out");
+    await screen.waitForTimeout(350);
+    await shot(screen, "tv3d-found");
+    await second.waitForSelector('.od-phone[data-stage="1"]');
+    const flat = () => screen.evaluate(() => document.querySelector(".od-view canvas").getContext("2d").getImageData(1040, 9, 1, 1).data[3]);
     assert.equal(await flat(), 0);
     await screen.evaluate(() => document.querySelector(".od-water").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
-    await screen.waitForTimeout(400);
-    assert.equal(await flat(), 255, "no flat pool after losing WebGL");
+    await screen.waitForTimeout(1500);
+    assert.equal(await flat(), 0);
+    assert.equal(await screen.locator("canvas.od-water").count(), 1, "the 3D pool comes back");
+    await shot(screen, "tv3d-again");
+    // Only a browser with no WebGL 2 sees the flat pool.
+    await screen.addInitScript(plain);
+    await screen.reload();
+    await screen.waitForSelector(".od-stage .od-view");
+    await screen.waitForTimeout(500);
+    assert.equal(await screen.locator("canvas.od-water").count(), 0);
+    assert.equal(await flat(), 255);
     assert.deepEqual(errors, []);
     console.log("Odd Duck passed");
   } finally {
