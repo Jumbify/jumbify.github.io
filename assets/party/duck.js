@@ -3,6 +3,7 @@ import { pond, step, tell, snapshot, restore, news, seconds, grace, toys } from 
 import { duck, crown, toyArt, picture, yellow } from "./duck-art.js";
 import { gains } from "./motion.js";
 import { tone, soundButton } from "./sound.js";
+import { water as deep } from "./water.js";
 
 export const colors = [
   "#ff5f7e",
@@ -39,11 +40,16 @@ function painter(canvas, world, players) {
     while (c.measureText(text).width > 170) text = text.replace(/…$/, "").slice(0, -1).trimEnd() + "…";
     return text;
   });
-  const water = document.createElement("canvas");
-  water.width = canvas.width;
-  water.height = canvas.height;
-  {
-    const g = water.getContext("2d");
+  // The pool is 3D where the device can manage it, with names and messages on
+  // this canvas above it. Otherwise this canvas draws everything, flat.
+  const pool = deep(world, colors);
+  if (pool) canvas.after(pool.canvas);
+  let backdrop;
+  function tub() {
+    backdrop = document.createElement("canvas");
+    backdrop.width = canvas.width;
+    backdrop.height = canvas.height;
+    const g = backdrop.getContext("2d");
     g.scale(2, 2);
     g.fillStyle = "#43bdee";
     g.fillRect(0, 0, width, height);
@@ -105,10 +111,10 @@ function painter(canvas, world, players) {
       c.fill();
     }
   }
-  return function () {
+  function flat() {
     const { time: t, news: heard, done } = world;
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.drawImage(water, 0, 0, width, height);
+    if (!backdrop) tub();
+    c.drawImage(backdrop, 0, 0, width, height);
     function float(toy, i) {
       const age = heard[0] === news.toy && heard[1] === i ? t - heard[2] : 9;
       const jump = Math.max(0, 1 - age / 1.2);
@@ -132,7 +138,6 @@ function painter(canvas, world, players) {
         c.stroke();
       }
     });
-    const shown = [];
     // Lower on the screen is closer, so nothing hides a toy completely.
     const floating = [...world.ducks, ...world.toys.map((toy, i) => ({ toy, i, y: toy.y + 4 }))];
     for (const d of floating.sort((a, b) => a.y - b.y)) {
@@ -145,10 +150,7 @@ function painter(canvas, world, players) {
       const sunk = d.sunk > -9 ? t - d.sunk : -1;
       const known = d.who >= 0;
       if (sunk > (known ? 2.2 : 1.1) && !done) continue;
-      if (done && known) {
-        shown.push(d);
-        continue;
-      }
+      if (done && known) continue;
       const lunge = t - d.lunge;
       const hop = lunge < 0.36 ? Math.sin((lunge / 0.36) * Math.PI) * 24 : 0;
       c.save();
@@ -164,19 +166,32 @@ function painter(canvas, world, players) {
       c.restore();
       if (lunge < 0.9) rings(d.x, d.y, lunge, 0.6);
       if (sunk >= 0) rings(d.x, d.y, sunk);
-      if (known && sunk >= 0) text(names[d.who] + "!", d.x, Math.max(30, d.y - 48 - sunk * 14), 34, colors[d.who]);
     }
-    // The round is over: show who everyone was.
-    for (const d of shown) {
-      const pop = Math.min(1, (t - done.at) / 0.25);
-      const x = Math.max(60, Math.min(width - 60, d.x));
-      draw(mine[d.who], x, d.y, 60 + 30 * pop, d.sunk > -9 ? Math.PI : 0, side[d.id]);
-      text(names[d.who], x, d.y < 80 ? d.y + 54 : d.y - 54, 26, colors[d.who]);
+    if (done)
+      for (const d of world.ducks)
+        if (d.who >= 0) draw(mine[d.who], d.x, d.y, 60 + 30 * Math.min(1, (t - done.at) / 0.25), d.sunk > -9 ? Math.PI : 0, side[d.id]);
+  }
+  // `direct` means this device runs the round, so positions need no smoothing.
+  return function (direct) {
+    const { time: t, done } = world;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, width, height);
+    const solid = pool?.draw(direct);
+    const place = solid ? pool.place : (x, y) => [x, y];
+    if (!solid) flat();
+    for (const d of world.ducks) {
+      if (d.who < 0) continue;
+      const [x, y] = place(d.x, d.y),
+        sunk = t - d.sunk;
+      // The round is over: show who everyone was.
+      if (done) text(names[d.who], x, y < 80 ? y + 54 : y - 54, 26, colors[d.who]);
+      else if (sunk < 2.2) text(names[d.who] + "!", x, Math.max(30, y - 48 - sunk * 14), 34, colors[d.who]);
     }
     if (!done)
       for (const d of world.ducks) {
         if (d.sunk === -9 || d.who < 0) continue;
-        const { x, y } = world.hands[d.who];
+        const hand = world.hands[d.who],
+          [x, y] = place(hand.x, hand.y);
         c.beginPath();
         c.roundRect(x - 15, y - 14, 30, 28, 9);
         c.fillStyle = "#f7cf8d";
@@ -300,7 +315,7 @@ export function renderDuck(room, g, send, escape) {
   };
   const reset = '<button class="quiet" id="reset">Back to lobby</button>';
   if (host) {
-    room.innerHTML = `<section class="od-stage"><canvas aria-label="Pool full of ducks"></canvas><aside>
+    room.innerHTML = `<section class="od-stage"><div class="od-view"><canvas aria-label="Pool full of ducks"></canvas></div><aside>
       <small>Odd Duck · Round ${round} of ${rounds}</small>
       <h2 class="od-clock"></h2>
       <p id="tip" role="status">Move your stick and watch for a duck that copies you.</p>
@@ -311,7 +326,7 @@ export function renderDuck(room, g, send, escape) {
   } else {
     room.innerHTML = `<section class="od-phone${g.phonesOnly ? " od-handheld" : ""}" style="--p:${colors[me]}">
       <div class="od-top"><small>Round ${round} of ${rounds} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small>${g.phonesOnly ? "" : `<h2>${escape(players[me].name)}</h2>`}</div>
-      ${g.phonesOnly ? '<canvas aria-label="Pool full of ducks"></canvas>' : ""}
+      ${g.phonesOnly ? '<div class="od-view"><canvas aria-label="Pool full of ducks"></canvas></div>' : ""}
       <div class="od-toys" role="img">${toys.map((name) => picture(toyArt[name])).join("")}</div>
       <p role="status"></p>
       <div class="od-pad"><div id="stick" aria-label="Drag to swim"><i></i></div><button id="dash">Dunk<span></span></button></div></section>`;
@@ -391,7 +406,7 @@ export function renderDuck(room, g, send, escape) {
   const clock = room.querySelector(".od-clock") ?? room.querySelector(".od-top small").appendChild(document.createElement("b"));
   let last, heard;
   function show() {
-    paint();
+    paint(leader);
     const left = Math.max(0, Math.ceil(seconds - Math.max(0, world.time)));
     if (last !== left) {
       last = left;
@@ -417,9 +432,10 @@ export function renderDuck(room, g, send, escape) {
   if (!leader) {
     current.display = (frame) => {
       restore(world, frame);
-      show();
     };
-    return show();
+    // Frames arrive 25 times a second, and the water moves between them.
+    stop = loop((dt) => (world.time += dt), show);
+    return;
   }
   current.sync();
   let published = -Infinity,
