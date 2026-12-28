@@ -140,7 +140,7 @@ void main() {
   color = vec4(tone(c), 1);
 }`,
   ],
-  // The pool's white rim, the yellow bathroom floor and the inner walls.
+  // The pool's white rim and inner walls. The page shows through around it.
   deck: [
     `layout(location=0) in vec3 aAt;
 layout(location=1) in vec3 aNormal;
@@ -170,9 +170,10 @@ void main() {
       c = vec3(.93, .95, .97) * (.5 + .5 * max(dot(n, sun), 0.)) + .12 * sky(reflect(eye, n));
       c += pow(max(dot(reflect(eye, n), sun), 0.), 90.) * .5;
     } else {
-      vec2 g = abs(fract(vAt.xy / 64.) - .5) * 64.;
-      c = mix(vec3(1., .63, .07), vec3(1., .8, .3), smoothstep(28.5, 30.5, max(g.x, g.y)));
-      c *= mix(.62, 1., smoothstep(28., 58., d + dot(out_, sun.xy) * 14.));
+      // Past the rim is the page itself, under a soft shadow.
+      float dark = .34 * smoothstep(42., 24., d + dot(out_, sun.xy) * 9.);
+      color = vec4(vec3(.29, .17, .02) * dark, dark);
+      return;
     }
   } else {
     vec2 uv = clamp(vAt.xy / uSize, .01, .99);
@@ -240,7 +241,7 @@ function open() {
   const canvas = document.createElement("canvas");
   canvas.className = "od-water";
   canvas.setAttribute("aria-hidden", "true");
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "high-performance" });
   if (!gl) throw new Error("No WebGL 2");
   // The page falls back to the flat pool, which needs nothing from here.
   canvas.addEventListener("webglcontextlost", () => {
@@ -395,7 +396,7 @@ function aim(width, height) {
     return [dx / deep / (width / height), (-dy * s + dz * c) / deep, deep];
   };
   const seen = [];
-  for (const x of [-16, width + 16]) for (const [y, z] of [[-16, rim], [34, 44], [height + 16, rim]]) seen.push(see(x, y, z));
+  for (const x of [-46, width + 46]) for (const [y, z] of [[-34, rim], [34, 44], [height + 40, rim]]) seen.push(see(x, y, z));
   const [x0, x1, y0, y1] = [0, 1].flatMap((i) => [Math.min(...seen.map((p) => p[i])), Math.max(...seen.map((p) => p[i]))]);
   const zoom = Math.min(2 / (x1 - x0), 2 / (y1 - y0)), lift = (-(y0 + y1) / 2) * zoom;
   const row = (kx, ky, kz) => [kx, ky, kz, -kx * eye[0] - ky * eye[1] - kz * eye[2]];
@@ -675,7 +676,7 @@ export function water(world, colors) {
     gl.drawElements(gl.TRIANGLES, pool.grid.count, gl.UNSIGNED_INT, 0);
     gl.depthMask(true);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     start("things");
     for (const name of names) {
       if (!lists[name].length) continue;
