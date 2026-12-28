@@ -104,7 +104,16 @@ for (const id of ["phonesOnly", "online"]) $(id).onclick = () => {
     : "Your friends will see it in the lobby.";
   $("phoneHost").showModal();
 };
-$("cancelHost").onclick = () => $("phoneHost").close();
+$("cancelHost").onclick = () => {
+  $("phoneHost").close();
+  startLobby(first);
+  $(onlineHost ? "online" : "phonesOnly").focus();
+};
+$("backToWays").onclick = () => {
+  $("tvTip").hidden = true;
+  $("ways").hidden = false;
+  $("tvHost").focus();
+};
 $("hostForm").onsubmit = (event) => {
   event.preventDefault();
   $("phoneHost").close();

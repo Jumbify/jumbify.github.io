@@ -37,7 +37,10 @@ export function showAccess(game) {
   current = game;
   if (game && game.phase !== "lobby") dialog.close();
   const access = game ? game.access : personal;
-  $("partyPass").hidden = !access || access.disabled;
+  const pass = $("partyPass");
+  const anchor = !game || (game.party && game.host) ? $("appearance") : $("home");
+  if (pass.nextElementSibling !== anchor) anchor.before(pass);
+  pass.hidden = !access || access.disabled;
   if (!access || access.disabled) return;
   const message = networkMessage(access);
   if (message) {

@@ -60,11 +60,10 @@
         <p id="controllerHint" hidden>Use Game controls in Edge. D-pad or left stick to move · A to select · B to close a dialog</p>
         <div class="intro">
           <div id="partyHost">
-            <ol>
-              <li>Choose how to play</li>
-              <li>Share the link or code</li>
-              <li>Pick a game together</li>
-            </ol>
+            <div>
+              <h2>Host a party</h2>
+              <p>Play on a TV, on phones or online. Share a code and pick a game together.</p>
+            </div>
             <button id="party">Start a lobby</button>
           </div>
           <form id="join">
@@ -96,8 +95,7 @@
           </form>
         </div>
         <div id="browse">
-          <h2>The games</h2>
-          <p>Start with one of these, or pick one after everyone joins.</p>
+          <h2>Pick a game</h2>
           <div id="types"></div>
         </div>
         <section id="library" aria-label="Games">
@@ -113,7 +111,7 @@
                 arena. Last one standing takes the round.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button id="koRules">How to play</button>
               </div>
             </div>
@@ -131,7 +129,7 @@
                 act like the others, and work out which ducks are your friends.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button id="duckRules">How to play</button>
               </div>
             </div>
@@ -151,7 +149,7 @@
                 Type a guess or call it out.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button id="rules">How to play</button>
               </div>
             </div>
@@ -170,7 +168,7 @@
                 down to three. Give a clue, then find the fake.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button id="signalRules">How to play</button>
               </div>
             </div>
@@ -185,7 +183,7 @@
                 who wins the award.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="likely">How to play</button>
               </div>
             </div>
@@ -202,7 +200,7 @@
                 the funnier one.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="punch">How to play</button>
               </div>
             </div>
@@ -214,7 +212,7 @@
               <div class="meta"><span class="kind" data-type="social">Bluffing</span> · 4–12 players · 3 rounds</div>
               <p>Ask the Handler yes or no questions to uncover a secret word. One of you already knows it and wants you to fail.</p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="agent">How to play</button>
               </div>
             </div>
@@ -226,7 +224,7 @@
               <div class="meta"><span class="kind" data-type="social">Guessing</span> · 3–12 players · 1–2 turns each</div>
               <p>How dangerous is gas station sushi? Give a clue for a secret spot on a scale and see where your friends land.</p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="pinpoint">How to play</button>
               </div>
             </div>
@@ -243,7 +241,7 @@
                 somebody, so don’t get clever.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="meld">How to play</button>
               </div>
             </div>
@@ -260,7 +258,7 @@
                 real one and by fooling your friends.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button data-rules="bluff">How to play</button>
               </div>
             </div>
@@ -278,7 +276,7 @@
                 bomb next. Still holding it when it blows? Lose a life.
               </p>
               <div class="controls">
-                <button data-first>Start with this game</button>
+                <button data-first>Host game</button>
                 <button id="fuseRules">How to play</button>
               </div>
             </div>
@@ -483,6 +481,7 @@
         <h2>Start on your TV or laptop</h2>
         <p>Open <b>jumbify.com/partygames</b> on that screen and start the lobby there. Then join from this phone.</p>
         <button id="tvHere">Use this screen as the TV</button>
+        <button id="backToWays" class="quiet">Back to play options</button>
       </div>
       <button type="button" class="quiet" id="closeSetup">Cancel</button>
     </dialog>
@@ -495,7 +494,7 @@
         </label>
         <div class="row">
           <button>Create lobby</button>
-          <button type="button" id="cancelHost" class="quiet">Cancel</button>
+          <button type="button" id="cancelHost" class="quiet">Back</button>
         </div>
       </form>
     </dialog>

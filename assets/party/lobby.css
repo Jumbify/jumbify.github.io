@@ -1,19 +1,9 @@
-/* Entry cards share the same ink and paper as the game covers. */
-#home h1 {
-  display: flex;
-  align-items: center;
-  gap: .25em;
-}
-body:not([data-page]) #home h1::after,
-#phoneHost h2::before {
-  content: "";
-  width: 1.35em;
-  aspect-ratio: 1.2;
-  background: url(buddy.svg) center / contain no-repeat;
-}
 #phoneHost h2::before {
   display: block;
+  content: "";
   width: 2.4em;
+  aspect-ratio: 1.2;
+  background: url(buddy.svg) center / contain no-repeat;
 }
 #home .intro {
   display: grid;
@@ -68,39 +58,33 @@ body:not([data-page]) #home h1::after,
 }
 #home #partyHost {
   display: grid;
-  align-content: center;
-  gap: clamp(14px, 2vw, 28px);
+  align-content: space-between;
+  gap: 16px;
   background: #a6efcf;
 }
-#partyHost ol {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-  font-weight: 700;
-  line-height: 1.25;
+#partyHost > div {
+  padding-right: 32%;
+  background: url(buddy.svg) right center / 29% 100% no-repeat;
 }
-#partyHost li { counter-increment: step; }
-#partyHost li::before {
-  content: counter(step);
-  display: block;
-  font-size: 1.7em;
-  font-weight: 900;
-  line-height: 1.1;
+#home #partyHost p {
+  margin-top: 8px;
+  color: inherit;
+  max-width: 32ch;
 }
-#home #party {
+#home #party, #home #join button {
+  font-size: 19px;
+  padding-block: 12px;
   margin-bottom: 4px;
-  padding-block: .6em;
-  font-size: clamp(23px, 2.4vw, 46px);
-  font-weight: 900;
-  letter-spacing: -.02em;
 }
-#browse { margin-bottom: 20px; }
-#browse h2 { margin: 0 0 4px; }
-#home #browse p { color: inherit; }
+#browse {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+#browse h2 { margin: 0; }
 
 /* Choose a play mode. */
 #setup { max-width: min(940px, 94vw); }
@@ -185,7 +169,7 @@ body[data-page] #browse,
 }
 @media (max-width: 540px) {
   #home .intro > * { border-radius: 18px; padding: 14px; }
-  #partyHost ol { font-size: 14px; }
+  #home #partyHost p { font-size: 14px; line-height: 1.3; }
   #home h1 { font-size: 36px; margin-bottom: 12px; }
 }
 @media (max-width: 540px), (max-width: 740px) and (min-height: 441px) {
@@ -204,7 +188,8 @@ body[data-page] #browse,
   #home .intro { grid-template-columns: 1fr 1fr; gap: 12px; }
   #home .intro > *, #home #join { padding: 10px 12px 12px; }
   #home #partyHost { gap: 8px; }
-  #partyHost ol { font-size: 13px; }
+  #home #partyHost p { font-size: 13px; line-height: 1.3; }
+  #partyHost > div { padding: 0; background: none; }
   #home h1 { font-size: 26px; margin-bottom: 6px; }
   #ways svg { display: none; }
   #ways button { grid-template-columns: 1fr; padding: 10px; font-size: 14px; }
@@ -306,7 +291,7 @@ body #room.party-room .crew .person {
   flex-wrap: wrap;
   gap: .5em;
 }
-#types { margin-top: 14px; }
+
 #home .types button, #room .types button {
   min-height: 44px;
   margin: 0;
@@ -459,9 +444,10 @@ body #room.party-room .crew .person {
   }
   #room .gather.lobby > :first-child h2 { grid-column: 1/-1; }
   #room .gather #qr { grid-row: 2 / span 2; }
-  #room .gather #qr canvas { width: min(44vw, 230px); margin: 6px 0 0; padding: 8px; }
-  #room .gather strong { align-self: end; font-size: min(8vw, 48px); letter-spacing: .03em; white-space: nowrap; }
+  #room .gather #qr canvas { width: min(38vw, 230px); margin: 6px 0 0; padding: 8px; }
+  #room .gather strong { align-self: end; font: 900 min(8vw, 48px)/1.2 ui-monospace, monospace; letter-spacing: .03em; white-space: nowrap; }
   #room .gather #invite { align-self: start; }
+  #room .gather .quiet#invite { padding-inline: 0; }
   #room .gather.lobby > :first-child p { grid-column: 1/-1; order: 1; margin-top: 8px; font-size: .9em; }
   .browse-head { flex-wrap: wrap; }
   .browse-head .late { width: 100%; justify-content: space-between; }
@@ -472,7 +458,7 @@ body #room.party-room .crew .person {
 }
 
 /* Invited guests only need the room and nickname fields. */
-main:has(#home.invited:not([hidden])) #partyPass {
+body:has(#home.invited:not([hidden])) #partyPass {
   display: none;
 }
 /* Starting a lobby is the main thing to press here. */
@@ -500,12 +486,12 @@ body.shared[data-phase="lobby"] #partyPass:not([hidden]) {
   margin-bottom: 6px;
   padding-block: 3px;
 }
-/* Keep the invitation and roster first on guest phones. */
-main:has(#room.party-room:not([hidden]) :is(.buddy, .browse)) {
+/* Keep the invitation and roster first on phones. */
+main:has(#room.party-room:not([hidden])) {
   display: flex;
   flex-direction: column;
 }
-main:has(#room.party-room :is(.buddy, .browse)) #partyPass {
+main:has(#room.party-room:not([hidden])) #partyPass {
   order: 1;
   margin-top: 20px;
 }
@@ -515,4 +501,173 @@ main:has(#room.party-room :is(.buddy, .browse)) #partyPass {
     margin-bottom: 4px;
   }
   #home #join { padding-block: 10px; }
+}
+
+/* Keep account actions alongside the brand while browsing. */
+body:not([data-phase]) header {
+  border-bottom: 2px solid #9585b440;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+header #partyPass:not([hidden]) {
+  margin: 0 0 0 auto;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1.2;
+  flex-wrap: nowrap;
+  text-align: left;
+  border-radius: 12px;
+}
+body header #partyPass #openPass {
+  display: block;
+  margin: 0;
+  padding: 4px;
+  flex: none;
+  font-size: inherit;
+}
+header #partyPass:not([hidden]) + #appearance {
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  header #partyPass:not([hidden]) {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  body:not([data-page], [data-phase]) header #partyPass:not([hidden]) + #appearance { margin-left: auto; }
+}
+@media (max-height: 440px) {
+  body:not([data-phase]) header { padding: 2px 0; }
+  header #partyPass:not([hidden]) { width: auto; flex: 1; order: 0; }
+  body:not([data-phase]) header a:first-child { font-size: 25px; }
+}
+
+/* The illustrations carry the individual game palettes. */
+body:not([data-page]) #library {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 24px;
+}
+#library .comparison-note { grid-column: 1/-1; margin-top: 0; }
+#home #library article {
+  margin: 0;
+  padding: 12px;
+  gap: 16px;
+  border: 2px solid #231d40;
+  box-shadow: 3px 4px #231d40;
+  background: white;
+  color: #231d40;
+}
+[data-theme="dark"] #home #library article {
+  background: #292543;
+  border-color: #766e99;
+  color: #faf8ff;
+}
+body:not([data-page]) #library article { flex-direction: column; align-items: stretch; }
+body:not([data-page]) #library .cover { width: 100%; }
+body:not([data-page]) #library article h2 a::after { inset: 0 0 auto; aspect-ratio: 1.64; }
+#home #library .details {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px 10px;
+  font-size: clamp(16px, 1.1vw, 22px);
+  line-height: 1.4;
+}
+#home #library article .details h2 {
+  font: 900 1.55em/1.1 system-ui, sans-serif;
+  letter-spacing: -.035em;
+  color: inherit;
+  margin-bottom: 8px;
+}
+#library .kind {
+  display: inline-block;
+  background: #d6c7ff;
+  color: #211a42;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-weight: 800;
+}
+#library .kind[data-type="action"] { background: #a6efcf; }
+#home #library .details p { color: inherit; padding: 12px 0 18px; }
+#home #library article .controls { margin-top: auto; gap: 8px 16px; }
+#home #library article [data-first] { flex: 1; font-size: 1em; padding: 10px; }
+#home #library article button:not([data-first]) { font-size: 1em; color: inherit; }
+#home #library article .controls button { min-height: 44px; }
+@media (max-width: 400px) {
+  #home .types { width: 100%; gap: 6px; }
+  #home .types button { flex: auto; padding-inline: 4px; font-size: 14px; }
+  #home #library article .controls { gap: 10px; font-size: 15px; }
+}
+@media (max-height: 600px) {
+  #home .intro h2 { font-size: 19px; }
+  #home #party, #home #join button { font-size: 16px; padding: 8px; }
+  #home #join { gap: 6px; }
+  #home #join input { padding: 6px; min-height: 44px; }
+  #home #partyHost { gap: 10px; }
+}
+
+body:not([data-phase]) dialog { line-height: 1.45; border-radius: 22px; }
+body:not([data-phase]) dialog::backdrop { background: #17112eaa; backdrop-filter: blur(5px); }
+body:not([data-phase]) dialog h2 { line-height: 1.12; letter-spacing: -.03em; }
+body:not([data-phase]) dialog form[method="dialog"] button,
+#buyPass { width: 100%; }
+#restorePass { padding-top: 16px; border-top: 2px solid #9585b440; }
+#passMessage:empty { display: none; }
+@media (max-width: 380px) and (max-height: 650px) {
+  #setup { padding: 14px; }
+  #ways button { font-size: 14px; grid-template-columns: 56px 1fr; padding: 10px; gap: 4px 10px; }
+  #ways h2 { font-size: 21px; }
+}
+#ways button b { letter-spacing: -.025em; }
+#closeSetup { display: block; margin-inline: auto; }
+#room .roster-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4em;
+  border-bottom: 2px solid #9585b440;
+  padding-bottom: .55em;
+}
+#room .roster-title #count, #room .guest-code {
+  font-size: .9em;
+  background: #d6c7ff;
+  color: #211a42;
+  border-radius: 2em;
+  padding: .3em .8em;
+}
+#room .guest-code { width: fit-content; margin-inline: auto; }
+#room .guest-code b { letter-spacing: .1em; }
+#room .gather.lobby > :first-child { align-content: center; }
+#room .gather.lobby > :first-child:not(:has(#qr)) {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: .7em;
+}
+#room .gather.lobby > :first-child:not(:has(#qr)) p { order: 0; max-width: 32ch; }
+#room .gather #invite:not(.quiet) { background: #a6efcf; color: #211a42; }
+#room .gather .next #nextHint { font-size: .9em; }
+#room .gather #browseGames:disabled { background: #e7e2f5; color: #534968; opacity: 1; box-shadow: none; }
+#room #gameChoices button.short-handed small { color: #8f3850; font-weight: 800; }
+#room #gameChoices button[aria-pressed="true"] > b::before { content: "✓ "; }
+[data-theme="dark"] #room #gameChoices button:not([aria-pressed="true"]) {
+  color: #faf8ff;
+  background: #292543;
+  border-color: #766e99;
+}
+[data-theme="dark"] #room #gameChoices .short-handed:not([aria-pressed="true"]) small { color: #ffbbcb; }
+
+body.shared:has(.party-room) header { flex-wrap: wrap; }
+body.shared:has(.party-room) header #partyPass:not([hidden]) { margin: 0 0 0 auto; }
+#room.party-room .gather h2, #room.party-room .browse h2 {
+  font-family: inherit;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+#room.party-room .gather .crew:empty::before {
+  content: "Players will appear here as they join.";
+  font-size: .8em;
+  font-weight: 500;
 }

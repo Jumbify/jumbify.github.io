@@ -19,7 +19,7 @@ body:not([data-phase]) {
     sans-serif;
 }
 body:not([data-phase]) header {
-  padding: clamp(18px, 4vh, 46px) 0 0;
+  padding: clamp(10px, 2vh, 24px) 0;
   margin: 0 auto;
 }
 body:not([data-phase]) header a:first-child {
@@ -32,7 +32,7 @@ body:not([data-phase]) header :is(a:nth-child(2), button) {
   display: none;
 }
 #home {
-  padding: clamp(22px, 3.6vh, 64px) 0 48px;
+  padding: clamp(14px, 2.5vh, 32px) 0 48px;
 }
 .intro,
 article,
@@ -44,10 +44,10 @@ article,
 }
 .intro {
   justify-content: space-between;
-  margin-bottom: clamp(32px, 5vh, 76px);
+  margin-bottom: clamp(28px, 4vh, 56px);
 }
 h1 {
-  font-size: clamp(39px, 5.4vw, 76px);
+  font-size: clamp(39px, 4.4vw, 68px);
   font-weight: 950;
   letter-spacing: -0.04em;
   line-height: 1.12;

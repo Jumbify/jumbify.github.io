@@ -99,9 +99,9 @@ function gather(room, game, code, send, escape) {
       ? `<div class="lobby gather">
           <div class="panel">
             ${game.online ? `<h2>Play online</h2>
-            <button id="invite"></button>
-            <p>Send friends the link or share this code for <b>jumbify.com/partygames</b></p>
+            <p>Share the link or enter this code at <b>jumbify.com/partygames</b></p>
             <strong>${code}</strong>
+            <button id="invite"></button>
             <p>For games with discussion, join a voice call together.</p>` : `<h2>Scan to join</h2>
             <div id="qr"></div>
             <p>or enter this code at <b>jumbify.com/partygames</b></p>
@@ -109,8 +109,8 @@ function gather(room, game, code, send, escape) {
             <button id="invite" class="quiet"></button>`}
           </div>
           <div class="panel">
-            <h2>Who’s in?</h2>
-            <p id="count"></p>
+            <div class="roster-title"><h2>Who’s in?</h2>
+              <p id="count" role="status"></p></div>
             <div class="crew" aria-live="polite"></div>
             <div class="next">
               <button id="browseGames"></button>
@@ -125,6 +125,7 @@ function gather(room, game, code, send, escape) {
             <h2>You’re in, ${escape(players[me].name)}!</h2>
             <p class="waiting">${game.online ? "Playing online · Join your friends’ call for discussion." : "Waiting for everyone to join…"}</p>
             <p>${game.first ? "First up: " + title(game.first) + "." : "You’ll vote on a game next."} Keep this tab open.</p>
+            <p class="guest-code">Room <b>${code}</b></p>
             <p id="count"></p>
             <div class="crew" aria-live="polite"></div>
           </div>
@@ -134,9 +135,8 @@ function gather(room, game, code, send, escape) {
       $("allGames").onclick = () => send({ type: "browse", open: true });
     }
   }
-  $("count").textContent = players.length
-    ? players.length + " of " + game.max + " players"
-    : "Nobody yet. Scan the code with your phone’s camera.";
+  const count = players.length + " of " + game.max + " players";
+  if ($("count").textContent !== count) $("count").textContent = count;
   room.querySelector(".crew").innerHTML = crew(players, me, escape);
   if (!manages) return;
   const { first } = game;

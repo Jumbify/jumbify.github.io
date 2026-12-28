@@ -32,6 +32,10 @@ const assert = require("node:assert/strict");
     await solo.goto(hub);
     await solo.click('[data-game="meld"] [data-first]');
     assert.match(await solo.innerText("#setupTitle"), /Mind Meld/);
+    await solo.click("#online");
+    await solo.click("#cancelHost");
+    assert.match(await solo.innerText("#setupTitle"), /Mind Meld/);
+    assert(await solo.isVisible("#ways"));
     await solo.click("#closeSetup");
     await solo.click("#party");
     assert.equal(await solo.innerText("#setupTitle"), "Where are you playing?");
@@ -79,6 +83,8 @@ const assert = require("node:assert/strict");
         // A phone that picks TV is told where to go first.
         await host.click("#tvHost");
         assert(await host.isVisible("#tvHere"));
+        await host.click("#backToWays");
+        assert(await host.isVisible("#ways"));
         await host.click("#closeSetup");
         await host.click("#party");
       }
@@ -104,6 +110,7 @@ const assert = require("node:assert/strict");
         await page.fill("#name", names[i]);
         await page.click("#join button");
         await page.waitForSelector(".gather .person");
+        assert.equal(await page.innerText(".guest-code b"), new URL(invite).searchParams.get("room"));
         assert.equal(await page.locator("#browseGames").count(), 0);
       }
       assert.match(await guest.innerText(".crew"), /Casey \(you\)/);
