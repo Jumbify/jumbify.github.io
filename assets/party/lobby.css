@@ -102,12 +102,12 @@ body:not([data-page]) #home h1::after,
 #browse h2 { margin: 0 0 4px; }
 #home #browse p { color: inherit; }
 
-/* Step one: TV or phones. */
-#setup { max-width: min(760px, 94vw); }
+/* Choose a play mode. */
+#setup { max-width: min(940px, 94vw); }
 #setup h2 { margin: 0; }
 #ways:not([hidden]) {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 #ways h2 { grid-column: 1/-1; }
@@ -121,6 +121,7 @@ body:not([data-page]) #home h1::after,
   color: #211a42;
 }
 #ways #phonesOnly { background: #d6c7ff; }
+#ways #online { background: #91d9ff; }
 #ways button:hover { filter: brightness(1.05); transform: translateY(-2px); }
 #ways svg {
   width: 100%;
@@ -186,12 +187,15 @@ body[data-page] #browse,
   #home .intro > * { border-radius: 18px; padding: 14px; }
   #partyHost ol { font-size: 14px; }
   #home h1 { font-size: 36px; margin-bottom: 12px; }
+}
+@media (max-width: 540px), (max-width: 740px) and (min-height: 441px) {
   #ways:not([hidden]) { grid-template-columns: 1fr; gap: 12px; }
   #ways button { grid-template-columns: 76px 1fr; padding: 14px 12px; }
   #ways svg { grid-row: span 2; margin: 0; align-self: center; }
   /* On a phone, phones only is the likelier answer. */
   #ways #phonesOnly { order: 1; }
   #ways #tvHost { order: 2; }
+  #ways #online { order: 3; }
 }
 @media (max-width: 370px) {
   #home h1 { font-size: 32px; }
@@ -203,6 +207,7 @@ body[data-page] #browse,
   #partyHost ol { font-size: 13px; }
   #home h1 { font-size: 26px; margin-bottom: 6px; }
   #ways svg { display: none; }
+  #ways button { grid-template-columns: 1fr; padding: 10px; font-size: 14px; }
   #home.invited .intro { grid-template-columns: 1fr; margin: 0 auto; }
   #home.invited #join { grid-template-columns: 1fr 1.2fr auto; max-width: none; }
   #home.invited #join button { grid-column: auto; }

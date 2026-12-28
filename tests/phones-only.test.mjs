@@ -15,7 +15,7 @@ const hook = registerHooks({
 const { Room } = await import("../party.mjs");
 hook.deregister();
 
-async function setup(game, phonesOnly = true, env) {
+async function setup(game, phonesOnly = true, env, online = false) {
   const sockets = [];
   const room = new Room({
     id: { name: "ABCDE" },
@@ -27,7 +27,7 @@ async function setup(game, phonesOnly = true, env) {
   room.env = env;
   await Promise.resolve();
   const response = await room.fetch(new Request(
-    "https://example.org/party/create?game=" + game + (phonesOnly ? "&phonesOnly=1" : ""),
+    "https://example.org/party/create?game=" + game + (online ? "&online=1" : phonesOnly ? "&phonesOnly=1" : ""),
     { method: "POST", headers: {cookie: "__Host-party=" + crypto.randomUUID(),
       ...(env?.ip ? { "CF-Connecting-IP": env.ip } : {})} },
   ));
@@ -146,12 +146,13 @@ test("Knockout relays the owner's arena only to other seated phones", async () =
 
 // Let each timed phase expire without submissions. Check both host roles,
 // including untimed solo turns where the other players must start the clock.
-for (const phonesOnly of [true, false]) {
+for (const mode of ["tv", "phones", "online"]) {
+  const phonesOnly = mode !== "tv";
   for (const game of games) {
     const timed = !["knockout", "duck", "short-fuse"].includes(game);
     for (const pace of timed ? ["slow", "medium", "fast"] : ["fixed"]) {
-      test(`${game} ${phonesOnly ? "phone" : "TV"} host · ${pace} · timeouts to replay`, async () => {
-        const { room, owner, guest, join } = await setup(game, phonesOnly);
+      test(`${game} ${mode} host · ${pace} · timeouts to replay`, async () => {
+        const { room, owner, guest, join } = await setup(game, phonesOnly, undefined, mode === "online");
         const players = phonesOnly ? [owner, guest] : [guest, await join("Sam")];
         players.push(await join("Lou"), await join("Ace"));
         if (timed) await owner.act("pace", { pace });
@@ -162,6 +163,7 @@ for (const phonesOnly of [true, false]) {
         for (let step = 0; ; step++) {
           assert(step < 100, s.phase);
           assert.equal(owner.view.host, !phonesOnly);
+          assert.equal(!!guest.view.online, mode === "online");
           assert.equal(owner.view.me, phonesOnly ? 0 : -1);
           for (const [me, p] of players.entries()) {
             assert.equal(p.view.me, me);

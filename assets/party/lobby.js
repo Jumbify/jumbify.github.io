@@ -23,6 +23,7 @@ export function invite() {
       }
     };
   }
+  if (!$("qr")) return;
   QrCreator.render(
     {
       text: location.href,
@@ -97,11 +98,15 @@ function gather(room, game, code, send, escape) {
     room.innerHTML = manages
       ? `<div class="lobby gather">
           <div class="panel">
-            <h2>Scan to join</h2>
+            ${game.online ? `<h2>Play online</h2>
+            <button id="invite"></button>
+            <p>Send friends the link or share this code for <b>jumbify.com/partygames</b></p>
+            <strong>${code}</strong>
+            <p>For games with discussion, join a voice call together.</p>` : `<h2>Scan to join</h2>
             <div id="qr"></div>
             <p>or enter this code at <b>jumbify.com/partygames</b></p>
             <strong>${code}</strong>
-            <button id="invite" class="quiet"></button>
+            <button id="invite" class="quiet"></button>`}
           </div>
           <div class="panel">
             <h2>Who’s in?</h2>
@@ -118,7 +123,7 @@ function gather(room, game, code, send, escape) {
           <div class="panel">
             <img class="buddy" src="/assets/party/buddy.svg" alt="">
             <h2>You’re in, ${escape(players[me].name)}!</h2>
-            <p class="waiting">Waiting for everyone to join…</p>
+            <p class="waiting">${game.online ? "Playing online · Join your friends’ call for discussion." : "Waiting for everyone to join…"}</p>
             <p>${game.first ? "First up: " + title(game.first) + "." : "You’ll vote on a game next."} Keep this tab open.</p>
             <p id="count"></p>
             <div class="crew" aria-live="polite"></div>
@@ -162,7 +167,7 @@ function browse(room, game, code, send) {
     room.innerHTML = `<div class="browse">
       <div class="browse-head">
         <div><h2>${manages ? "Pick a game" : "What should we play?"}</h2>
-          <p>${manages ? "Players can vote on their phones. The host decides." : "Tap a game to vote. The host decides."}</p></div>
+          <p>${manages ? "Players can vote. The host decides." : "Tap a game to vote. The host decides."}</p></div>
         <div id="roomTypes"></div>
         ${manages ? `<div class="late">${game.host ? '<div id="qr"></div>' : ""}<div>Still joining?<strong>${code}</strong></div><button id="gather" class="quiet">Invite players</button></div>` : ""}
       </div>

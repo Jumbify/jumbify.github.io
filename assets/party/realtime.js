@@ -205,7 +205,29 @@ export function controller(stick, button, pad) {
       "translate(" + x * r.width * 0.32 + "px," + y * r.width * 0.32 + "px)";
     pad.move(x, y);
   }
+  const arrows = new Set();
+  function keyboard(e) {
+    // Always release a held direction, even if a dialog opened mid-move.
+    if (e.type === "keyup" && !arrows.has(e.code)) return;
+    if (e.type === "keydown" &&
+        (e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]"))) return;
+    if (e.code === "Space" && button.isConnected) {
+      e.preventDefault();
+      if (e.type === "keydown" && !e.repeat) pad.press();
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)) return;
+    e.preventDefault();
+    if (e.type === "keydown") arrows.add(e.code);
+    else arrows.delete(e.code);
+    if (pointer !== null) return;
+    const x = arrows.has("ArrowRight") - arrows.has("ArrowLeft");
+    const y = arrows.has("ArrowDown") - arrows.has("ArrowUp");
+    const length = Math.max(1, Math.hypot(x, y));
+    pad.move(x / length, y / length);
+  }
   function release() {
+    arrows.clear();
     pointer = null;
     knob.style.transform = "";
     pad.move(0, 0);
@@ -231,5 +253,11 @@ export function controller(stick, button, pad) {
     if (!e.detail) pad.press();
   };
   window.addEventListener("blur", release);
-  return () => window.removeEventListener("blur", release);
+  window.addEventListener("keydown", keyboard);
+  window.addEventListener("keyup", keyboard);
+  return () => {
+    window.removeEventListener("blur", release);
+    window.removeEventListener("keydown", keyboard);
+    window.removeEventListener("keyup", keyboard);
+  };
 }
