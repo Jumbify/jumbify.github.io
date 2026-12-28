@@ -1,4 +1,4 @@
-// The way in: start a lobby, choose TV or phones, gather, browse, then play.
+// The way in: start a lobby, choose a mode, gather, browse, then play.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 
@@ -52,8 +52,10 @@ const assert = require("node:assert/strict");
     await solo.waitForSelector("#start");
     assert(new URL(solo.url()).pathname.endsWith("/mind-meld"));
 
-    for (const phones of [false, true]) {
-      const host = await open(phones ? mobile : { width: 1280, height: 720 });
+    for (const mode of ["tv", "phonesOnly", "online"]) {
+      const phones = mode !== "tv";
+      const online = mode === "online";
+      const host = await open(mode === "phonesOnly" ? mobile : { width: 1280, height: 720 });
       const guest = await open(mobile);
       const names = ["Casey", "Christopher Wu 1"];
       await host.goto(hub);
@@ -73,17 +75,20 @@ const assert = require("node:assert/strict");
       await guest.fill("#code", "ab2cd");
       assert.equal(await guest.inputValue("#code"), "AB2CD");
       await host.click("#party");
-      if (phones) {
+      if (mode === "phonesOnly") {
         // A phone that picks TV is told where to go first.
         await host.click("#tvHost");
         assert(await host.isVisible("#tvHere"));
         await host.click("#closeSetup");
         await host.click("#party");
-        await host.click("#phonesOnly");
+      }
+      if (phones) {
+        await host.click("#" + mode);
         await host.fill("#hostName", "Taylor");
         await host.click("#hostForm button");
       } else await host.click("#tvHost");
-      await host.waitForSelector(".gather #qr canvas");
+      await host.waitForSelector(online ? ".gather #invite" : ".gather #qr canvas");
+      if (online) assert.match(await host.innerText(".gather"), /Play online/);
       assert(await host.isDisabled("#browseGames"));
       assert.equal(await host.locator("#gameChoices").count(), 0);
       const invite = host.url();
@@ -141,6 +146,7 @@ const assert = require("node:assert/strict");
         await host.waitForSelector("#start");
         await guest.waitForURL(host.url());
         assert.equal(await guest.locator("#changeGame").count(), 0);
+        if (online) assert.match(await host.innerText(".phone-invite"), /Online/);
         assert.equal(await host.locator(".crew .person").count(), phones ? 3 : 2);
         assert(await wide(host));
         await host.click("#changeGame");
@@ -174,7 +180,7 @@ const assert = require("node:assert/strict");
         await fits("Full lobby");
       }
       for (const context of browser.contexts()) await context.close();
-      console.log(phones ? "Phones only" : "TV", "passed");
+      console.log(mode, "passed");
     }
   } finally {
     await browser.close();

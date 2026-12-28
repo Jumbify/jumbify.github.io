@@ -6,7 +6,7 @@
     <title>Party Games · Jumbify</title>
     <meta
       name="description"
-      content="Play party games on phones alone or with a shared TV or laptop."
+      content="Play together with a TV, on phones only, or online from any phone or computer."
     />
     <link rel="icon" href="/assets/party/spark.svg" />
     <link rel="stylesheet" href="/assets/party/style.css" />
@@ -61,8 +61,8 @@
         <div class="intro">
           <div id="partyHost">
             <ol>
-              <li>Choose TV or phones</li>
-              <li>Friends scan your code</li>
+              <li>Choose how to play</li>
+              <li>Share the link or code</li>
               <li>Pick a game together</li>
             </ol>
             <button id="party">Start a lobby</button>
@@ -419,7 +419,7 @@
         knockouts score nothing.
       </p>
       <p>
-        Keep the host’s game open, including in Phones only mode. Refreshing it restarts the current round.
+        Keep the host’s game open. Refreshing it restarts the current round.
       </p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
@@ -444,7 +444,7 @@
         The pool freezes three times a round. Anyone nobody found scores 2
         points. The highest score after three rounds wins.
       </p>
-      <p>Keep the host’s game open, including in Phones only mode. Refreshing it restarts the current round.</p>
+      <p>Keep the host’s game open. Refreshing it restarts the current round.</p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
     <dialog id="fuseHelp">
@@ -466,12 +466,17 @@
         <button id="tvHost">
           <svg viewBox="0 0 150 84" aria-hidden="true"><rect x="24" y="4" width="102" height="58" rx="7" fill="#fff"/><path d="M75 62v14m-20 0h40"/><path fill="#ffda54" d="m75 15 6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2Z"/><rect x="4" y="36" width="26" height="44" rx="5" fill="#ff9aa8"/><path d="M14 74h6"/><rect x="120" y="36" width="26" height="44" rx="5" fill="#91d9ff"/><path d="M130 74h6"/></svg>
           <b>With a TV or laptop</b>
-          <span>This screen shows the game. Everyone plays on their phone.</span>
+          <span>Gather around this screen. Use phones as controllers.</span>
         </button>
         <button id="phonesOnly">
           <svg viewBox="0 0 150 84" aria-hidden="true"><rect x="24" y="28" width="26" height="44" rx="5" fill="#ff9aa8"/><path d="M34 66h6"/><rect x="100" y="28" width="26" height="44" rx="5" fill="#91d9ff"/><path d="M110 66h6"/><rect x="56" y="6" width="38" height="70" rx="7" fill="#fff"/><path d="M71 69h8"/><path fill="#ffda54" d="m75 24 4 8 9 1-7 7 2 9-8-4-8 4 2-9-7-7 9-1Z"/></svg>
           <b>Phones only</b>
-          <span>You host and play on your own phone.</span>
+          <span>Play in the same room on your phones. No TV needed.</span>
+        </button>
+        <button id="online">
+          <svg viewBox="0 0 150 84" aria-hidden="true"><circle cx="75" cy="42" r="37" fill="#fff"/><ellipse cx="75" cy="42" rx="17" ry="37"/><path d="M38 42h74M45 21h60M45 63h60"/><circle cx="45" cy="21" r="8" fill="#ff9aa8"/><circle cx="105" cy="63" r="8" fill="#ffda54"/></svg>
+          <b>Online</b>
+          <span>Play from different places on a phone or computer.</span>
         </button>
       </div>
       <div id="tvTip" hidden>

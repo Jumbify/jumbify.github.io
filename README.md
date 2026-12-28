@@ -98,10 +98,15 @@ Every page has the same way in.
      settings, starts the game and advances rounds while showing only your own private
      information. Keep this tab open. Reloading it restores your seat and controls, but a
      nickname alone cannot restore host access after you close it.
+   - **Online** seats the host and every guest on their own phone or computer. Send the
+     invite link or room code. Use a separate voice call for spoken discussion. Keep the
+     host tab visible for Knockout and Odd Duck. Arrow keys steer and Space dashes in Knockout.
+
+   All three modes use the internet and support all eleven games.
 3. Friends scan the QR code, open the shared link, or enter the code under **Join a lobby**.
 4. With two or more players in, **Pick a game** moves every screen to the games.
-   Guests vote on their phones (votes are suggestions) and the host picks. Games that cannot fit
-   the group are disabled. **Invite players** goes back to the large QR code.
+   Guests vote on their devices (votes are suggestions) and the host picks. Games that cannot fit
+   the group are disabled. **Invite players** goes back to the invitation screen.
 5. Adjust the settings and start. **Change game** returns to the games with the same code and players.
 
 A lobby started for a specific game offers that game first, with **Browse all games** beside it. After a match, **Play again**
@@ -119,14 +124,14 @@ Run `node --test tests/phones-only.test.mjs` on Node 22.15+ for room permissions
 With the local Worker running, run `node tests/phones-only.cjs http://localhost:8787`
 to start each game from its own page. Use the same URL with these browser checks.
 
-- `tests/shared-party.cjs` checks starting, joining, voting, game changes, reconnects and a full TV lobby in both hosting modes. Other suites open a room for one game directly with `tests/lobby.cjs`.
+- `tests/shared-party.cjs` checks starting, joining, voting, game changes, reconnects and a full TV lobby in all three hosting modes. Other suites open a room for one game directly with `tests/lobby.cjs`.
 - `tests/phone-matches.cjs` plays nine games through results and reset. Append game IDs
   to select individual games, for example `node tests/phone-matches.cjs http://localhost:8787 signal agent`.
-- `tests/duck.cjs` plays Odd Duck in both hosting modes.
-- `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match.
+- `tests/duck.cjs` plays Odd Duck with a TV and on phones only.
+- `tests/knockout-phones.cjs` checks steering, the podium, replay and ending a match. Append `online` to test a keyboard host and touch guest.
 - `tests/phone-rounds.cjs` checks custom prompts and reconnecting after a private vote.
 
-The room tests also run both hosting modes at each supported pace through
+The room tests also run all three modes at each supported pace through
 timeouts, final scores and a second start. They advance server alarms directly.
 
 The build generates

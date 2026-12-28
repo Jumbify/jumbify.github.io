@@ -45,7 +45,7 @@ const limits = {
 };
 const partyMax = Math.max(...Object.values(limits).map(([, max]) => max));
 
-function newLobby(game, host, phonesOnly, expires) {
+function newLobby(game, host, phonesOnly, expires, online = false) {
   const mode = game && Object.hasOwn(modes, game) ? game : null;
   return {
     party: game === "party",
@@ -56,7 +56,8 @@ function newLobby(game, host, phonesOnly, expires) {
     duck: game === "duck",
     signal: game === "signal",
     host,
-    phonesOnly,
+    online,
+    phonesOnly: phonesOnly || online,
     phase: "lobby",
     players: [],
     turn: 0,
@@ -97,7 +98,7 @@ export class Room extends DurableObject {
       const host = crypto.randomUUID();
       const params = new URL(req.url).searchParams;
       const game = params.get("game");
-      this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl);
+      this.s = newLobby(game, host, params.get("phonesOnly") === "1", Date.now() + ttl, params.get("online") === "1");
       const first = params.get("first");
       if (this.s.party && Object.hasOwn(limits, first)) this.s.first = first;
       if (buyer) Object.assign(this.s, {
@@ -151,7 +152,7 @@ export class Room extends DurableObject {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && (token !== s.host || s.phonesOnly)) continue;
       const role = s.phonesOnly
-        ? { phonesOnly: true, owner: token === s.host, host: false }
+        ? { phonesOnly: true, online: s.online, owner: token === s.host, host: false }
         : { host: token === s.host };
       if (s.buyer && enabled(this.env) && s.phase === "lobby")
         role.access = { premium: !!s.premium, remaining: s.remaining, network: s.premium ? null : s.network };
@@ -451,7 +452,7 @@ export class Room extends DurableObject {
       if (s.party && players.length > limits[m.game][1]) return;
       // Only carry room identity and seats across engines. Discard private hands,
       // timers, drawing data and scores together.
-      const next = newLobby(m.game, s.host, s.phonesOnly, s.expires);
+      const next = newLobby(m.game, s.host, s.phonesOnly, s.expires, s.online);
       if (s.buyer) Object.assign(next, {
         quota: s.quota, network: s.network,
         buyer: s.buyer, matchId: s.matchId, remaining: s.remaining, premium: s.premium,

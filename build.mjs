@@ -44,7 +44,7 @@ for (const [, slug, name] of links) {
   const page = catalog
     .replace('</head>', `<link rel="canonical" href="https://jumbify.com${path}" />
     <script type="application/ld+json">${schema}</script></head>`)
-    .replace('Play party games on phones alone or with a shared TV or laptop.', () => description.replaceAll('"', '&quot;'))
+    .replace('Play together with a TV, on phones only, or online from any phone or computer.', () => description.replaceAll('"', '&quot;'))
     .replace('<body>', '<body data-page="' + slug + '">')
     .replace('<title>Party Games', '<title>' + name + ' · Party Games')
     .replace('<h1>Party Games</h1>', '<h1>' + name + '</h1>')

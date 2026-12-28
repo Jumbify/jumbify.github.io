@@ -6,8 +6,9 @@ const assert = require("node:assert/strict");
   const browser = await chromium.launch();
   try {
     const errors = [];
+    const online = process.argv[3] === "online";
     const phones = await Promise.all(
-      [{ width: 320, height: 568 }, { width: 640, height: 320 }].map(
+      [online ? { width: 1280, height: 720 } : { width: 320, height: 568 }, { width: 640, height: 320 }].map(
         (viewport) => browser.newPage({ viewport, hasTouch: true }),
       ),
     );
@@ -17,10 +18,17 @@ const assert = require("node:assert/strict");
     }
     const [owner, guest] = phones;
     await owner.goto(process.argv[2] + "/partygames/knockout");
-    await host(owner, "knockout", "Berry");
+    if (online) {
+      await owner.click("#party");
+      await owner.click("#online");
+      await owner.fill("#hostName", "Berry");
+      await owner.click("#hostForm button");
+      await owner.waitForSelector(".gather");
+    } else await host(owner, "knockout", "Berry");
     await guest.goto(owner.url());
     await guest.fill("#name", "Sky");
     await guest.click("#join button");
+    if (online) await owner.click("#browseGames");
     await owner.click("#start");
     await owner.click("#skipTutorial");
     for (let round = 1; round <= 4; round++) {
@@ -39,20 +47,25 @@ const assert = require("node:assert/strict");
       // Give the creator the last three rounds to exercise the podium.
       const seat = round === 1 ? 0 : 1;
       const player = phones[seat];
-      const box = await player.locator("#stick").boundingBox();
-      const angle = round * 0.61 + seat * Math.PI;
-      await player.mouse.move(
-        box.x + box.width * (0.5 + 0.4 * Math.cos(angle)),
-        box.y + box.height * (0.5 + 0.4 * Math.sin(angle)),
-      );
-      await player.mouse.down();
+      if (online && !seat) await player.keyboard.down("ArrowRight");
+      else {
+        const box = await player.locator("#stick").boundingBox();
+        const angle = round * 0.61 + seat * Math.PI;
+        await player.mouse.move(
+          box.x + box.width * (0.5 + 0.4 * Math.cos(angle)),
+          box.y + box.height * (0.5 + 0.4 * Math.sin(angle)),
+        );
+        await player.mouse.down();
+      }
       await Promise.all(phones.map((p) => p.waitForSelector("#dash:enabled")));
-      await player.tap("#dash");
+      if (online && !seat) await player.keyboard.press("Space");
+      else await player.tap("#dash");
       for (const phone of phones) {
         await phone.waitForSelector(".ko-results");
         assert.match(await phone.innerText(".ko-results h2"), phone === player ? /Sky|Berry/ : /You/);
       }
-      await player.mouse.up();
+      if (online && !seat) await player.keyboard.up("ArrowRight");
+      else await player.mouse.up();
     }
     await owner.waitForSelector(".ko-final #reset");
     await guest.waitForSelector(".ko-final");

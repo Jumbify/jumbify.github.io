@@ -94,7 +94,10 @@ $("tvHost").onclick = () => {
     $("tvHere").focus();
   } else $("tvHere").click();
 };
-$("phonesOnly").onclick = () => {
+let onlineHost;
+for (const id of ["phonesOnly", "online"]) $(id).onclick = () => {
+  onlineHost = id === "online";
+  $("hostTitle").textContent = onlineHost ? "Host an online game" : "What’s your name?";
   $("setup").close();
   $("phoneHost").showModal();
 };
@@ -102,9 +105,9 @@ $("cancelHost").onclick = () => $("phoneHost").close();
 $("hostForm").onsubmit = (event) => {
   event.preventDefault();
   $("phoneHost").close();
-  createRoom($("hostName").value.trim());
+  createRoom($("hostName").value.trim(), onlineHost);
 };
-async function createRoom(name = "") {
+async function createRoom(name = "", online = false) {
   $("party").disabled = true;
   status.textContent = "Starting your lobby…";
   try {
@@ -113,6 +116,7 @@ async function createRoom(name = "") {
     url.searchParams.set("game", "party");
     if (first) url.searchParams.set("first", first);
     if (name) url.searchParams.set("phonesOnly", "1");
+    if (online) url.searchParams.set("online", "1");
     const result = await fetch(url, { method: "POST" });
     if (result.status === 428) {
       status.textContent = "Allow cookies and reload to host a game.";
@@ -748,10 +752,10 @@ function draw() {
       '">' +
       (game.owner
         ? `<div class="panel phone-invite">
-            <div id="qr"></div><div>Room code<strong>${code}</strong>
+            ${game.online ? "Online" : '<div id="qr"></div>'}<div>Room code<strong>${code}</strong>
             <button id="invite" class="quiet">Copy link</button></div>
           </div>
-          ${game.arcade ? "<p>Keep this game visible on your phone so the game keeps moving for everyone.</p>" : ""}`
+          ${game.arcade ? "<p>Keep this game visible so the game keeps moving for everyone.</p>" : ""}`
         : "") +
       (host
         ? '<div class="panel"><h2>Scan to join</h2><div id="qr"></div>jumbify.com/partygames<strong>' +
@@ -789,13 +793,13 @@ function draw() {
             : game.fuse
               ? "Beat the challenge, pass the bomb."
               : game.duck
-                ? "Find your duck. Don’t let anyone else spot it."
+                ? "Drag or use arrow keys to find your duck."
               : game.arcade
-                ? "Drag to steer. Tap Dash to bump rivals."
+                ? "Drag to steer or use arrow keys. Dash with the button or Space."
                 : game.mode === "pinpoint"
                   ? "One player gives a clue. Everyone else guesses the number."
                 : game.mode
-                  ? "Keep your phone private."
+                  ? "Keep your screen private."
                   : game.signal
                     ? "Keep your role secret. Tap the format to change it."
                     : "Everyone draws once per round.") +
