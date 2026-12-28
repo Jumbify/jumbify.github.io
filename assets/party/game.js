@@ -99,6 +99,9 @@ for (const id of ["phonesOnly", "online"]) $(id).onclick = () => {
   onlineHost = id === "online";
   $("hostTitle").textContent = onlineHost ? "Host an online game" : "What’s your name?";
   $("setup").close();
+  $("hostHint").textContent = onlineHost
+    ? "We recommend joining a voice call on Discord or another app so you can talk while you play."
+    : "Your friends will see it in the lobby.";
   $("phoneHost").showModal();
 };
 $("cancelHost").onclick = () => $("phoneHost").close();
