@@ -87,12 +87,18 @@ function shuffle(items) {
   }
   return items;
 }
-function deal(s) {
+function deal(s, connected) {
+  // Keep missing seats in the rotation in case they rejoin.
+  let at = s.roles.findLastIndex(i => connected(s.players[i]));
+  if (at < 0) {
+    s.roles = shuffle(s.players.flatMap((p, i) => connected(p) ? [i] : []));
+    at = s.roles.length - 1;
+  }
   if (!s.deck?.length) s.deck = shuffle(Object.keys(channels));
   const channel = s.deck.pop();
   const board = shuffle(channels[channel].split(" "));
   const options = shuffle([...board]).slice(0, 3);
-  const spy = s.roles.pop();
+  const spy = s.roles.splice(at, 1)[0];
   Object.assign(s, {
     channel,
     board,
@@ -162,14 +168,15 @@ export function signalAction(s, me, m, connected) {
       s.players = active;
       s.signalRounds = s.rotation ? active.length : 3;
       s.roles = shuffle(active.map((_, i) => i));
-      deal(s);
+      deal(s, connected);
     } else if (
       m.type === "next" &&
       s.phase === "report" &&
       s.round < (s.signalRounds ?? 3)
     ) {
+      if (s.players.filter(connected).length < 4) return false;
       s.round++;
-      deal(s);
+      deal(s, connected);
     } else return false;
     return true;
   }

@@ -40,7 +40,7 @@ export function enhancePunch(g, content, escape) {
       .replace("<button>",
         '<p class="punch-hint">Drafts save as you type and count at the buzzer.</p><button>');
   }
-  if (g.phase === "vote" && g.choices)
+  if (g.phase === "vote" && g.choices && !g.disabled)
     return `<div class="punch-stage${size(g.choices)}">${content}${mic}</div>`;
   if (g.phase === "revealPair" && g.rows?.every((row) => row[2])) return reveal(g, escape);
   return content;

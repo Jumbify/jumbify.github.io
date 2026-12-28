@@ -419,8 +419,8 @@ test("Pinpoint scales have two distinct endpoints and no reversed duplicates", (
       seen.add(key);
     }
   }
-  assert.equal(modes.pinpoint.engine.packs.Classic.length, 60);
-  assert.equal(seen.size, 156);
+  assert.equal(modes.pinpoint.engine.packs.Classic.length, 65);
+  assert.equal(seen.size, 161);
 });
 
 test("Pinpoint highlights ties and handles an empty round", async () => {
@@ -431,7 +431,7 @@ test("Pinpoint highlights ties and handles an empty round", async () => {
   play(0, "ready");
   play(1, 41);
   play(2, 43);
-  assert.match(pinReveal(view(), String, []).callout, /Closest: 2 players, 1 away/);
+  assert.match(pinReveal(view(), String, []).callout, /So close! 2 players, 1 away/);
   timeout(s);
   play(1, "ready");
   timeout(s);
@@ -487,4 +487,46 @@ test("Pinpoint leaves reading time for every room size and pace", (t) => {
     assert.equal(Math.round(view().beats.scores), 6300);
     assert.equal(Math.round(view().remaining), 6300 + reading);
   }
+});
+
+test("a single custom award never identifies the voters through scores", () => {
+  const { send, play, view } = setup("likely");
+  send(-1, "settings", { pack: "Custom", words: ["sing"] });
+  send(-1, "start");
+  [1, 1, 0].forEach((vote, i) => play(i, vote));
+  for (const me of [-1, 0, 1, 2]) {
+    assert.equal(view(me).outcome, "Fox1");
+    assert(view(me).players.every(p => !p.score));
+  }
+});
+
+test("an absent Agent voids the round during questions or voting", () => {
+  for (const vote of [false, true]) {
+    const { s, send, play } = setup("agent", 4);
+    send(-1, "start");
+    if (vote) play(s.agent.handler, "solved");
+    s.players[s.agent.spy].away = true;
+    skipAbsent(s);
+    assert.equal(s.phase, "report");
+    assert(s.agent.skipped);
+    assert(s.players.every(p => !p.score));
+  }
+});
+
+test("Mind Meld doubles matches and the unanimous bonus in the finale", () => {
+  const { s, send, play } = setup("meld");
+  send(-1, "start");
+  s.round = 6;
+  ["cookie", "cookies", "a cookie"].forEach((word, i) => play(i, [word]));
+  assert.deepEqual(s.players.map(p => p.score), [6, 6, 6]);
+});
+
+test("Bluff Bowl doubles the truth and each successful bluff in round five", () => {
+  const { s, send, play } = setup("bluff");
+  send(-1, "start");
+  s.round = 5;
+  [s.bluff.card[1], "fake one", "fake two"].forEach((word, i) => play(i, [word]));
+  play(1, s.bluff.options.findIndex(o => o.truth));
+  play(2, s.bluff.options.findIndex(o => o.authors.includes(1)));
+  assert.deepEqual(s.players.map(p => p.score), [4, 6, 0]);
 });

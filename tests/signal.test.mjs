@@ -111,3 +111,21 @@ test("all 48 boards deal nine distinct words", () => {
     } else assert(act(-1, "next"));
   }
 });
+
+test("deals around an absent interceptor and waits below four online players", () => {
+  const s = { players: Array.from({length: 5}, () => ({score: 0})), phase: "lobby", turn: 0, round: 1 };
+  const host = type => signalAction(s, -1, { type, turn: s.turn }, p => !p.away);
+  host("start");
+  advance(s);
+  advance(s);
+  const absent = s.roles.at(-1);
+  s.players[absent].away = true;
+  s.players[s.spy].away = true;
+  assert(!host("next"));
+  delete s.players[s.spy].away;
+  assert(host("next"));
+  assert.notEqual(s.spy, absent);
+  s.board = ["Cookie", "Bus"];
+  for (const text of ["cookies", "buses"])
+    assert(!signalAction(s, 0, {type: "clue", turn: s.turn, text}));
+});

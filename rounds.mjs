@@ -10,7 +10,7 @@ export const modes = {
   agent: { engine: agent, min: 4, max: 12, rounds: 3 },
   pinpoint: { engine: pinpoint, max: 12 },
   likely: { engine: social, max: 16, rounds: 8 },
-  punch: { engine: punch, max: 10, rounds: 2 },
+  punch: { engine: punch, max: 10, rounds: 3 },
   meld: { engine: social, max: 12, rounds: 6 },
   bluff: { engine: bluff, max: 12, rounds: 5 },
 };
@@ -33,7 +33,7 @@ export function roundView(s, players, me) {
     details.cycles = s.cycles ?? 1;
   }
   // Round-by-round score changes would expose individual votes.
-  if (mode === "likely" && !(phase === "report" && round === rounds))
+  if (mode === "likely" && !(phase === "report" && round === rounds && rounds > 1))
     players = players.map((p) => ({ ...p, score: 0 }));
   // The TV shows who has answered. Punchline and Bluff Bowl votes stay
   // anonymous, since a locked seat there would give away an author.
@@ -108,7 +108,7 @@ export function act(s, me, m, connected) {
       s.phase === "report" &&
       s.round < s.rounds
     ) {
-      if (s.mode === "agent" && s.players.filter(connected).length < 4)
+      if (["agent", "punch"].includes(s.mode) && s.players.filter(connected).length < (modes[s.mode].min ?? 3))
         return false;
       s.round++;
       engine.start(s, connected);
@@ -140,6 +140,8 @@ export function skipAbsent(s) {
     const entries = s.phase === "clues" ? s.clues : s.ballots;
     if (s.players.every((p, i) => p.away || i in entries)) advanceSignal(s);
   } else if (s.mode) {
+    if (s.mode === "agent" && ["write", "vote"].includes(s.phase) && s.players[s.agent.spy].away)
+      return timeout(s);
     for (let n = 0; n < 2 && ["write", "vote"].includes(s.phase); n++) {
       if (
         !s.players.every(

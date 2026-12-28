@@ -33,7 +33,7 @@ const assert = require("node:assert/strict");
       };
     });
     let turn = 0;
-    for (const kind of ["ink", "odd", "numbers", "memory", "target"]) {
+    for (const kind of ["ink", "odd", "math", "reverse", "numbers", "memory", "target"]) {
       const task = challenge(kind, 2);
       await p.evaluate(
         (s) => {
@@ -124,7 +124,7 @@ const assert = require("node:assert/strict");
     await p.getByRole("button", { name: "Play again" }).click();
     assert.deepEqual(await p.evaluate(() => sent), { type: "reset" });
     console.log(
-      "Five challenges, penalties, memory replay, pass layouts and mid-tap updates passed",
+      "Seven challenges, penalties, memory replay, pass layouts and mid-tap updates passed",
     );
   } finally {
     await browser.close();

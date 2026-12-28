@@ -113,11 +113,11 @@ async function match(browser, game) {
           });
         }
         if (["agent", "likely", "bluff", "punch"].includes(game)) {
-          for (let i = 0; i < (game === "punch" ? count : 1); i++) {
+          for (let i = 0; i < (game === "punch" && round < 3 ? count : 1); i++) {
             await phase("vote");
             const states = await views();
             await all((p, seat) => !states[seat].locked && p.click(".picks button:enabled"));
-            if (game === "punch") await phase("revealPair");
+            if (game === "punch" && round < 3) await phase("revealPair");
           }
         }
         await phase("report");

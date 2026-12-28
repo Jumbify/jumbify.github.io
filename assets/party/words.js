@@ -1,5 +1,16 @@
 // Use the same equivalences when accepting guesses and rejecting obvious clues.
 const aliases = new Map([
+  ["cookies", "cookie"],
+  ["movies", "movie"],
+  ["brownies", "brownie"],
+  ["zombies", "zombie"],
+  ["smoothies", "smoothie"],
+  ["selfies", "selfie"],
+  ["puppies", "puppy"],
+  ["buses", "bus"],
+  ["tomatoes", "tomato"],
+  ["potatoes", "potato"],
+  ["heroes", "hero"],
   ["doughnut", "donut"],
   ["aeroplane", "airplane"],
   ["grey", "gray"],

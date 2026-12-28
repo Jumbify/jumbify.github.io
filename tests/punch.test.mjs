@@ -134,3 +134,22 @@ test("a partial draft survives a reload and scores a fair walkover", () => {
   assert.equal(s.players[0].score, 4);
   assert.equal(view(s, -1).rows[view(s, -1).highlight[0]][1], "A saved joke");
 });
+
+test("offline seats get no assignment and the finale shares one prompt", () => {
+  const s = { round: 2, players: Array.from({ length: 4 }, () => ({score: 0})) };
+  s.players[1].away = true;
+  start(s);
+  assert(s.punch.pairs.every(pair => !pair.authors.includes(1)));
+  s.round++;
+  start(s);
+  const ids = [0, 2, 3];
+  assert.equal(new Set(ids.map(i => view(s, i).fields[0])).size, 1);
+  for (const i of ids) assert(submit(s, i, ["joke " + i]));
+  for (const i of ids) {
+    const { choices, disabled } = view(s, i);
+    assert(!submit(s, i, disabled[0]));
+    assert(submit(s, i, choices.indexOf("joke " + (i === 0 ? 2 : 0))));
+  }
+  assert.equal(s.phase, "report");
+  assert.deepEqual(s.players.map(p => p.score), [4, 0, 2, 0]);
+});

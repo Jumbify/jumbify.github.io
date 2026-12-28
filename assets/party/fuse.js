@@ -62,6 +62,8 @@ function tone(blast = false) {
 function play(panel, task, solve) {
   const { kind, answer, labels, size, word, ink } = task;
   const prompts = {
+    math: "Solve " + task.question,
+    reverse: "Count down to 1",
     ink: "Match the ink or symbol",
     numbers: "Tap from 1 to " + size,
     target: "Hit the moving target",
@@ -104,8 +106,8 @@ function play(panel, task, solve) {
         b.disabled = i !== answer[progress];
         b.setAttribute("aria-label", b.disabled ? "Empty" : "Target");
       });
-    if (kind === "numbers")
-      keys.forEach((b, i) => (b.disabled = labels[i] <= progress));
+    if (kind === "numbers" || kind === "reverse")
+      keys.forEach((b, i) => (b.disabled = answer.slice(0, progress).includes(i)));
     feedback.textContent =
       answer.length > 1 ? progress + " / " + answer.length : "";
   }
@@ -205,8 +207,10 @@ function controls(panel, end, send) {
   };
 }
 
+let prediction;
 export function renderFuse(room, g, send, escape) {
   const { players, me, host, phase, turn, holder, targets, task } = g;
+  if (g.round === 1 && g.phase === "lit") prediction = "";
   const lit = phase === "lit",
     end = phase === "survivor";
   const managesRoom = host || g.owner;
@@ -375,6 +379,24 @@ export function renderFuse(room, g, send, escape) {
     '">' +
     order(lives).map(seat).join("") +
     "</div>";
+  if (!host && !end && !players[me].score) {
+    const label = document.createElement("label");
+    label.textContent = "Predict the winner ";
+    const select = document.createElement("select");
+    select.add(new Option("Pick a survivor", ""));
+    players.forEach((p, i) => {
+      if (p.score) select.add(new Option(p.name, String(i)));
+    });
+    select.value = prediction ?? "";
+    select.onchange = () => prediction = select.value;
+    label.append(select);
+    panel.append(label);
+  }
+  if (end && prediction) {
+    const verdict = document.createElement("p");
+    verdict.textContent = Number(prediction) === g.winner ? "You called it!" : "You backed " + players[Number(prediction)].name;
+    panel.append(verdict);
+  }
   if (managesRoom) controls(panel, end, send);
   if (blast) {
     const before = [...lives];

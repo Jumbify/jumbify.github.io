@@ -1,4 +1,4 @@
-import { loop, realtime, controller } from "./realtime.js";
+import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 import { age, gains } from "./motion.js";
 import { tone, soundButton } from "./sound.js";
@@ -329,7 +329,7 @@ export function knockout(room, g, send, escape) {
       : bot("#a9adc4", true) + bot("#a9adc4", true);
     room.innerHTML = `<section class="ko-results${final ? " ko-final" : ""}" >
       <div class="ko-spot${stars.length ? "" : " ko-double"}" style="--bots:${stars.length || 2}"><i class="ko-lamps"></i><i class="ko-beam"></i><div>${bots}</div></div>
-      <div class="ko-verdict"><small>Knockout · Round ${round}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : "<p>Next round coming up…</p>"}</div></section>`;
+      <div class="ko-verdict"><small>Knockout · Round ${round}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : g.tiebreak ? "<p>Sudden death for tied leaders!</p>" : "<p>Next round coming up…</p>"}</div></section>`;
     // The name fills its line, however long it is.
     const lead = room.querySelector("h2 b");
     const ruler = document.createElement("canvas").getContext("2d");
@@ -359,6 +359,7 @@ export function knockout(room, g, send, escape) {
     if (world && world.winner !== null)
       send({ type: "finish", winner: world.winner, turn });
   };
+  let saveWorld;
   current = {
     turn,
     net,
@@ -375,15 +376,16 @@ export function knockout(room, g, send, escape) {
       );
     },
     close() {
+      saveWorld?.close();
       stop();
       unbind();
       net.close();
     },
   };
   if (host) {
-    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Knockout</small><h2>Round ${round}</h2><p>First to 3 wins, 7 rounds at most</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
+    room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="Knockout arena"></canvas><aside><small>Knockout</small><h2>Round ${round}</h2><p>${g.tiebreak ? "Sudden death · tied leaders only" : "First to 3 · Ties after 7 go to sudden death"}</p><div class="ko-scores">${scores}</div><p id="tip" role="status">Dash to bump rivals over the edge.</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
   } else {
-    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>Round ${round} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? '<canvas width="1280" height="1280" aria-label="Knockout arena"></canvas>' : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
+    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>${g.tiebreak ? "Sudden death" : "Round " + round} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? '<canvas width="1280" height="1280" aria-label="Knockout arena"></canvas>' : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">Dash</button></div></section>`;
     path = room.querySelector("#path");
     const button = room.querySelector("#dash");
     const pad = room.querySelector(".ko-phone");
@@ -433,6 +435,8 @@ export function knockout(room, g, send, escape) {
   }
   if (!host && !g.phonesOnly) return;
   world = arena(players.length, round);
+  if (g.tiebreak) for (const body of world.bodies) body.alive = g.tiebreak.includes(body.id);
+  if (leader) saveWorld = checkpoint(world, g);
   const stage = room.querySelector("canvas");
   const art = painter(stage, world, players);
   const updatePad = () => {
@@ -468,6 +472,7 @@ export function knockout(room, g, send, escape) {
     const before = Math.ceil(-world.time);
     const full = world.radius;
     step(world, net.read, dt, effect);
+    saveWorld.tick();
     if (tip && full === 260 && world.radius < full) {
       tip.textContent = "The ring is shrinking!";
       tip.className = "alert";

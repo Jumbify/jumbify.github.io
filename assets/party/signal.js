@@ -64,9 +64,8 @@ const takeover = 5800;
 // The dial seeks past a few names and stops on the interceptor. The names on
 // the way depend only on the channel, so every screen shows the same ones.
 function hijack({ players, result, channel }, escape) {
-  const order = players.map((_, i) => i).sort((a, b) => jitter(a * 7 + channel.length) - jitter(b * 7 + channel.length));
+  const order = players.map((_, i) => i).filter(i => i !== result.spy).sort((a, b) => jitter(a * 7 + channel.length) - jitter(b * 7 + channel.length));
   const stops = Array.from({ length: 5 }, (_, i) => order[i % order.length]);
-  if (stops[4] === result.spy) [stops[3], stops[4]] = [stops[4], stops[3]];
   stops.push(result.spy);
   const outcome = result.caught ? "caught" : "escaped";
   return `<div class="hijack ${outcome}" aria-hidden="true"><i class="flood"></i>
@@ -119,10 +118,14 @@ export function renderSignal(room, g, send, escape, changed) {
   const reset = manages ? '<button id="reset" class="quiet">Back to lobby</button>' : "";
   if (result) {
     // Nothing changes until the host moves on, so keep focus and scrolling.
-    if (!changed && room.querySelector(".report")) return;
+    if (!changed && room.querySelector(".report") && !manages) return;
     report(room, g, escape, manages);
     if (g.round < g.rounds) room.querySelector(".report").insertAdjacentHTML("beforeend", reset);
-    if ($("next")) $("next").onclick = () => send({ type: "next" });
+    if ($("next")) {
+      $("next").disabled = players.filter(p => p.online).length < 4;
+      if ($("next").disabled) $("next").textContent = "Waiting for 4 players";
+      $("next").onclick = () => send({ type: "next" });
+    }
   } else {
     const writing = phase === "clues";
     // Preserve focus, the onscreen keyboard and an open secret as other

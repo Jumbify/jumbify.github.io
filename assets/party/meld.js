@@ -37,7 +37,7 @@ function results(g, content, escape) {
   if (!groups.length) return g.host ? content : yours(g, groups, escape);
   // Unfamiliar rows keep the standard layout instead of guessing at names.
   if (groups.some((group) => !group)) return content;
-  const full = groups.length === 1 && groups[0].gain === groups[0].seats.length;
+  const full = groups.length === 1 && groups[0].gain === groups[0].seats.length * (g.round === 6 ? 2 : 1);
   // Whole sentences need a tighter layout to fit a full room on one screen.
   const wordy = g.rows.reduce((total, [answer]) => total + answer.length, 0) > 240;
   const cards = groups.map(({ seats, gain }, i) => {

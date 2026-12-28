@@ -1,4 +1,4 @@
-import { loop, realtime, controller } from "./realtime.js";
+import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import { pond, step, tell, ask, guess, wanted, snapshot, restore, news, looks, phases, size, suspense, thinking, toys } from "./pond.js";
 import { duck, crown, toyArt, taskArt, picture, yellow } from "./duck-art.js";
 import { gains } from "./motion.js";
@@ -317,7 +317,7 @@ function results(room, g, send, escape) {
   });
   if (!host) {
     if (tasks[me]) lines.unshift(`${tasks[me]} ${tasks[me] > 1 ? "tasks" : "task"}: +${tasks[me]}`);
-    if (!found.includes(me)) lines.push("Nobody found you: +2");
+    if (!found.includes(me) && !recap.absent?.includes(me)) lines.push("Nobody found you: +2");
     if (wrong[me]) lines.push(`${wrong[me]} wrong ${wrong[me] > 1 ? "guesses" : "guess"}: −${wrong[me]}`);
   } else if (!found.length) lines.push("Nobody got found.");
   const story = lines.map((line) => `<span>${line}</span>`).join("");
@@ -383,6 +383,7 @@ export function renderDuck(room, g, send, escape) {
       else send({ type: "ask", to: i, ask: ask(world, i), turn });
     }
   }
+  let saveWorld;
   current = {
     turn,
     net,
@@ -394,6 +395,7 @@ export function renderDuck(room, g, send, escape) {
       inform(true);
     },
     close() {
+      saveWorld?.close();
       stop();
       unbind();
       net.close();
@@ -440,7 +442,7 @@ export function renderDuck(room, g, send, escape) {
       sheet.hidden = stage !== 2;
       line.textContent =
         stage === 0
-          ? `You start in the ${corners[zone]}.`
+          ? `You start in the ${corners[zone]}. Watch for a wiggle.`
           : stage === 2
             ? ""
             : stage === 3
@@ -451,7 +453,7 @@ export function renderDuck(room, g, send, escape) {
                   ? "Task done! Keep acting like a duck."
                   : look
                     ? "Do your task and blend in."
-                    : `Find your duck. You started in the ${corners[zone]}.`;
+                    : `Look ${corners[zone]}. Wiggle your stick to find your duck.`;
     };
     current.ask = (all) => {
       const [own, pick, count] = all;
@@ -520,6 +522,7 @@ export function renderDuck(room, g, send, escape) {
   if (!host && !g.phonesOnly) return;
 
   world = pond(players.length, g.phonesOnly);
+  if (leader) saveWorld = checkpoint(world, g);
   const paint = painter(room.querySelector("canvas"), world, players);
   const clock = room.querySelector(".od-clock") ?? room.querySelector(".od-top small").appendChild(document.createElement("b"));
   let last, heard;
@@ -577,6 +580,7 @@ export function renderDuck(room, g, send, escape) {
       const before = Math.ceil(-world.time);
       const playing = !world.done;
       step(world, net.read, dt, effect);
+      saveWorld.tick();
       if (before > 0 && before < 4 && Math.ceil(-world.time) !== before) tone(before === 1 ? 660 : 330, before === 1 ? 960 : 330, 0.14);
       if (playing && world.done) for (const [i, hz] of [523, 659, 784].entries()) tone(hz, hz, 0.22, 0.1 + i * 0.12);
       if (!reported && world.done && world.time - world.done.at >= 4) {

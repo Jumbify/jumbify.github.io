@@ -5,6 +5,11 @@ export function loop(step, draw) {
     debt = 0,
     id;
   function frame(now) {
+    if (document.hidden) {
+      last = now;
+      id = requestAnimationFrame(frame);
+      return;
+    }
     debt += Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     while (debt >= 1 / 120) {
@@ -259,5 +264,33 @@ export function controller(stick, button, pad) {
     window.removeEventListener("blur", release);
     window.removeEventListener("keydown", keyboard);
     window.removeEventListener("keyup", keyboard);
+  };
+}
+
+// Only the simulating tab keeps a recovery copy. Never broadcast private seats.
+export function checkpoint(world, g) {
+  const key = "party-arcade";
+  const id = [g.matchKey, g.turn, g.duck, location.search].join("/");
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    if (saved?.id === id) Object.assign(world, saved.world);
+  } catch { /* Storage can be unavailable in private browsing. */ }
+  let last = -Infinity;
+  function save() {
+    last = performance.now();
+    try {
+      // Crowd ducks reacquire their moving target instead of serializing object cycles.
+      sessionStorage.setItem(key, JSON.stringify({ id, world }, (name, value) => name === "lead" ? undefined : value));
+    } catch { /* Keep playing without reload recovery. */ }
+  }
+  window.addEventListener("pagehide", save);
+  return {
+    tick() {
+      if (performance.now() - last >= 1000) save();
+    },
+    close() {
+      window.removeEventListener("pagehide", save);
+      try { sessionStorage.removeItem(key); } catch {}
+    },
   };
 }

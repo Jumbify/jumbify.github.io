@@ -212,7 +212,7 @@ async function release(phone) {
         }),
       );
       assert.deepEqual(cut, [], "handheld controls are cut off");
-      assert.match(await p.innerText(".od-phone > p"), /You started in the/);
+      assert.match(await p.innerText(".od-phone > p"), /Look (top|bottom) (left|right).*Wiggle/);
     }
     // Every phone draws its own 3D pool, and it keeps moving.
     for (const p of [owner, guest, small]) {
@@ -277,6 +277,7 @@ async function release(phone) {
     // Only a browser with no WebGL 2 sees the flat pool.
     await screen.addInitScript(plain);
     await screen.reload();
+    await screen.waitForSelector(".od-names .out");
     await screen.waitForSelector(".od-stage .od-view");
     await screen.waitForTimeout(500);
     assert.equal(await screen.locator("canvas.od-water").count(), 0);

@@ -107,7 +107,7 @@ export default [
   },
   {
     title: "What if everyone agrees?",
-    text: "That’s a full meld. Everyone gets a bonus point on top of their matches.",
+    text: "Full meld! Everyone gets a bonus point. Round six doubles all points.",
     art: full,
   },
 ];

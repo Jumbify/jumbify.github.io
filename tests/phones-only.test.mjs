@@ -353,3 +353,17 @@ test("network denial keeps the lobby open and a paying guest bypasses it", async
   assert.notEqual(room.s.phase, "lobby");
   assert.equal(debits, 1);
 });
+
+for (const game of ["knockout", "duck"]) {
+  test(game + " pauses the guest display only for host visibility changes", async () => {
+    const { owner, guest } = await setup(game);
+    await owner.act("start");
+    assert.equal(guest.view.hostPaused, false);
+    await guest.act("visibility", { hidden: true });
+    assert.equal(guest.view.hostPaused, false);
+    await owner.act("visibility", { hidden: true });
+    assert.equal(guest.view.hostPaused, true);
+    await owner.act("visibility", { hidden: false });
+    assert.equal(guest.view.hostPaused, false);
+  });
+}

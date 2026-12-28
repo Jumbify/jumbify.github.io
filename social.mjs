@@ -57,6 +57,10 @@ const prompts = [
   "Something you find in a magician’s hat or sleeve",
   "A holiday with its own candy or treats",
   "Something you wear when it’s freezing",
+  "Something that sounds expensive but is free",
+  "A smell that takes you straight back to school",
+  "Something you would hide before a video call",
+  "A job a time traveler would be good at",
   "A breakfast food",
   "A chess piece",
   "A farm animal",
@@ -79,6 +83,7 @@ const prompts = [
 ];
 export function start(s) {
   const vote = s.mode === "likely";
+  if (vote && s.round === 1) s.honors = [];
   const bank = vote
     ? s.pack === "Custom"
       ? s.custom
@@ -122,6 +127,7 @@ export function submit(s, me, value) {
 }
 export function advance(s) {
   const vote = s.mode === "likely";
+  const double = !vote && s.round === 6;
   const groups = new Map();
   for (const [id, value] of Object.entries(s.entries)) {
     const key = vote ? value : normalize(value);
@@ -141,6 +147,7 @@ export function advance(s) {
     const winners = ranked.filter((g) => best >= 2 && g.people.length === best);
     for (const group of winners)
       for (const player of group.people) player.score++;
+    for (const group of winners) (s.honors ??= []).push([group.label, s.pack === "Custom" ? s.prompt : s.award]);
     s.outcome = winners.map((g) => g.label).join(" & ");
     s.note = !best
       ? "Time’s up. No entries."
@@ -157,7 +164,7 @@ export function advance(s) {
       best >= 2 && g.people.length === best ? [i] : [],
     );
     s.rows = ranked.map(({ label, people }) => {
-      const gain = people.length - 1 + Number(unanimous);
+      const gain = (people.length - 1 + Number(unanimous)) * (double ? 2 : 1);
       for (const player of people) player.score += gain;
       return [
         label,
@@ -170,8 +177,8 @@ export function advance(s) {
       : best === 1
         ? "Nobody matched this time!"
         : unanimous
-          ? "Everyone matched! One extra point each."
-          : "One point per matching friend.";
+          ? double ? "Everyone matched! Two extra points each." : "Everyone matched! One extra point each."
+          : double ? "Two points per matching friend." : "One point per matching friend.";
   }
   s.phase = "report";
   s.until = null;
@@ -182,6 +189,7 @@ export function view(s, me) {
     return {
       prompt,
       outcome: s.outcome,
+      honors: s.round === s.rounds && s.rounds > 1 ? s.honors : undefined,
       award: s.outcome ? s.award : "",
       note: s.note,
     };
@@ -210,6 +218,6 @@ export function view(s, me) {
     : {
         ...progress,
         fields: ["Your answer"],
-        note: "Think like your friends. Short answers work best.",
+        note: s.round === 6 ? "Final sync! All matches and bonuses count double." : "Think like your friends. Short answers work best.",
       };
 }

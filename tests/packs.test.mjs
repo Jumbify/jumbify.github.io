@@ -66,6 +66,9 @@ test("built-in ratings reflect visual difficulty, independent of word length", (
 import { wordKey } from "../assets/party/words.js";
 test("article, common plural and regional spelling equivalents", () => {
   for (const [x, y] of [
+    ["movies", "movie"],
+    ["buses", "bus"],
+    ["cookies", "cookie"],
     ["rabbits", "rabbit"],
     ["doughnuts", "donut"],
     ["a dog", "dogs"],

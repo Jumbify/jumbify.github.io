@@ -131,7 +131,7 @@ export default [
   },
   {
     title: "“Snack Butler” it is",
-    text: "Each vote earns a point. Whoever has the most after two rounds wins.",
+    text: "One point per vote. After two rounds, share a final prompt for double points.",
     art: score,
   },
 ];

@@ -125,8 +125,12 @@ const assert = require("node:assert/strict");
       }
     }
     await tv.waitForSelector(".ko-stage");
+    await tv.waitForFunction(() => JSON.parse(sessionStorage.getItem("party-arcade"))?.world.time > 0);
     await tv.reload();
     await tv.waitForSelector(".ko-stage");
+    await tv.waitForTimeout(300);
+    assert(await tv.evaluate(() => JSON.parse(sessionStorage.getItem("party-arcade")).world.time > 0),
+      "the host resumes the fight without replaying the countdown");
     await a.reload();
     await a.waitForSelector("#stick");
     await a.waitForFunction(
