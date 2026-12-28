@@ -262,9 +262,15 @@ drawings, which the tutorial shares.
   duck. The hosting device does know, as in Knockout.
 - The host reports how a round ended and who dunked whom. `arcade.mjs` checks that
   and works out the points.
+- The pool is drawn in 3D with WebGL 2 and no library. `assets/party/swell.js` runs
+  the wave grid and buoyancy on the CPU, `assets/party/water.js` draws it and
+  `assets/party/shapes.js` builds the duck and toy meshes when a round first loads.
+  It reads only what anyone at the screen can see and never feeds back into the
+  rules. It lowers its sharpness on slow devices. Without WebGL 2, after losing it,
+  or if it stays too slow, `duck.js` draws the flat pool.
 
-Run `node --test tests/duck.test.mjs` for rules, privacy and scoring. Run
-`node tests/duck.cjs http://localhost:8787` with Playwright to find a duck, reach
+Run `node --test tests/duck.test.mjs tests/water.test.mjs` for rules, privacy, scoring
+and the water. Run `node tests/duck.cjs http://localhost:8787` with Playwright to find a duck, reach
 every toy, dunk a rival, drop bread and finish a match. Set `SHOTS` to a folder for
 screenshots.
 

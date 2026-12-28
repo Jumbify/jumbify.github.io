@@ -4,6 +4,14 @@ const { host, finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 const shots = process.env.SHOTS;
 
+// A device without WebGL 2, which gets the flat pool.
+function plain() {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    return kind === "webgl2" ? null : get.call(this, kind, ...rest);
+  };
+}
+
 // Notes where each picture lands on the pool, which is all a viewer can see.
 function watch() {
   const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -50,7 +58,7 @@ async function release(phone) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--use-angle=" + (process.platform === "darwin" ? "metal" : "swiftshader"), "--enable-gpu", "--ignore-gpu-blocklist"] });
   const errors = [];
   try {
     const open = async (viewport, extra = {}) => {
@@ -61,6 +69,7 @@ async function release(phone) {
     };
     const shot = async (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
     const tv = await open({ width: 1280, height: 720 });
+    await tv.addInitScript(plain);
     await tv.addInitScript(watch);
     const phones = [
       await open({ width: 390, height: 780 }, { hasTouch: true }),
@@ -85,7 +94,7 @@ async function release(phone) {
 
     // Round 1: one phone swims into a corner to be sure where it is, then
     // steers to every toy by dead reckoning.
-    await tv.waitForSelector(".od-stage canvas");
+    await tv.waitForSelector(".od-stage .od-view");
     await Promise.all(phones.map((p) => p.waitForSelector('.od-phone[data-stage="0"]')));
     await a.waitForFunction(() => /You start in the (top|bottom) (left|right)/.test(document.querySelector(".od-phone > p").textContent));
     const corner = await a.innerText(".od-phone > p");
@@ -150,7 +159,7 @@ async function release(phone) {
 
     // Round 2: two phones head for the same corner. One dunks until the
     // other is out, then the dunked one throws bread.
-    await tv.waitForSelector(".od-stage canvas");
+    await tv.waitForSelector(".od-stage .od-view");
     await a.waitForSelector('.od-phone[data-stage="1"]');
     for (const p of [a, b]) await stick(p, -1, 0);
     await a.waitForTimeout(14500);
@@ -197,7 +206,7 @@ async function release(phone) {
     assert.match(await tv.innerText(".od-story"), /Sky dunked Berry and W+/);
     assert.equal((await a.innerText(".od-story")).trim(), "Sky dunked you");
     for (let round = 3; round <= 5; round++) {
-      await tv.waitForSelector(".od-stage canvas");
+      await tv.waitForSelector(".od-stage .od-view");
       assert.match(await tv.innerText(".od-stage small"), new RegExp(`Round ${round} of 5`));
       await report("time", -1, [-1, -1, -1]);
       await tv.waitForSelector(".od-results");
@@ -235,7 +244,7 @@ async function release(phone) {
       await p.waitForSelector('.od-handheld[data-stage="1"]');
       if (shots) await shot(p, "small" + [owner, guest, small].indexOf(p));
       const cut = await p.evaluate(() =>
-        [".od-handheld canvas", ".od-toys", "#stick", "#dash", ".od-phone > p"].filter((s) => {
+        [".od-handheld .od-view", ".od-toys", "#stick", "#dash", ".od-phone > p"].filter((s) => {
           const r = document.querySelector(s).getBoundingClientRect();
           return r.top < 0 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 || r.width < 40;
         }),
@@ -243,8 +252,16 @@ async function release(phone) {
       assert.deepEqual(cut, [], "handheld controls are cut off");
       assert.match(await p.innerText(".od-phone > p"), /You started in the/);
     }
-    const drawn = (p) => p.evaluate(() => document.querySelector("canvas").toDataURL().length);
-    assert((await drawn(guest)) > 100000);
+    // Every phone draws its own 3D pool, and it keeps moving.
+    for (const p of [owner, guest, small]) {
+      const pool = p.locator("canvas.od-water");
+      await pool.waitFor();
+      const one = await p.locator(".od-view").screenshot();
+      await p.waitForTimeout(300);
+      const two = await p.locator(".od-view").screenshot();
+      assert(one.length > 40000, "the pool is blank");
+      assert(!one.equals(two), "the pool is still");
+    }
     await guest.waitForSelector('.od-handheld[data-stage="2"]');
     await owner.waitForTimeout(1500);
     await shot(owner, "handheld0");
@@ -253,6 +270,28 @@ async function release(phone) {
     owner.once("dialog", (d) => d.accept());
     await owner.click("#reset");
     await owner.waitForSelector("#start");
+
+    // Losing the graphics card mid-round falls back to the flat pool.
+    const screen = await open({ width: 1920, height: 1080 });
+    await screen.goto(process.argv[2] + "/partygames/odd-duck");
+    await host(screen, "duck");
+    for (const [i, p] of [owner, guest].entries()) {
+      await p.goto(screen.url());
+      await p.fill("#name", "Player " + i);
+      await p.click("#join button");
+      await p.waitForSelector("#room .person");
+    }
+    await screen.waitForSelector(".person:nth-child(2)");
+    // Both phones have seen the tutorial, so the round starts right away.
+    await screen.click("#start");
+    await screen.waitForSelector(".od-stage canvas.od-water");
+    await screen.waitForTimeout(7000);
+    await shot(screen, "tv3d");
+    const flat = () => screen.evaluate(() => document.querySelector(".od-view canvas").getContext("2d").getImageData(9, 9, 1, 1).data[3]);
+    assert.equal(await flat(), 0);
+    await screen.evaluate(() => document.querySelector(".od-water").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await screen.waitForTimeout(400);
+    assert.equal(await flat(), 255, "no flat pool after losing WebGL");
     assert.deepEqual(errors, []);
     console.log("Odd Duck passed");
   } finally {
