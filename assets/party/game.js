@@ -228,10 +228,14 @@ function enter(id, token, name) {
         history.replaceState(null, "", path + "?room=" + code);
       }
       attempt = 0;
-      status.textContent = "";
+      status.textContent = data.hostPaused && !(data.host || data.owner)
+        ? "Paused until the host returns to the game." : "";
       home.hidden = true;
       room.hidden = false;
       game = data;
+      if (game.arcade && game.phase === "playing" && (game.host || game.owner) &&
+          game.hostPaused !== document.hidden)
+        send({ type: "visibility", hidden: document.hidden });
       showAccess(game);
       deadline = game.remaining == null ? Infinity : Date.now() + game.remaining;
       render();
@@ -282,6 +286,8 @@ function enter(id, token, name) {
   };
   window.ononline = document.onvisibilitychange = () => {
     stayAwake();
+    if (game?.arcade && (game.host || game.owner) && game.phase === "playing")
+      send({ type: "visibility", hidden: document.hidden });
     if (attempt && !document.hidden) {
       clearTimeout(retry);
       join();

@@ -177,6 +177,9 @@ export class Room extends DurableObject {
       if (s.arcade) {
         w.send(JSON.stringify({
           arcade: true,
+          tiebreak: s.tiebreak,
+          matchKey: s.arcadeId,
+          hostPaused: s.phase === "playing" && (s.hostHidden || !this.connected(s.host)),
           duck: s.duck,
           rounds: s.duck ? duckRounds : undefined,
           recap: ["break", "podium"].includes(s.phase) ? s.recap : undefined,
@@ -435,6 +438,7 @@ export class Room extends DurableObject {
         }
       }
       w.serializeAttachment(m.token);
+      if (s.arcade && m.token === s.host) s.hostHidden = false;
       if (s.buyer && this.ctx.getTags(w).includes("paid")) s.premium = true;
       const returning = s.players.find((p) => p.token === m.token);
       if (returning) {
@@ -499,8 +503,10 @@ export class Room extends DurableObject {
         }
         return;
       }
-      if (token !== s.host || !matchAction(s, m, (t) => this.connected(t)))
-        return;
+      if (token !== s.host) return;
+      if (m.type === "visibility" && m.turn === s.turn && s.phase === "playing" && typeof m.hidden === "boolean") {
+        s.hostHidden = m.hidden;
+      } else if (!matchAction(s, m, (t) => this.connected(t))) return;
     } else if (s.fuse || s.signal || s.mode) {
       const me = s.players.findIndex((p) => p.token === token);
       if (me === -1 && token !== s.host) return;

@@ -259,6 +259,7 @@ export function pinReveal(g, escape, winners) {
     ? "Nobody guessed"
     : distance === 0
       ? "Bullseye: " + names
+      : distance <= 2 ? "So close! " + names + ", " + distance + " away"
       : "Closest: " + names + ", " + distance + " away";
   return {
     bullseye: distance === 0,

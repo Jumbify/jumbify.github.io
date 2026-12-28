@@ -24,7 +24,7 @@ export function start(s, connected) {
 
 export function advance(s) {
   const a = s.agent;
-  const skipped = s.phase === "write" && s.players[a.handler].away;
+  const skipped = s.phase === "write" && (s.players[a.handler].away || s.players[a.spy].away);
   if (s.phase === "write" && !skipped) {
     s.phase = "vote";
     s.until = Date.now() + duration(s, 30000);
@@ -32,7 +32,7 @@ export function advance(s) {
   }
   s.phase = "report";
   s.until = null;
-  if (skipped) {
+  if (skipped || s.players[a.spy].away) {
     a.skipped = true;
     return;
   }
@@ -85,7 +85,7 @@ export function view(s, me) {
   if (s.phase === "report") {
     if (a.skipped)
       return {
-        prompt: "Handler disconnected",
+        prompt: s.players[a.handler].away ? "Handler disconnected" : "Agent disconnected",
         note: "Round skipped. No points awarded.",
       };
     return {
@@ -109,6 +109,8 @@ export function view(s, me) {
       ready: Object.keys(a.votes).length,
       total: s.players.length,
     };
+  const asking = s.players.flatMap((p, i) => i !== a.handler && !p.away ? [p.name] : []);
+  const next = asking[a.answers.length % asking.length];
   const control = me === a.handler;
   const spy = me === a.spy;
   return {
@@ -124,7 +126,7 @@ export function view(s, me) {
         : "Say your final guesses out loud before time runs out."
       : control
       ? "Tap your answer to each question. Tap Solved as soon as someone says the word."
-      : "Ask yes or no questions out loud. One Agent knows the word and wants you to miss it.",
+      : (next ? next + ", ask next. " : "") + "Ask a yes or no question. Anyone can guess.",
     handler: a.handler,
     allowed: duration(s, 90000),
     answers: a.answers,

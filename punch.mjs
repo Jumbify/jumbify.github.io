@@ -12,7 +12,11 @@ const prompts = [
   "A rejected name for a dating app",
   "What the moon would say if it could finally talk back",
   "A sentence that instantly ruins a wedding toast",
-  "A strange way to end a voicemail to your boss",
+  "Finish the text: ‘Your package was delivered to a safe location, specifically…’",
+  "The one line your dentist should never say while holding a drill",
+  "Your dog just learned to text. What’s the first message?",
+  "A brutally honest name for a fitness tracker",
+  "The last thing you heard before the group chat went silent",
   "The world’s least impressive magic trick",
   "An unusual thing to whisper to a bowling ball",
   "What a pirate says when the treasure chest is empty",
@@ -110,26 +114,30 @@ function shuffle(items) {
   return items;
 }
 
-export function start(s) {
-  const n = s.players.length;
-  if (!s.punchDeck || s.punchDeck.length < n) {
+function participants(s) {
+  return s.players.length - (s.punch.absent?.length ?? 0);
+}
+
+export function start(s, connected = p => !p.away) {
+  const ring = shuffle(s.players.flatMap((p, i) => connected(p) ? [i] : []));
+  const n = ring.length;
+  const finale = s.round === 3;
+  if (!s.punchDeck || s.punchDeck.length < (finale ? 1 : n)) {
     const previous = new Set(s.punch?.pairs.map((p) => p.prompt));
     s.punchDeck = shuffle(prompts.filter((p) => !previous.has(p)));
   }
   // Adjacent players in a random ring share a prompt. Shuffle the matchups
   // separately so their order gives away neither the authors nor their seats.
-  const ring = shuffle(s.players.map((_, i) => i));
-  const pairs = shuffle(
-    ring.map((id, i) => ({
-      prompt: s.punchDeck.pop(),
-      authors: shuffle([id, ring[(i + 1) % n]]),
-      answers: [],
-      votes: {},
-    })),
-  );
-  s.punch = { pairs, index: 0, written: {} };
+  const absent = s.players.flatMap((_, i) => ring.includes(i) ? [] : [i]);
+  // Reserve skipped seats so the writing clock never waits for an unassigned writer.
+  const written = Object.fromEntries(absent.map(i => [i, true]));
+  const deal = authors => ({ prompt: s.punchDeck.pop(), authors, answers: [], votes: {} });
+  const pairs = finale
+    ? [deal(ring)]
+    : shuffle(ring.map((id, i) => deal(shuffle([id, ring[(i + 1) % n]]))));
+  s.punch = { pairs, index: 0, written, finale, absent };
   s.phase = "write";
-  s.until = Date.now() + duration(s, 90000);
+  s.until = Date.now() + duration(s, finale ? 45000 : 90000);
 }
 
 function assignments(s, me) {
@@ -147,16 +155,42 @@ function reveal(s) {
     const points = !pair.answers[i]
       ? 0
       : !pair.answers[1 - i]
-        ? Math.ceil((s.players.length - 2) / 2)
+        ? Math.ceil((participants(s) - 2) / 2)
         : votes.filter((v) => v === i).length;
     s.players[id].score += points;
     return points;
   });
   s.phase = "revealPair";
-  s.until = Date.now() + 8000;
+  s.until = Date.now() + (pair.answers.filter(Boolean).length === 1 ? 4500 : 8000);
+}
+
+function finishFinale(s) {
+  const pair = matchup(s);
+  const votes = Object.values(pair.votes);
+  pair.points = pair.authors.map((id, i) => {
+    const points = 2 * votes.filter(v => v === i).length;
+    s.players[id].score += points;
+    return points;
+  });
+  s.phase = "report";
+  s.until = null;
 }
 
 export function advance(s) {
+  if (s.punch.finale) {
+    const pair = matchup(s);
+    if (s.phase === "write") {
+      const authors = pair.authors.filter((_, i) => pair.answers[i]);
+      pair.answers = pair.answers.filter(Boolean);
+      pair.authors = authors;
+      if (authors.length >= 2) {
+        s.phase = "vote";
+        s.until = Date.now() + duration(s, 30000);
+        return;
+      }
+    }
+    return finishFinale(s);
+  }
   if (s.phase === "vote") return reveal(s);
   if (s.phase === "revealPair") s.punch.index++;
   else if (s.phase !== "write") return;
@@ -179,7 +213,7 @@ export function draft(s, me, value) {
     s.phase !== "write" ||
     s.punch.written[me] ||
     !Array.isArray(value) ||
-    value.length !== 2 ||
+    value.length !== (s.punch.finale ? 1 : 2) ||
     !value.every((v) => typeof v === "string" && v.length <= 100)
   )
     return false;
@@ -195,7 +229,7 @@ export function submit(s, me, value) {
     if (
       s.punch.written[me] ||
       !Array.isArray(value) ||
-      value.length !== 2 ||
+      value.length !== (s.punch.finale ? 1 : 2) ||
       !Array.from(value).every(
         (v) => typeof v === "string" && v.trim() && v.length <= 100,
       )
@@ -208,28 +242,50 @@ export function submit(s, me, value) {
     if (Object.keys(s.punch.written).length === s.players.length) advance(s);
   } else if (s.phase === "vote") {
     const { authors, votes } = matchup(s);
+    if (s.punch.absent?.includes(me)) return false;
+    if (s.punch.finale) {
+      if (me in votes || !Number.isInteger(value) || !s.players[authors[value]] || authors[value] === me) return false;
+      votes[me] = value;
+      if (Object.keys(votes).length === participants(s)) advance(s);
+      return true;
+    }
     if (authors.includes(me) || me in votes || ![0, 1].includes(value))
       return false;
     votes[me] = value;
-    if (Object.keys(votes).length === s.players.length - 2) advance(s);
+    if (Object.keys(votes).length === participants(s) - 2) advance(s);
   } else return false;
   return true;
 }
 
 export function view(s, me) {
-  const n = s.players.length;
+  const n = participants(s);
+  if (s.punch.absent?.includes(me) && ["write", "vote"].includes(s.phase))
+    return { prompt: "Round in progress", spectator: true, note: "You were offline when prompts were dealt. You can watch the reveals.", locked: true };
+  if (s.punch.finale && s.phase !== "write") {
+    const { prompt, authors, answers, votes, points } = matchup(s);
+    if (s.phase === "vote") return {
+      prompt, choices: answers, disabled: [authors.indexOf(me)],
+      locked: me < 0 || me in votes, ready: Object.keys(votes).length,
+      total: n, note: "Final showdown · Each vote is worth two points.",
+    };
+    return {
+      prompt, locked: true,
+      note: authors.length < 2 ? "Too few entries to vote." : "Two points per vote.",
+      rows: authors.map((id, i) => [s.players[id].name + " +" + points[i], answers[i]]),
+    };
+  }
   const base = { locked: true, ready: 0, total: 0 };
   if (s.phase === "write") {
     const locked = me < 0 || !!s.punch.written[me];
     return {
-      prompt: locked && me >= 0 ? "Punchlines locked in!" : "Write two punchlines",
-      note: "Two writers per prompt. Keep your answers secret!",
+      prompt: locked && me >= 0 ? "Punchlines locked in!" : s.punch.finale ? "Final showdown" : "Write two punchlines",
+      note: s.punch.finale ? "Same prompt for everyone. Each vote earns two points!" : "Two writers per prompt. Keep your answers secret!",
       draft: locked
         ? undefined
         : assignments(s, me).map((p) => p.answers[p.authors.indexOf(me)] ?? ""),
       fields: locked ? undefined : assignments(s, me).map((p) => p.prompt),
       locked,
-      ready: Object.keys(s.punch.written).length,
+      ready: Object.keys(s.punch.written).length - (s.players.length - n),
       total: n,
     };
   }

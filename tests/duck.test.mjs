@@ -256,3 +256,10 @@ test("scores come from what happened, for three rounds", () => {
   assert.equal(s.phase, "podium");
   assert.deepEqual(s.recap, fine);
 });
+
+test("an absent duck keeps completed tasks but gets no hiding bonus", () => {
+  const s = room();
+  s.players[0].away = true;
+  assert(matchAction(s, { type: "finish", turn: s.turn, tasks: [1, 0, 0], hits: [[], [], []], wrong: [0, 0, 0] }));
+  assert.deepEqual(s.players.map(p => p.score), [1, 2, 2]);
+});

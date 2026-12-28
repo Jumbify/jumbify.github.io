@@ -387,7 +387,7 @@ export default [
   },
   {
     title: "The ring keeps shrinking",
-    text: "Last one in takes the round. First to 3 wins, or whoever leads after 7 rounds.",
+    text: "First to 3 or highest after 7 rounds wins. Tied leaders get one last round.",
     art: survive,
   },
 ];

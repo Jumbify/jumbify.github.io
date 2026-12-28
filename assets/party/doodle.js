@@ -47,6 +47,7 @@ export function awards(players) {
       names: eligible.filter((p) => p.stats[key] === value).map((p) => p.name),
     });
   }
+  best("Crowd Favorite", "cheers", n => n + (n === 1 ? " cheer" : " cheers"));
   best("Best Artist", "art", (n) => n + " drawing pts");
   best("Fastest Guesser", "time", (n) => (n / 1000).toFixed(2) + "s", Math.min);
   best(
@@ -77,6 +78,11 @@ export function addCheer(state, seat, message) {
     return false;
   state.cheers ??= {};
   state.cheers[seat] = message.choice;
+  const artist = state.players[state.turn];
+  if (artist && seat !== state.turn) {
+    artist.stats ??= {};
+    artist.stats.cheers = (artist.stats.cheers ?? 0) + 1;
+  }
   return true;
 }
 

@@ -199,13 +199,13 @@ Run `node tests/pages.cjs http://localhost:8787` for page and reconnect checks.
 ### Short Fuse
 
 Play with 3–12 phones. Each player starts with
-three lives. The holder taps the ink color, sorts numbers, hits targets,
+three lives. The holder taps the ink color, sorts numbers up or down, adds two numbers, hits targets,
 spots an odd emoji or repeats a pattern, then chooses another player.
 Ink colors have matching symbols. A wrong tap locks input for 750 ms or
 replays the memory pattern. Immediate returns are allowed in a duel.
 Passing preserves the hidden 15–40 second deadline. The holder loses one
 life at each blast. Challenges get harder as players drop out. The last
-survivor wins. A disconnect lasting 12 seconds forfeits remaining lives.
+survivor wins. Eliminated players can predict the winner locally for fun. A disconnect lasting 12 seconds forfeits remaining lives.
 Players in that grace period can still receive deliberate passes. New rounds
 and forced transfers pick connected players only. A forced transfer after
 a forfeit gives the new holder at least eight seconds. If every survivor
@@ -215,7 +215,7 @@ period expires and the room returns to the lobby.
 Run `node --test tests/fuse.test.mjs` for game rules and
 `node tests/fuse.cjs http://localhost:8787` with Playwright for a three-phone
 match, rejoining, passing, a timed blast, forfeits and replay.
-Run `node tests/fuse-ui.cjs http://localhost:8787` for all five puzzles,
+Run `node tests/fuse-ui.cjs http://localhost:8787` for all seven puzzles,
 wrong answers, interrupted taps and small phone layouts.
 
 ### Knockout
@@ -226,8 +226,14 @@ second. All phones show the arena alongside their controls. Two to eight phones
 steer with the stick and dash with a second touch. The ring shrinks after
 four seconds. A player is out when their center crosses the rim. Last
 survivor gets a point, with no point for a simultaneous wipeout. First to
-three or highest score after seven rounds wins. Refreshing the host
-restarts the current round and keeps completed scores.
+three or highest score after seven rounds wins. Tied leaders play one
+sudden-death round. A simultaneous wipeout there leaves a shared win.
+
+Knockout and Odd Duck save the simulation in the host tab’s session storage
+every second and on page exit. A reload in the same tab resumes the round
+when storage is available. Otherwise the current round restarts. Guests
+see a pause message if the host disconnects or backgrounds the game.
+Keep the host tab open. Another player cannot take over the simulation.
 
 #### Reusing the arcade engine
 
@@ -270,7 +276,7 @@ drawings, which the tutorial shares.
   back a `guess`. Pool snapshots for Phones only never say who steers which duck. The
   hosting device does know, as in Knockout.
 - The host reports tasks, finds and wrong guesses. `arcade.mjs` checks them and works
-  out the points.
+  out the points. Players still away after the reconnect window keep earned task and find points but earn no hiding bonus.
 - The pool is drawn in 3D with WebGL 2 and no library. `assets/party/swell.js` runs
   the wave grid and buoyancy on the CPU, `assets/party/water.js` draws it and
   `assets/party/shapes.js` builds the duck and toy meshes when a round first loads.
@@ -303,7 +309,7 @@ An eight-second rules intro names the first artist and counts down from three.
 A pencil sketches while the artist chooses a prompt and tracks live strokes
 on each screen. During each six-second reveal, each player can send one reaction
 from their phone, even after a timeout. Reaction counts appear on all screens
-and clear with the next drawing. They never change scores or the timer.
+and clear with the next drawing. They never change scores or the timer. Cheers from others count toward Crowd Favorite.
 The TV ranks players by score. Each reveal shows points earned and position
 changes for that turn. Score rows move from their previous positions.
 Word choices, guesses, the timer, correct answers and awards animate.
@@ -351,7 +357,7 @@ checks automatic selection, hints and a missed turn in a rematch.
 ### Signal Lost
 
 Four to ten phones join the shared
-screen. Choose three rounds or a full rotation with one interceptor turn per player. Tap to check your secret on your phone. The crew sees
+screen. Choose three rounds or a full rotation with one interceptor turn per player. A new round needs four connected players. Missing interceptors are deferred while connected players take their turns. Tap to check your secret on your phone. The crew sees
 one answer, while the interceptor sees three candidates. Everyone sends
 one clue in 45 seconds. After the simultaneous reveal, the crew votes and
 the interceptor guesses in parallel for up to 60 seconds. Both tap to open
@@ -376,16 +382,16 @@ Play again returns to the lobby with scores cleared.
 
 | Game | Players | Rounds | Scoring |
 | --- | --- | --- | --- |
-| Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count with at least two votes per winner. Scores stay hidden until the end. |
-| Punchline | 3–10 | 2 | Each player writes twice. Each audience vote earns one point. Saved drafts play at timeout. An unopposed answer earns half the available votes, rounded up. |
+| Most Likely | 3–16 | 8 or fewer | One point for picking a top vote recipient. Ties count with at least two votes per winner. Scores stay hidden until the end. Single-question games show only the award. |
+| Punchline | 3–10 | 3 | Connected players write twice in each of two rounds for one point per vote. Everyone gets the same final prompt for two points per vote. Saved drafts play at timeout. An unopposed answer earns half the available votes, rounded up. |
 | Double Agent | 4–12 | 3 | Solve for two points each or the Agent gets two. A correct vote earns one point. The Agent earns one for escaping. |
 | Pinpoint | 3–12 | One or two per player | Guesses within 5, 10 or 20 marks earn 3, 2 or 1 point. The guide earns the rounded average of locked guesses and connected misses. |
-| Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Matches ignore spacing, punctuation, accents, articles, case and common plurals. |
-| Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. |
+| Mind Meld | 3–12 | 6 | One point per matching friend and one extra for unanimous answers. Matches ignore spacing, punctuation, accents, articles, case and common plurals. Round six doubles all points. |
+| Bluff Bowl | 3–12 | 5 | Two points for finding or writing the truth, one per friend fooled. Duplicate bluffs share credit. Round five doubles all points. |
 
-Double Agent draws from the easy and medium word packs. The Handler and hidden Agent see the word. Everyone else asks questions out loud while the Handler taps Yes, No or Maybe. After six answers the first letter appears. After twelve, the remaining time drops to at most 15 seconds. The Handler taps Solved as soon as someone guesses correctly. Otherwise questioning ends when the clock runs out. Everyone then has 30 seconds to vote. A tie lets the Agent escape. Losing the Handler past the reconnect window during questions skips the round. Four connected players are needed for each new round. Run `node tests/agent.cjs http://localhost:8787` for a full-room match and replay.
+Double Agent draws from the easy and medium word packs. The Handler and hidden Agent see the word. Everyone else asks questions out loud while the Handler taps Yes, No or Maybe. After six answers the first letter appears. After twelve, the remaining time drops to at most 15 seconds. The Handler taps Solved as soon as someone guesses correctly. Otherwise questioning ends when the clock runs out. Everyone then has 30 seconds to vote. A tie lets the Agent escape. Losing the Handler during questions or the Agent before scoring skips the round after the reconnect window. Four connected players are needed for each new round. Run `node tests/agent.cjs http://localhost:8787` for a full-room match and replay.
 
-Pinpoint defaults to Classic (60 scales, including 12 playful scenarios like explaining things to aliens) and one turn each. Hosts can pick Family, Friends, Couples or After Dark (24 scales each), and one or two turns per player. Each match uses distinct scales. Keep both endpoints on the same dimension so players can give examples anywhere between them.
+Pinpoint defaults to Classic (65 scales, including 17 playful scenarios like explaining things to aliens) and one turn each. Hosts can pick Family, Friends, Couples or After Dark (24 scales each), and one or two turns per player. Each match uses distinct scales. Keep both endpoints on the same dimension so players can give examples anywhere between them.
 
 Pinpoint shows separate Clue and Guess timers. The guide sees a private question with both endpoints and the target, and gives an example aloud (90 seconds on Fast). Tapping Clue given starts a fresh 45-second guessing timer. A missed clue skips the round. Everyone else has 45 seconds to lock in a private guess on a 0–100 dial. Only the guide sees the target until the reveal. A locked guess still counts after a disconnect. An offline player without a guess is excluded from the average. Players drag or tap the dial, use the arrow keys, or fine-tune with the minus and plus buttons. The dial wraps a real range input (`#dial`). On the reveal, each guess is marked exactly on the scale in seat order, with its number on the rim (equal guesses share one label, a colored slice per player), a needle sweeps to the target, then the closest guess and standings appear. The standings include each guess and its distance. Nothing may hint at the target before the needle lands, including the page’s rings, which light up for a bullseye. The winner’s color and score then fill the middle. `beats()` in pinpoint.mjs times the reveal, about 4 to 6 seconds depending on the number of guesses. The next round starts 5.5 seconds after the standings appear (scaled by the game pace) or four seconds after a skipped clue. Final standings remain until the host chooses Play again. Scales and scoring live in pinpoint.mjs.
 
@@ -393,7 +399,7 @@ Most Likely starts on Family. The host can switch to Friends, Savage,
 Couples, After Dark or a custom pack. Finish “Who’s most likely to…”
 once per line. Each game draws up to eight unique prompts. Top picks share
 the prompt’s award (People’s Choice for custom prompts). Reports omit
-vote totals and individual ballots. Scores appear after the last round.
+vote totals and individual ballots. The final ceremony lists the awards. Scores appear only in multi-question games.
 
 Round handling lives in rounds.mjs. Most Likely prompts and awards are in awards.mjs, Mind Meld prompts in social.mjs,
 comedy prompts in punch.mjs, and trivia with sources and answer aliases

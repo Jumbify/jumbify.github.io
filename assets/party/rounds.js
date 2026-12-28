@@ -20,28 +20,28 @@ export const games = {
     name: "Most Likely",
     rules: [
       "The host picks a pack or writes up to 12 prompts. Couples works best with multiple couples. Each turn, choose the person who best fits the question. You can pick yourself.",
-      "Everyone who picks the most popular person earns a point. Tied favorites count if each gets at least two votes. Top picks win a playful award. Votes and totals stay private. Scores appear at the end.",
+      "Everyone who picks the most popular person earns a point. Tied favorites count if each gets at least two votes. Top picks win a playful award. Votes and totals stay private. Scores appear at the end, except in single-question games.",
     ],
   },
   punch: {
     name: "Punchline",
     rules: [
       "Write two funny answers on your phone. One other player has each of your prompts. Saved drafts count at the buzzer. With four or more players, each matchup has at least two voters.",
-      "Answers go head to head anonymously. Everyone except the two writers votes for the funniest. Earn one point per vote or half the available votes rounded up if your opponent misses the deadline. Highest score after two rounds wins.",
+      "Answers go head to head anonymously. Everyone except the two writers votes for the funniest. Earn one point per vote or half the available votes rounded up if your opponent misses the deadline. After two rounds, everyone writes for one final prompt. Each final vote earns two points.",
     ],
   },
   meld: {
     name: "Mind Meld",
     rules: [
       "Everyone answers the same prompt. Anything typed counts at the buzzer. Try to write exactly what your friends will write.",
-      "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. We ignore case, accents, spaces, articles and punctuation, and match common plurals. Highest score after six rounds wins.",
+      "Score a point for every other person who matches you. Everyone gets a bonus point if the whole room matches. We ignore case, accents, spaces, articles and punctuation, and match common plurals. Round six doubles all points.",
     ],
   },
   bluff: {
     name: "Bluff Bowl",
     rules: [
       "Write a convincing wrong answer to a trivia question. Anything typed counts at the buzzer. Then find the truth among the bluffs. You can’t pick your own bluff.",
-      "Score two points for choosing the truth or writing it yourself, plus one for each person your bluff fools. Matching bluffs share credit. Highest score after five rounds wins.",
+      "Score two points for choosing the truth or writing it yourself, plus one for each person your bluff fools. Matching bluffs share credit. Round five doubles all points.",
     ],
   },
 };
@@ -168,7 +168,7 @@ export function renderRound(room, g, send, escape) {
   const end = report && round === rounds;
   if (mode === "agent" && updateBrief(room, g, escape)) return;
   // The TV ticks off names instead.
-  const progress = total && !report && !g.done ? ready + " / " + total + " locked in" : "";
+  const progress = total && !report && !g.done && !(mode === "bluff" && phase === "vote") ? ready + " / " + total + " locked in" : "";
   // A teammate submitting should never dismiss a keyboard or steal focus.
   if (
     (host || !locked) &&
@@ -182,7 +182,8 @@ export function renderRound(room, g, send, escape) {
   }
   const best = Math.max(...players.map((p) => p.score));
   const winners = players.filter((p) => p.score === best);
-  const scores = report && (mode !== "likely" || end);
+  const awardOnly = mode === "likely" && rounds === 1;
+  const scores = report && (mode !== "likely" || (end && !awardOnly));
   const rows = (items, highlight = []) =>
     '<div class="answers">' +
     items
@@ -247,11 +248,12 @@ export function renderRound(room, g, send, escape) {
       ? escape(winners[0].name) + " wins!"
       : "Tie for first!";
   const outcome = g.outcome ? likelyAward(g, escape) : "";
-  const lastRound = mode !== "punch";
-  const title = end ? heading : escape(g.prompt);
+  const lastRound = mode !== "punch" || !!g.rows;
+  const title = end ? (awardOnly ? "People’s Choice" : heading) : escape(g.prompt);
   const matchup = mode === "punch" && g.matchup
     ? `Matchup ${g.matchup} of ${g.matchups} · ${g.pick == null ? "" : "You chose " + "AB"[g.pick] + ". "}`
     : "";
+  if (g.honors?.length) content += '<h3>Hall of fame</h3>' + rows(g.honors);
   const result = `${outcome}<p class="note">${matchup}${escape(g.note || "")}</p>${content}`;
   const table = scores
     ? `<div class="side"><h3>${end ? "Final scores" : "Standings"}</h3>${standings(players, escape, host ? -1 : g.me, mode === "likely" ? [] : undefined)}</div>`
@@ -270,7 +272,7 @@ export function renderRound(room, g, send, escape) {
   <div class="result">${end && lastRound ? `<h3>Last round · ${escape(g.prompt)}</h3>` : ""}${end && !lastRound ? "" : result}</div>
   ${end ? "" : table}
  </div>
- ${mode !== "agent" && !host && locked && phase === "write" ? "<p>Answer saved. Waiting for the others…</p>" : ""}
+ ${mode !== "agent" && !g.spectator && !host && locked && phase === "write" ? "<p>Answer saved. Waiting for the others…</p>" : ""}
  <p class="progress">${progress}</p>
  ${!managesRoom && report ? "<p>Waiting for the host…</p>" : ""}
  ${managesRoom && !end ? '<button id="reset" class="quiet">Back to lobby</button>' : ""}
@@ -316,9 +318,9 @@ export function renderRound(room, g, send, escape) {
   for (const b of room.querySelectorAll("[data-index]"))
     b.onclick = () => send({ type: "submit", value: Number(b.dataset.index) });
   const next = room.querySelector("#next");
-  if (next && mode === "agent" && players.filter(p => p.online).length < g.min) {
+  if (next && ["agent", "punch"].includes(mode) && players.filter(p => p.online).length < g.min) {
     next.disabled = true;
-    next.textContent = "Waiting for 4 players";
+    next.textContent = "Waiting for " + g.min + " players";
   }
   if (next) next.onclick = () => send({ type: "next" });
   const reset = room.querySelector("#reset,#again");

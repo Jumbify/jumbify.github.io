@@ -161,7 +161,7 @@ export default [
   },
   {
     title: "Two people bought it",
-    text: "You get 1 point for each friend you fooled and 2 for spotting the truth.",
+    text: "Get 1 per friend fooled and 2 for the truth. Double both in round five.",
     art: score,
   },
 ];

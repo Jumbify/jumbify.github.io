@@ -1,6 +1,6 @@
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const indices = (n) => Array.from({ length: n }, (_, i) => i);
-const kinds = ["ink", "numbers", "target", "odd", "memory"];
+const kinds = ["ink", "numbers", "reverse", "math", "target", "odd", "memory"];
 
 export function challenge(kind, level) {
   const size = 4 + level;
@@ -16,6 +16,15 @@ export function challenge(kind, level) {
         answer: [ink],
       };
     }
+    case "math": {
+      const a = 2 + pick(indices(5 + level * 4));
+      const b = 1 + pick(indices(5 + level * 3));
+      const labels = indices(size).map(i => a + b + i - 2);
+      const at = pick(cells);
+      [labels[at], labels[2]] = [labels[2], labels[at]];
+      return { kind, labels, question: a + " + " + b, answer: [at] };
+    }
+    case "reverse":
     case "numbers": {
       const labels = [];
       while (cells.length)
@@ -24,7 +33,7 @@ export function challenge(kind, level) {
         kind,
         size,
         labels,
-        answer: indices(size).map((i) => labels.indexOf(i + 1)),
+        answer: indices(size).map((i) => labels.indexOf(kind === "reverse" ? size - i : i + 1)),
       };
     }
     case "target": {

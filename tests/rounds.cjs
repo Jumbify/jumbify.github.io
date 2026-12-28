@@ -21,7 +21,7 @@ const assert = require("node:assert/strict");
       likely: 2,
       meld: 6,
       bluff: 5,
-      punch: 2,
+      punch: 3,
     })) {
       await tv.goto(url);
       await tv.click('[data-rules="' + mode + '"]');
@@ -181,7 +181,7 @@ const assert = require("node:assert/strict");
             }
           }
         }
-        if (mode === "punch") {
+        if (mode === "punch" && round < 3) {
           for (let j = 0; j < 3; j++) {
             await tv.waitForSelector('[data-phase="vote"]');
             await Promise.any(
@@ -230,7 +230,7 @@ const assert = require("node:assert/strict");
             (s) => getComputedStyle(document.querySelector(s)).opacity)), ["0", "0"]);
           assert.equal(await tv.locator(".blobs i").count(), 3);
           assert.match(await tv.innerText("#room"), /Everyone matched/);
-          assert.match(await phones[0].innerText(".meld-you"), /\+3/);
+          assert.match(await phones[0].innerText(".meld-you"), round === 6 ? /\+6/ : /\+3/);
         }
         if (mode === "bluff") {
           // Blank until the bluffs are out, and last for screen readers too.

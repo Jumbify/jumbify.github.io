@@ -268,12 +268,13 @@ export function advance(s) {
     return;
   }
   if (s.phase !== "vote") return;
+  const multiplier = s.round === 5 ? 2 : 1;
   for (const [player, index] of Object.entries(votes)) {
     const option = s.bluff.options[index];
     option.count = (option.count || 0) + 1;
     (option.voters ??= []).push(s.players[player].name);
-    if (option.truth) s.players[player].score += 2;
-    else for (const i of option.authors) s.players[i].score++;
+    if (option.truth) s.players[player].score += 2 * multiplier;
+    else for (const i of option.authors) s.players[i].score += multiplier;
   }
   s.phase = "report";
   s.until = null;
@@ -312,6 +313,7 @@ export function submit(s, me, value) {
 export function view(s, me) {
   const { entries, votes, options, card } = s.bluff;
   const writing = s.phase === "write";
+  const double = s.round === 5;
   const submitted = writing ? entries : votes;
   const info = {
     prompt: card[0],
@@ -320,7 +322,9 @@ export function view(s, me) {
     locked: me < 0 || me in submitted || s.phase === "report",
   };
   if (writing) {
-    info.note = "Make up a believable answer. Earn 1 point per player fooled.";
+    info.note = double
+      ? "Double stakes! Earn 2 points per player fooled."
+      : "Make up a believable answer. Earn 1 point per player fooled.";
     if (!info.locked) info.fields = ["Your bluff"];
   } else if (s.phase === "vote") {
     info.ready -= s.bluff.automatic ?? 0;
@@ -340,7 +344,7 @@ export function view(s, me) {
         ? "You wrote the truth! Your vote counts automatically."
         : me in votes
           ? "Vote locked. Waiting for the reveal."
-          : "Find the truth for 2 points. You can’t pick your own bluff.";
+          : `Find the truth for ${double ? 4 : 2} points. You can’t pick your own bluff.`;
   } else if (s.phase === "report") {
     // Lead with the truth, then the bluffs that fooled the most people.
     const ranked = [...options].sort(

@@ -114,5 +114,7 @@ test("one cheer per player for the current reveal only", () => {
   assert.equal(addCheer(state, 1, { ...m, choice: 2 }), false);
   assert.equal(addCheer(state, 0, { ...m, choice: 3 }), true);
   assert.deepEqual(state.cheers, { 0: 3, 1: 0 });
-  assert.deepEqual(state.players, players());
+  assert.equal(state.players[0].stats.cheers, 1);
+  assert.equal(awards(state.players)[0].title, "Crowd Favorite");
+  assert(state.players.every(p => p.score === 0));
 });

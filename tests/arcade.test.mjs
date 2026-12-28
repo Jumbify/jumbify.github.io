@@ -60,7 +60,7 @@ test("all supported player counts spawn safely, shrinking rim ends idle rounds",
     assert.notEqual(w.winner, null);
   }
 });
-test("score only once per round, stop at three or seven and reset", () => {
+test("score only once per round, stop at three or after overtime and reset", () => {
   const s = room();
   s.players[0].score = 2;
   const m = { type: "finish", winner: 0, turn: s.turn };
@@ -73,6 +73,10 @@ test("score only once per round, stop at three or seven and reset", () => {
   assert(!matchAction(s, { type: "start", turn: s.turn }, (t) => t === "A"));
   assert(matchAction(s, { type: "start", turn: s.turn }, () => true));
   s.round = 7;
+  assert(matchAction(s, { type: "finish", winner: -1, turn: s.turn }));
+  assert.equal(s.phase, "break");
+  assert.deepEqual(s.tiebreak, [0, 1]);
+  Object.assign(s, { round: 8, phase: "playing" });
   assert(matchAction(s, { type: "finish", winner: -1, turn: s.turn }));
   assert.equal(s.phase, "podium");
   assert(s.players.every((p) => !p.score));
@@ -130,4 +134,18 @@ test("a playing host reads local and remote controls independently", () => {
   assert.deepEqual(net.read(1), { x: 0, y: 1, pressed: true });
   assert.deepEqual(net.read(1), { x: 0, y: 1, pressed: false });
   net.close();
+});
+
+test("only the leaders can win sudden death", () => {
+  const s = room();
+  s.players.push({token: "C", score: 0});
+  s.players[0].score = s.players[1].score = 2;
+  s.round = 7;
+  assert(matchAction(s, {type: "finish", turn: s.turn, winner: 2}));
+  assert.deepEqual(s.tiebreak, [0, 1]);
+  Object.assign(s, {round: 8, phase: "playing"});
+  assert(!matchAction(s, {type: "finish", turn: s.turn, winner: 2}));
+  assert(matchAction(s, {type: "finish", turn: s.turn, winner: 1}));
+  assert.equal(s.phase, "podium");
+  assert.equal(s.players[1].score, 3);
 });

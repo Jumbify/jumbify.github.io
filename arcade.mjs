@@ -79,11 +79,14 @@ function scoreDucks(s, { tasks, hits, wrong }) {
   )
     return false;
   const found = new Set(hits.flat());
-  const points = s.players.map((_, i) => tasks[i] + 2 * hits[i].length - wrong[i] + (found.has(i) ? 0 : 2));
+  const absent = s.players.flatMap((p, i) => p.away ? [i] : []);
+  const points = s.players.map((_, i) => tasks[i] + 2 * hits[i].length - wrong[i] +
+    (found.has(i) || absent.includes(i) ? 0 : 2));
   s.players.forEach((p, i) => (p.score = Math.max(0, p.score + points[i])));
   const best = Math.max(...points);
   s.winner = points.filter((p) => p === best).length === 1 ? points.indexOf(best) : -1;
   s.recap = { tasks, hits, wrong };
+  if (absent.length) s.recap.absent = absent;
   const done = s.round >= duckRounds;
   s.phase = done ? "podium" : "break";
   s.until = done ? null : Date.now() + 9000;
@@ -97,6 +100,9 @@ export function matchAction(s, m, connected) {
     s.players = active;
     s.phase = "playing";
     s.round = 1;
+    delete s.tiebreak;
+    s.hostHidden = false;
+    s.arcadeId = crypto.randomUUID();
   } else if (s.duck && m.type === "finish" && s.phase === "playing") {
     if (!scoreDucks(s, m)) return false;
   } else if (m.type === "finish" && s.phase === "playing") {
@@ -106,9 +112,14 @@ export function matchAction(s, m, connected) {
       m.winner >= s.players.length
     )
       return false;
+    if (s.tiebreak && m.winner >= 0 && !s.tiebreak.includes(m.winner)) return false;
     s.winner = m.winner;
     if (s.winner >= 0) s.players[s.winner].score++;
-    const done = s.round >= 7 || s.players.some((p) => p.score >= 3);
+    const high = Math.max(...s.players.map(p => p.score));
+    const leaders = s.players.flatMap((p, i) => p.score === high ? [i] : []);
+    // A single overtime round keeps all-idle rooms from looping forever.
+    if (s.round === 7 && leaders.length > 1) s.tiebreak = leaders;
+    const done = s.round > 7 || (s.round === 7 && !s.tiebreak) || high >= 3;
     s.phase = done ? "podium" : "break";
     s.until = done ? null : Date.now() + 4000;
   } else if (m.type === "reset" && s.phase !== "lobby") {
