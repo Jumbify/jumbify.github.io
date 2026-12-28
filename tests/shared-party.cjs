@@ -84,6 +84,7 @@ const assert = require("node:assert/strict");
       }
       if (phones) {
         await host.click("#" + mode);
+        assert.equal((await host.innerText("#hostForm")).includes("Discord"), online);
         await host.fill("#hostName", "Taylor");
         await host.click("#hostForm button");
       } else await host.click("#tvHost");
