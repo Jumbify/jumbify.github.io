@@ -382,3 +382,23 @@ test("Party Rush doesn't award placements during the disconnect grace period", a
   await owner.act("finish", { scores: [2, 8] });
   assert.deepEqual(owner.view.recap.awards, [3, 0]);
 });
+
+test("Ink Rink relays a full eight-player canvas through the Worker and ranks coverage", async () => {
+  const { rush, rushFrame, readRush, tickRush } = await import("../assets/party/rush.js");
+  const { room, owner, guest, join } = await setup("rush");
+  for (let i = 2; i < 8; i++) await join("Player" + i);
+  await owner.act("start");
+  room.s.round = room.s.order.indexOf(3) + 1;
+  const world = rush(8, 3);
+  world.time = 0;
+  for (let i = 0; i < 2400; i++)
+    tickRush(world, id => ({ x: Math.sin(i / 80 + id), y: Math.cos(i / 80 + id) }), 1 / 120, () => {});
+  await owner.act("arena", { arena: rushFrame(world) });
+  const mirror = rush(8, 3);
+  readRush(mirror, guest.view.arena);
+  assert.equal(mirror.paint, world.paint);
+  const scores = [312, 203, 105, 60, 55, 44, 41, 13];
+  await owner.act("finish", { scores });
+  assert.deepEqual(guest.view.recap.scores, scores);
+  assert.deepEqual(guest.view.recap.winners, [0]);
+});

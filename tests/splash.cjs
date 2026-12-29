@@ -126,7 +126,7 @@ const styles = require("node:fs")
       HTMLCanvasElement.prototype.getContext = function (type, ...args) {
         return type === "webgl2" ? null : get.call(this, type, ...args);
       };
-      showRound(9, 3, 21);
+      showRound(3, 3, 21);
     });
     await page.waitForTimeout(150);
     assert(
