@@ -5,6 +5,7 @@ import {
   events,
   rush,
   tickRush,
+  syncRushPlayers,
   rushFrame,
   readRush,
 } from "../assets/party/rush.js";
@@ -135,4 +136,102 @@ test("host relay, score validation, shared wins and final podium", () => {
     [1, 1],
   );
   assert(!finish([2, 2]));
+});
+
+test("every seat starts clear of hazards and equally far from the first race target", () => {
+  for (let n = 2; n <= 8; n++) {
+    for (const round of [4, 5, 8]) {
+      const w = rush(n, round);
+      while (w.time < 0.5) advance(w);
+      for (const p of w.bodies) {
+        assert.equal(p.points, round === 4 ? 12 : 0);
+        assert.equal(p.flag, 0);
+        assert(Math.hypot(p.x, p.y) <= 235);
+        if (round !== 4) {
+          const target = round === 5 ? -167 : 167;
+          assert(Math.abs(Math.hypot(p.x - target, p.y) - 195) < 1e-6);
+        }
+      }
+    }
+  }
+});
+
+test("only the new crown holder scores on a transfer tick in either direction", () => {
+  for (const holder of [0, 1]) {
+    const w = place(6, 0, 0, 0.199);
+    w.bodies[1].y = 49;
+    w.holder = holder;
+    advance(w);
+    assert.equal(w.holder, 1 - holder);
+    assert.equal(w.bodies[holder].points, 0);
+    assert.equal(w.bodies[w.holder].points, 1);
+  }
+});
+
+test("contested paint remains neutral or with its previous owner", () => {
+  for (const owner of [-1, 0, 1]) {
+    const w = place(3, -24.5, 0);
+    Object.assign(w.bodies[1], { x: 24.5, y: 0 });
+    if (owner >= 0) {
+      w.bodies[1 - owner].alive = false;
+      advance(w);
+      w.bodies[1 - owner].alive = true;
+    }
+    for (let i = 0; i < 60; i++) advance(w);
+    assert.deepEqual(
+      w.bodies.map((p) => p.points),
+      [+(owner === 0), +(owner === 1)],
+    );
+  }
+});
+
+test("offline players cannot contest paint or steal the crown and drop it on disconnect", () => {
+  const offline = [{ online: true }, { online: false }];
+  const online = [{ online: true }, { online: true }];
+  const w = place(6, 100, 0, 0.199);
+  w.holder = 0;
+  Object.assign(w.bodies[1], { x: 149, y: 0 });
+  syncRushPlayers(w, offline);
+  advance(w);
+  assert.equal(w.holder, 0);
+  const guest = rush(2, 6);
+  readRush(guest, rushFrame(w));
+  assert.equal(guest.bodies[1].alive, false);
+  syncRushPlayers(w, online);
+  advance(w);
+  assert.equal(w.holder, 1);
+  syncRushPlayers(w, offline);
+  assert.equal(w.holder, -1);
+  const ink = place(3, -24.5, 0);
+  Object.assign(ink.bodies[1], { x: 24.5, y: 0 });
+  syncRushPlayers(ink, offline);
+  advance(ink);
+  assert.deepEqual(
+    ink.bodies.map((p) => p.points),
+    [1, 0],
+  );
+});
+
+test("laser damage is distinct from a two-player collision", () => {
+  const w = place(4, 100, 0);
+  const effects = [];
+  tickRush(w, idle, 1 / 120, (type, p) => effects.push([type, p.id]));
+  assert.deepEqual(effects, [["laser", 0]]);
+});
+
+test("away players cannot win and all-zero rounds award nothing", () => {
+  for (const [scores, winners] of [
+    [[3, 5], [0]],
+    [[0, 0], []],
+  ]) {
+    const room = {
+      rush: true,
+      phase: "playing",
+      turn: 1,
+      round: 1,
+      players: [{ score: 0 }, { score: 0, away: true }],
+    };
+    assert(matchAction(room, { type: "finish", turn: 1, scores }));
+    assert.deepEqual(room.recap.winners, winners);
+  }
 });
