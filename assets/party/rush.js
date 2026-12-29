@@ -26,7 +26,7 @@ const tau = Math.PI * 2;
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
 const range = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const pads = Array.from({ length: 6 }, (_, i) => polar((i * tau) / 6, 167));
-const tiles = [];
+export const tiles = [];
 for (let x = -4; x <= 4; x++)
   for (let y = -4; y <= 4; y++)
     if (Math.hypot(x, y) <= 4.5) tiles.push({ x: x * 52, y: y * 52 });
@@ -59,7 +59,7 @@ const rock = (t, i) => ({
   y: Math.sin(i * 2 + t * 0.75) * 158,
 });
 const waves = [0, 2.9, 5.4, 7.5, 10.4, 12.5, 15, 17.3];
-function swell(t) {
+export function swell(t) {
   const i = waves.findLastIndex((start) => start <= t);
   const phase = (t - waves[i]) / ((waves[i + 1] ?? 20) - waves[i]);
   const r = 290 - phase * 330;

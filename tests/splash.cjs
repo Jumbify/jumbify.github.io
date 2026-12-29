@@ -1,0 +1,147 @@
+// Run with node tests/splash.cjs. Feed real relay frames to a handheld guest.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const styles = require("node:fs")
+  .readFileSync(path.join(__dirname, "../partygames.html"), "utf8")
+  .match(/<link rel="stylesheet"[^>]+>/g)
+  .join("");
+(async () => {
+  const browser = await chromium.launch({
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => {
+      errors.push(e.message);
+      console.error(e.message);
+    });
+    page.on("console", (m) => {
+      if (m.type() === "warning" || m.type() === "error")
+        console.log(m.text().slice(0, 190));
+    });
+    await page.route("http://test.local/**", (route) => {
+      const file = new URL(route.request().url()).pathname;
+      if (file === "/")
+        return route.fulfill({
+          contentType: "text/html",
+          body:
+            '<!doctype html><html data-theme="light">' +
+            styles +
+            '<body class="arcade" data-phase="playing"><main><section id="room"></section></main>',
+        });
+      if (!file.startsWith("/assets/")) return route.abort();
+      return route.fulfill({ path: path.join(__dirname, "..", file) });
+    });
+    await page.goto("http://test.local/");
+    await page.evaluate(async () => {
+      const { knockout, dispose, packet } =
+        await import("/assets/party/knockout.js");
+      const { rush, rushFrame, tickRush } =
+        await import("/assets/party/rush.js");
+      window.showRound = (event, count, turn, host = false) => {
+        dispose();
+        document.body.classList.toggle("shared", host);
+        const w = rush(count, event);
+        const players = w.bodies.map((p) => ({
+          name: "Player" + p.id,
+          score: 0,
+          online: true,
+        }));
+        const g = {
+          turn,
+          host,
+          me: host ? -1 : 0,
+          players,
+          phase: "playing",
+          round: 1,
+          order: [event],
+          rush: true,
+          phonesOnly: !host,
+        };
+        knockout(
+          document.querySelector("#room"),
+          g,
+          () => {},
+          (s) => s,
+        );
+        if (host) return;
+        w.time = 0;
+        for (let i = 0; i < 470; i++)
+          tickRush(
+            w,
+            (id) => ({
+              x: Math.sin(id + i / 120),
+              y: Math.cos(id + i / 140),
+              pressed: i === 440,
+            }),
+            1 / 120,
+            () => {},
+          );
+        if (event === 6) {
+          w.holder = 1;
+          w.lock = w.time + 0.6;
+        }
+        window.frame = () => packet({ turn, arena: rushFrame(w) });
+        frame();
+      };
+      window.closeRound = dispose;
+    });
+    for (const event of [6, 3, 9]) {
+      await page.evaluate((e) => showRound(e, e === 3 ? 8 : 4, e), event);
+      await page.waitForFunction(
+        () => {
+          frame();
+          return document.querySelector("canvas[data-splash]");
+        },
+        null,
+        { timeout: 4000 },
+      );
+      assert.equal(await page.locator("#dash").isEnabled(), true);
+      for (const selector of ["canvas", "#stick", "#dash"]) {
+        const box = await page.locator(selector).boundingBox();
+        assert(box.y >= 0 && box.y + box.height <= 845, selector);
+      }
+      if (process.env.SHOTS)
+        await page.screenshot({
+          path: process.env.SHOTS + "/phone" + event + ".png",
+        });
+      if (process.env.SHOTS)
+        await page
+          .locator("canvas")
+          .screenshot({ path: process.env.SHOTS + "/" + event + ".png" });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => showRound(6, 8, 20, true));
+    await page.waitForSelector(".ko-stage canvas[data-splash]", {
+      timeout: 5000,
+    });
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/tv.png" });
+    await page.evaluate(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === "webgl2" ? null : get.call(this, type, ...args);
+      };
+      showRound(9, 3, 21);
+    });
+    await page.waitForTimeout(150);
+    assert(
+      await page.evaluate(() => {
+        frame();
+        const c = document.querySelector("canvas");
+        return (
+          !c.dataset.splash &&
+          c.getContext("2d").getImageData(640, 640, 1, 1).data[3] === 255
+        );
+      }),
+    );
+    await page.evaluate(() => closeRound());
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();
