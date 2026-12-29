@@ -180,6 +180,7 @@ export class Room extends DurableObject {
           arcade: true,
           tiebreak: s.tiebreak,
           matchKey: s.arcadeId,
+          order: s.order,
           hostPaused: s.phase === "playing" && (s.hostHidden || !this.connected(s.host)),
           rush: s.rush, duck: s.duck,
           rounds: s.duck ? duckRounds : undefined,

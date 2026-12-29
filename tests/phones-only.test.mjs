@@ -171,6 +171,11 @@ for (const mode of ["tv", "phones", "online"]) {
             assert.equal(p.view.host, false);
             if (timed) assert.equal(p.view.pace, pace);
           }
+          if (s.rush) {
+            for (const p of players) assert.deepEqual(p.view.order, s.order);
+            if (s.phase === "podium")
+              assert.deepEqual(s.players.map(p => p.score), [33, 22, 11, 0]);
+          }
           if (["survivor", "final", "podium"].includes(s.phase)) break;
           if (s.phase === "report" && !s.until) {
             if (owner.view.round === owner.view.rounds) break;
@@ -367,3 +372,13 @@ for (const game of ["knockout", "rush", "duck"]) {
     assert.equal(guest.view.hostPaused, false);
   });
 }
+
+test("Party Rush doesn't award placements during the disconnect grace period", async () => {
+  const { room, owner, guest } = await setup("rush");
+  await owner.act("start");
+  await room.webSocketClose(guest);
+  assert(room.s.players[1].checkAt);
+  assert(!room.s.players[1].away);
+  await owner.act("finish", { scores: [2, 8] });
+  assert.deepEqual(owner.view.recap.awards, [3, 0]);
+});

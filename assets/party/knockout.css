@@ -904,3 +904,59 @@ body.arcade[data-phase] #room .ko-handheld small button.quiet {
   transform: rotate(15deg);
   text-shadow: 0 1cqw #140c3b;
 }
+
+body.arcade[data-phase] #room .ko-handheld :is(h2, p) {
+  background: #121231;
+  padding-inline: .45em;
+  border-radius: .4em;
+}
+body.arcade[data-phase] #room .ko-handheld p {
+  color: white;
+  line-height: 1.25;
+  max-width: 98vw;
+}
+.ko-results .rush-score {
+  font-size: .85em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ko-results .standings div:has(.rush-score) span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rush-results .standings {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rush-results .standings div {
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .rush-results .standings div {
+    gap: 4px;
+    padding-inline: 5px;
+    font-size: min(4vw, 16px);
+  }
+  .rush-results .standings b {
+    padding-left: 0;
+    white-space: nowrap;
+  }
+  .rush-results .standings .gain {
+    margin-right: 0;
+  }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .rush-results {
+    gap: 0;
+  }
+  .rush-results .ko-spot {
+    display: none;
+  }
+  body.arcade[data-phase] #room .rush-results h2 {
+    font-size: min(9dvh, calc(86vw / var(--ems)));
+  }
+  .rush-results .standings, .rush-results p {
+    margin: 4px 0;
+  }
+}

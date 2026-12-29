@@ -28,8 +28,10 @@ export function step(world, inputs, dt, fx = () => {}) {
     p.cool = Math.max(0, p.cool - dt);
     if (pressed && !p.cool) {
       p.cool = 1.6;
-      p.vx += Math.cos(p.face) * 570;
-      p.vy += Math.sin(p.face) * 570;
+      if (world.round !== 9) {
+        p.vx += Math.cos(p.face) * 570;
+        p.vy += Math.sin(p.face) * 570;
+      }
       fx("dash", p);
     }
     const drag = Math.exp(-3.3 * dt);

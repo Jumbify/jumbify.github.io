@@ -18,5 +18,5 @@ function slide(title, text, icon, color) {
 export default [
   slide("Find your bot", "Drag the stick or use arrow keys. Tap Dash or press Space for a burst.", "➜", "#4bdcff"),
   slide("Watch the goal", "Grab stars in game one. Read the new goal during each countdown.", "★", "#ff5979"),
-  slide("Win the cup", "Top positive scores earn a win. Most wins after ten games takes the cup.", "♛", "#a5ff54"),
+  slide("Win the cup", "Top three earn 3, 2 and 1 points. Double points in the finale! Most points wins.", "♛", "#a5ff54"),
 ];

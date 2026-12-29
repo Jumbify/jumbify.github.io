@@ -104,14 +104,48 @@ export function matchAction(s, m, connected) {
     delete s.tiebreak;
     s.hostHidden = false;
     s.arcadeId = crypto.randomUUID();
+    if (s.rush) {
+      s.order = events.map((_, i) => i + 1);
+      for (let i = s.order.length - 1; i > 1; i--) {
+        const j = 1 + Math.floor(Math.random() * i);
+        [s.order[i], s.order[j]] = [s.order[j], s.order[i]];
+      }
+    }
   } else if (s.rush && m.type === "finish" && s.phase === "playing") {
     const scores = m.scores;
-    if (!Array.isArray(scores) || scores.length !== s.players.length ||
-        !scores.every(n => Number.isInteger(n) && n >= 0 && n <= 120)) return false;
-    const best = Math.max(...scores.map((n, i) => s.players[i].away ? 0 : n));
-    const winners = scores.flatMap((n, i) => n === best && n && !s.players[i].away ? [i] : []);
-    for (const i of winners) s.players[i].score++;
-    s.recap = { scores, winners };
+    if (
+      !Array.isArray(scores) ||
+      scores.length !== s.players.length ||
+      !scores.every((n) => Number.isInteger(n) && n >= 0 && n <= 120)
+    )
+      return false;
+    const mail = (s.order?.[s.round - 1] ?? s.round) === 5;
+    const times = mail ? m.delivered : null;
+    if (
+      times != null &&
+      (!Array.isArray(times) ||
+        times.length !== scores.length ||
+        !times.every((t) => Number.isInteger(t) && t >= 0 && t <= 20010))
+    )
+      return false;
+    // Competition ranks skip occupied places after a tie. Only players
+    // present at the buzzer compete, even during the room reconnect grace.
+    const eligible = scores.map(
+      (n, i) => n > 0 && !s.players[i].away && (!connected || connected(s.players[i].token)),
+    );
+    const ranks = scores.map((n, i) =>
+      eligible[i]
+        ? 1 +
+          scores.filter(
+            (other, j) => eligible[j] && (other > n || (other === n && times && times[j] < times[i])),
+          ).length
+        : 0,
+    );
+    const multiplier = s.round === events.length ? 2 : 1;
+    const awards = ranks.map((rank) => (rank ? Math.max(0, 4 - rank) * multiplier : 0));
+    const winners = ranks.flatMap((rank, i) => (rank === 1 ? [i] : []));
+    s.players.forEach((p, i) => (p.score += awards[i]));
+    s.recap = { scores, winners, awards, ranks, times };
     s.phase = s.round === events.length ? "podium" : "break";
     s.until = s.phase === "break" ? Date.now() + 5000 : null;
   } else if (s.duck && m.type === "finish" && s.phase === "playing") {
