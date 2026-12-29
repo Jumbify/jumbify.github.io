@@ -15,7 +15,7 @@ const assert = require("node:assert/strict");
     const hub = process.argv[2] + "/partygames";
     await owner.goto(hub);
     const links = await owner.locator("article h2 a").evaluateAll(nodes => nodes.map(a => a.href));
-    assert.equal(links.length, 11);
+    assert.equal(links.length, 12);
     const trial = process.argv.includes("--trial");
     for (const [index, link] of links.entries()) {
       console.log(link);

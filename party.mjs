@@ -39,7 +39,7 @@ export default {
 };
 
 const limits = {
-  create: [2, 10], knockout: [2, 8], signal: [4, 10], "short-fuse": [3, 12], duck: [2, 8],
+  create: [2, 10], knockout: [2, 8], rush: [2, 8], signal: [4, 10], "short-fuse": [3, 12], duck: [2, 8],
   ...Object.fromEntries(Object.entries(modes).map(([id, mode]) =>
     [id, [mode.min ?? 3, mode.max]])),
 };
@@ -52,7 +52,8 @@ function newLobby(game, host, phonesOnly, expires, online = false) {
     mode,
     pack: "Family",
     fuse: game === "short-fuse",
-    arcade: game === "knockout" || game === "duck",
+    rush: game === "rush",
+    arcade: game === "rush" || game === "knockout" || game === "duck",
     duck: game === "duck",
     signal: game === "signal",
     host,
@@ -169,7 +170,7 @@ export class Room extends DurableObject {
       if (s.tutorial) {
         w.send(JSON.stringify({
           phase: "tutorial", remaining: Math.max(0, s.until - Date.now()),
-          arcade: s.arcade, duck: s.duck, signal: s.signal, fuse: s.fuse, mode: s.mode,
+          arcade: s.arcade, rush: s.rush, duck: s.duck, signal: s.signal, fuse: s.fuse, mode: s.mode,
           players, me, ...role, turn: s.turn,
         }));
         continue;
@@ -180,7 +181,7 @@ export class Room extends DurableObject {
           tiebreak: s.tiebreak,
           matchKey: s.arcadeId,
           hostPaused: s.phase === "playing" && (s.hostHidden || !this.connected(s.host)),
-          duck: s.duck,
+          rush: s.rush, duck: s.duck,
           rounds: s.duck ? duckRounds : undefined,
           recap: ["break", "podium"].includes(s.phase) ? s.recap : undefined,
           phase: s.phase,

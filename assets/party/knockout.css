@@ -873,3 +873,34 @@ body.arcade[data-phase] #room .ko-handheld small button.quiet {
   border: 0;
   box-shadow: none;
 }
+
+.cover.rush-art {
+  background: repeating-conic-gradient(from 9deg at 72% 48%, #5329b4 0 12deg, #763cdb 12deg 24deg);
+}
+.rush-art b {
+  position: absolute;
+  left: 13%;
+  top: 12%;
+  transform: rotate(-9deg);
+  font: 24cqw/.84 Bangers;
+  color: white;
+  -webkit-text-stroke: 1.6cqw #140c3b;
+  paint-order: stroke;
+  text-shadow: 0 2cqw #140c3b;
+}
+.rush-art em {
+  color: #ffdf42;
+}
+.rush-art::after {
+  inset: auto;
+  background: none;
+  clip-path: none;
+  content: "★";
+  position: absolute;
+  right: 6%;
+  top: 4%;
+  color: #77ffe5;
+  font-size: 20cqw;
+  transform: rotate(15deg);
+  text-shadow: 0 1cqw #140c3b;
+}

@@ -1,3 +1,4 @@
+import { events, rushLength } from "./assets/party/rush.js";
 import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 
 // The relay stamps the sender from the authenticated socket. Never accept
@@ -9,7 +10,7 @@ export function route(s, me, m) {
   if (host && s.phonesOnly && m.type === "arena") {
     if (
       Array.isArray(m.arena) &&
-      m.arena.length === (s.duck ? frameLength(s.players.length) : 2 + 7 * s.players.length) &&
+      m.arena.length === (s.rush ? rushLength(s.players.length) : s.duck ? frameLength(s.players.length) : 2 + 7 * s.players.length) &&
       m.arena.every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
     )
       return { broadcast: true, data: { arena: m.arena, turn: s.turn } };
@@ -103,6 +104,16 @@ export function matchAction(s, m, connected) {
     delete s.tiebreak;
     s.hostHidden = false;
     s.arcadeId = crypto.randomUUID();
+  } else if (s.rush && m.type === "finish" && s.phase === "playing") {
+    const scores = m.scores;
+    if (!Array.isArray(scores) || scores.length !== s.players.length ||
+        !scores.every(n => Number.isInteger(n) && n >= 0 && n <= 120)) return false;
+    const best = Math.max(...scores.map((n, i) => s.players[i].away ? 0 : n));
+    const winners = scores.flatMap((n, i) => n === best && n && !s.players[i].away ? [i] : []);
+    for (const i of winners) s.players[i].score++;
+    s.recap = { scores, winners };
+    s.phase = s.round === events.length ? "podium" : "break";
+    s.until = s.phase === "break" ? Date.now() + 5000 : null;
   } else if (s.duck && m.type === "finish" && s.phase === "playing") {
     if (!scoreDucks(s, m)) return false;
   } else if (m.type === "finish" && s.phase === "playing") {

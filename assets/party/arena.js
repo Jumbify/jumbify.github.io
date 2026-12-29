@@ -20,7 +20,7 @@ export function step(world, inputs, dt, fx = () => {}) {
   if (world.winner !== null) return;
   world.time += dt;
   if (world.time < 0) return;
-  world.radius = Math.max(0, 260 - Math.max(0, world.time - 4) * 8);
+  world.radius = world.round ? 260 : Math.max(0, 260 - Math.max(0, world.time - 4) * 8);
   const live = world.bodies.filter((p) => p.alive);
   for (const p of live) {
     const { x, y, pressed } = inputs(p.id);
@@ -61,6 +61,19 @@ export function step(world, inputs, dt, fx = () => {}) {
       b.vy += ny * impulse;
       if (impact > 80) fx("hit", a);
     }
+  if (world.round) {
+    for (const p of live) {
+      const d = Math.hypot(p.x, p.y);
+      if (d <= 235) continue;
+      const x = p.x / d, y = p.y / d;
+      const bounce = 1.5 * Math.max(0, p.vx * x + p.vy * y);
+      p.x = 235 * x;
+      p.y = 235 * y;
+      p.vx -= bounce * x;
+      p.vy -= bounce * y;
+    }
+    return;
+  }
   for (const p of live)
     if (Math.hypot(p.x, p.y) >= world.radius) {
       p.alive = false;

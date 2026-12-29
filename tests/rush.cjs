@@ -1,0 +1,51 @@
+const { chromium } = require("playwright");
+const { host } = require("./lobby.cjs");
+const assert = require("node:assert/strict");
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const errors = [];
+    const owner = await browser.newPage({
+      viewport: { width: 320, height: 568 },
+    });
+    const guest = await browser.newPage({
+      viewport: { width: 640, height: 320 },
+    });
+    for (const page of [owner, guest]) {
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.setDefaultTimeout(12000);
+    }
+    await owner.goto(process.argv[2] + "/partygames/party-rush");
+    await host(owner, "rush", "Berry");
+    await guest.goto(owner.url());
+    await guest.fill("#name", "Sky");
+    await guest.click("#join button");
+    await owner.click("#start");
+    await owner.click("#skipTutorial");
+    for (const page of [owner, guest]) {
+      await page.waitForSelector(".ko-handheld[data-cue=go]");
+      assert.match(await page.innerText(".ko-handheld p"), /gold stars/);
+      for (const selector of ["canvas", "#stick", "#dash"]) {
+        const box = await page
+          .locator(".ko-handheld " + selector)
+          .boundingBox();
+        assert(
+          box.y >= -1 && box.y + box.height <= page.viewportSize().height + 1,
+        );
+      }
+    }
+    await guest.keyboard.down("ArrowRight");
+    await guest.click("#dash");
+    await guest.keyboard.up("ArrowRight");
+    await guest.waitForSelector(".ko-verdict", { timeout: 28000 });
+    await owner.waitForSelector('[aria-label="Limelight arena"]');
+    await guest.waitForSelector('[aria-label="Limelight arena"]');
+    owner.once("dialog", (dialog) => dialog.accept());
+    await owner.click("#reset");
+    await guest.waitForSelector(".person");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();
