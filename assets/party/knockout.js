@@ -1,3 +1,4 @@
+import { soloBoard, actionNames } from "./festival.js";
 import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import {
   events,
@@ -145,7 +146,7 @@ function painter(canvas, world, players, me, colors) {
     }
   }
   function burst(type, p) {
-    if (type !== "dash" && type !== "prize") kick = world.time;
+    if (["laser", "hit", "out"].includes(type)) kick = world.time;
     if (type === "laser") struck[p.id] = world.time;
     if (type === "hit") {
       // The physics names one of the pair. The other is touching it.
@@ -155,6 +156,8 @@ function painter(canvas, world, players, me, colors) {
       struck[p.id] = world.time;
       if (other) struck[other.id] = world.time;
     }
+    if (type === "steal")
+      calls.push({ x: p.x * 0.75, y: p.y * 0.75, born: world.time, color: "#ffdf42", label: "Crown!" });
     if (type === "out") calls.push({ x: p.x * 0.8, y: p.y * 0.8, born: world.time, color: colors[p.id] });
     for (let i = 0; i < (type === "out" ? 26 : 10); i++) {
       const a = Math.random() * tau,
@@ -166,7 +169,7 @@ function painter(canvas, world, players, me, colors) {
         vy: Math.sin(a) * v,
         size: 5 + Math.random() * 7,
         born: world.time,
-        color: type === "hit" ? "white" : colors[p.id],
+        color: type === "hit" ? "white" : type === "splash" ? "#8beaff" : colors[p.id],
       });
     }
   }
@@ -205,11 +208,19 @@ function painter(canvas, world, players, me, colors) {
     c.drawImage(rig, -320, -320, 640, 640);
     if (world.round) drawRush(world, c, disk, text, colors, me);
     for (const p of world.bodies) {
+      if (soloBoard(world.round)) break;
       if (!p.alive) continue;
       const color = colors[p.id];
       const speed = Math.hypot(p.vx, p.vy);
       c.save();
       c.translate(p.x, p.y);
+      if (world.round === 4 && !p.points) c.globalAlpha = 0.4;
+      if (world.round === 9 && world.time > 0 && p.cool > 1) disk(0, 0, 34, "#97fcff50");
+      if (world.round === 15 && world.holder === p.id)
+        disk(0, 0, 36, null, "#ff473a", 4 + 3 * Math.sin(t * 18));
+      if (world.round === 6 && world.holder === p.id) {
+        for (let k = 1; k <= 6; k++) disk(-p.vx * k * 0.04, -p.vy * k * 0.04, 17 - k * 2, "#ffdf42aa");
+      }
       disk(5, 9, 25, "#07081c80");
       if (world.round === 9 && jumping(p)) {
         const height = Math.sin((Math.PI * (1.6 - p.cool)) / 0.6);
@@ -266,11 +277,26 @@ function painter(canvas, world, players, me, colors) {
       c.strokeStyle = "white";
       c.lineWidth = 3;
       c.beginPath();
-      c.arc(0, 0, 23.5, -Math.PI / 2, -Math.PI / 2 + tau * (1 - p.cool / 1.6));
+      const remaining = world.round === 9 ? Math.max(0, (p.cool - 0.7) / 0.9) : p.cool / 1.6;
+      c.arc(0, 0, 23.5, -Math.PI / 2, -Math.PI / 2 + tau * (1 - remaining));
       c.stroke();
       if (world.round) {
         const mark =
-          world.holder === p.id ? "♛ " : world.round === 5 && p.flag ? "◆ " : world.round === 4 ? "♥ " : "";
+          world.holder === p.id
+            ? world.round === 15
+              ? "💣 "
+              : "♛ "
+            : world.round === 5 && p.flag
+              ? p.flag === 9
+                ? "×3 ◆ "
+                : "◆ "
+              : world.round === 7 && p.flag
+                ? "✓ "
+                : world.round === 10 && p.flag
+                  ? "×" + p.flag + " "
+                  : world.round === 4
+                    ? "♥ "
+                    : "";
         text(
           "#" + (p.id + 1) + "  " + mark + p.points,
           0,
@@ -299,9 +325,9 @@ function painter(canvas, world, players, me, colors) {
     }
     for (const a of calls) {
       const age = t - a.born;
-      if (age < 0.8) text("KO!", a.x + slam(age), a.y, 64, a.color, 500, display);
+      if (age < 0.8) text(a.label || "KO!", a.x + slam(age), a.y, 64, a.color, 500, display);
     }
-    if (t < (world.round === 7 ? 0 : 0.65)) {
+    if (t < ([7, 12].includes(world.round) ? 0 : 0.65)) {
       const count = Math.ceil(-t);
       text(t < 0 ? count : "GO!", slam(t < 0 ? count + t : t), 6, 190, "#fff65b", 500, display);
     }
@@ -359,8 +385,8 @@ export function knockout(room, g, send, escape) {
     const position = (i) => (eventRanks ? eventRanks[i] : rank(i));
     function eventResult(i) {
       if (!g.rush || final) return "";
-      const ms = g.recap.times?.[i];
-      return `<strong class="rush-score">${g.recap.scores[i]}${ms ? " · " + (ms / 1000).toFixed(2) + "s" : ""}</strong>`;
+
+      return `<strong class="rush-score">${g.recap.scores[i]}</strong>`;
     }
     const rows = seats
       .sort((a, b) => (position(a) || Infinity) - (position(b) || Infinity))
@@ -382,6 +408,33 @@ export function knockout(room, g, send, escape) {
       <div class="ko-spot${stars.length ? "" : " ko-double"}" style="--bots:${stars.length || 2}"><i class="ko-lamps"></i><i class="ko-beam"></i><div>${bots}</div></div>
       <div class="ko-verdict"><small>${title} · Round ${roundLabel}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : g.tiebreak ? "<p>Sudden death for tied leaders!</p>" : g.rush ? `<p>${round === 9 ? "Double points" : "Next up"} · ${events[(g.order?.[round] ?? round + 1) - 1][0]}</p>` : "<p>Next round coming up…</p>"}</div></section>`;
     // The name fills its line, however long it is.
+    if (final && g.rush && g.recap.medals?.length) {
+      const details = document.createElement("details");
+      details.className = "rush-medals";
+      const summary = document.createElement("summary");
+      summary.textContent = "Party awards · " + g.recap.medals.length;
+      details.append(summary);
+      for (const award of g.recap.medals) {
+        const line = document.createElement("p");
+        const units = {
+          "Public Enemy": "steals",
+          "Paint Menace": "repaints",
+          Butterfingers: "drops",
+          "Human Cannonball": "collisions",
+          "Clutch Performer": "places gained",
+        };
+        line.textContent =
+          award.name +
+          " · " +
+          award.seats.map((i) => players[i].name).join(", ") +
+          " · " +
+          award.best +
+          " " +
+          units[award.name];
+        details.append(line);
+      }
+      room.querySelector(".standings").after(details);
+    }
     const lead = room.querySelector("h2 b");
     const ruler = document.createElement("canvas").getContext("2d");
     ruler.font = "100px " + display;
@@ -415,7 +468,8 @@ export function knockout(room, g, send, escape) {
           ? {
               type: "finish",
               scores: world.bodies.map((p) => p.points),
-              delivered: event === 5 ? world.bodies.map((p) => p.delivered ?? 0) : undefined,
+              feats: world.bodies.map((p) => p.feat),
+              hits: world.bodies.map((p) => p.hits),
               turn,
             }
           : { type: "finish", winner: world.winner, turn },
@@ -448,7 +502,9 @@ export function knockout(room, g, send, escape) {
   if (host) {
     room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="${title} arena"></canvas><aside><small>${title}</small><h2>Round ${roundLabel}</h2><p>${g.rush ? "Live event scores" : g.tiebreak ? "Sudden death · tied leaders only" : "First to 3 · Ties after 7 go to sudden death"}</p><div class="ko-scores">${scores}</div><p id="tip" role="status">${goal}</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
   } else {
-    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>${g.tiebreak ? "Sudden death" : "Round " + roundLabel} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? `<canvas width="1280" height="1280" aria-label="${title} arena"></canvas>` : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">${g.rush && event === 9 ? "Jump" : "Dash"}</button></div></section>`;
+    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>${g.tiebreak ? "Sudden death" : "Round " + roundLabel} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? `<canvas width="1280" height="1280" aria-label="${title} arena"></canvas>` : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">${g.rush ? actionNames[event] || "Dash" : "Dash"}</button></div></section>`;
+    if (g.rush && event === 9) room.querySelector("#dash").classList.add("rush-jump");
+    if (g.rush && [11, 12, 13].includes(event)) room.querySelector(".ko-pad").classList.add("single-action");
     path = room.querySelector("#path");
     const button = room.querySelector("#dash");
     const pad = room.querySelector(".ko-phone");
@@ -480,16 +536,37 @@ export function knockout(room, g, send, escape) {
       press() {
         if (button.disabled) return;
         net.press();
+        if (g.rush && [7, 11, 12, 13].includes(event)) return;
         button.disabled = true;
         charging = true;
         button.classList.add("charging");
-        setTimeout(() => {
-          charging = false;
-          button.disabled = !running;
-          button.classList.remove("charging");
-        }, 1600);
+        setTimeout(
+          () => {
+            charging = false;
+            button.disabled = !running;
+            button.classList.remove("charging");
+          },
+          g.rush && event === 9 ? 900 : 1600,
+        );
       },
     });
+  }
+  if (g.rush && round === 10) {
+    room.firstElementChild.classList.add("championship");
+    const banner = document.createElement("div");
+    banner.className = "rush-banner";
+    const high = Math.max(...players.map((p) => p.score));
+    banner.textContent =
+      "Finale ×2 · " +
+      players
+        .filter((p) => p.score === high)
+        .map((p) => p.name)
+        .join(" + ") +
+      " · " +
+      high +
+      " pt";
+    room.firstElementChild.append(banner);
+    setTimeout(() => banner.remove(), 3000);
   }
   if (g.owner) {
     path.insertAdjacentHTML(
@@ -524,12 +601,15 @@ export function knockout(room, g, send, escape) {
     if (stage.parentElement.dataset.cue !== cue) current.cue(cue);
     if (world.round === 7 && world.time >= 0) {
       const m = memory(world.time);
-      const hint = m.watch
-        ? "Watch and remember " + m.size + " pads"
-        : "Recall " + (m.index + 1) + " of " + m.size + " · Be there at the beep";
+      const hint = world.bodies[me].flag
+        ? "Locked! Watch for the reveal."
+        : m.watch
+          ? "Watch and remember " + m.size + " pads"
+          : "Recall " + (m.index + 1) + " of " + m.size + " · Be there at the beep";
       const status = room.querySelector(".ko-phone p");
       if (status.textContent !== hint) status.textContent = hint;
     }
+
     if (world.round === 8) {
       const hint = "Next gate " + ((world.bodies[me].points % 6) + 1) + " · Race 1–6 in order";
       const status = room.querySelector(".ko-phone p");
@@ -551,14 +631,18 @@ export function knockout(room, g, send, escape) {
             if (!p.alive) continue;
             if (p.cool > cool) effect("dash", p);
             const gained = p.points > score;
-            if (event === 4 && p.points < score) effect("laser", p);
+            if (event === 7 && p.flag && !flag) effect("tick", p);
+            if ((event === 11 || event === 12) && p.flag === -1 && flag !== -1) effect("miss", p);
+            if ((event === 4 || event === 15) && p.points < score) effect("laser", p);
             else if (event === 6) {
-              if (holder !== world.holder && world.holder === p.id) effect("prize", p);
+              if (holder !== world.holder && world.holder === p.id) effect("steal", p);
             } else if (event === 5 && p.flag !== flag) effect("prize", p);
             else if (gained) effect(event === 2 || event === 3 ? "tick" : "prize", p);
             else if ((event === 9 && flag !== p.flag) || (event === 10 && p.points < score))
               effect("miss", p);
           }
+          if (event === 7 && memory(time).watch && Math.floor(time) !== Math.floor(world.time))
+            effect("note", { id: world.field[memory(time).slot] });
           if (event === 7 && memory(time).slot !== memory(world.time).slot && !memory(time).watch)
             effect("beep");
         }
@@ -574,17 +658,24 @@ export function knockout(room, g, send, escape) {
   const tip = room.querySelector("#tip");
   const labels = room.querySelectorAll(".ko-scores div");
   function effect(type, p) {
+    if (type === "note") return tone(330 * 2 ** (p.id / 6), 330 * 2 ** (p.id / 6), 0.22);
     if (type === "beep") return tone(420, 600, 0.16);
     if (type === "tick") {
+      if (world.round === 3) art.burst("paint", p);
       if (p.id === me && p.points % 5 === 1) tone(750, 950, 0.06);
       return;
     }
     if (type === "miss") {
+      if (world.round === 9) art.burst("splash", p);
       if (p.id === me || host) tone(235, 90, 0.14);
       return;
     }
-    art.burst(type, p);
+    if (!soloBoard(world.round)) art.burst(type, p);
     if (!leader && p.id !== me) return;
+    if (type === "steal") {
+      tone(392, 660, 0.12);
+      tone(660, 990, 0.16, 0.12);
+    }
     if (type === "prize") tone(600, 1150, 0.1);
     if (type === "dash") tone(165, 700, 0.16);
     if (type === "hit" || type === "laser") tone(180, 45, 0.13);
@@ -608,7 +699,7 @@ export function knockout(room, g, send, escape) {
       }
       if (before > 0 && Math.ceil(-world.time) !== before) {
         if (before === 1) {
-          tone(660, 960, 0.28);
+          if (world.round !== 12) tone(660, 960, 0.28);
           current.sync();
         } else tone(330, 330, 0.12);
       }

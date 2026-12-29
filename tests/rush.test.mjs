@@ -20,8 +20,8 @@ function place(round, x, y, time = 0) {
   return w;
 }
 
-test("all ten events finish, keep eight bots in bounds and restore guest frames", () => {
-  assert.equal(events.length, 10);
+test("all sixteen events finish, keep eight bots in bounds and restore guest frames", () => {
+  assert.equal(events.length, 16);
   for (let round = 1; round <= events.length; round++) {
     const w = rush(8, round);
     for (let i = 0; i < 3010 && w.winner === null; i++)
@@ -37,7 +37,7 @@ test("all ten events finish, keep eight bots in bounds and restore guest frames"
           p.alive &&
           Math.hypot(p.x, p.y) < 236 &&
           p.points >= 0 &&
-          p.points <= 120,
+          p.points <= 500,
       ),
     );
     const guest = rush(8, round);
@@ -72,19 +72,25 @@ test("moving zones, paint theft and laser immunity", () => {
   advance(ink);
   assert.deepEqual(
     ink.bodies.map((p) => p.points),
+    [2, 1],
+  );
+  ink.time = 1.1;
+  advance(ink);
+  assert.deepEqual(
+    ink.bodies.map((p) => p.points),
     [1, 2],
   );
   const laser = place(4, 100, 0);
   advance(laser);
   advance(laser);
-  assert.equal(laser.bodies[0].points, 11);
+  assert.equal(laser.bodies[0].points, 5);
 });
 
 test("delivery, crown transfer, remembered pad and ordered gates", () => {
-  const mail = place(5, -167, 0);
+  const mail = place(5, 70, 0);
   advance(mail);
   assert.equal(mail.bodies[0].flag, 1);
-  mail.bodies[0].x = 167;
+  mail.bodies[0].x = 180;
   advance(mail);
   assert.equal(mail.bodies[0].points, 1);
   const crown = place(6, 0, 0);
@@ -123,7 +129,7 @@ test("host relay, score validation, shared wins and final podium", () => {
   assert(!route(room, 0, { ...frame, arena: [1] }));
   const finish = (scores) =>
     matchAction(room, { type: "finish", scores, turn: 3 });
-  for (const scores of [[2], [0, -1], [1, 121], [2, 1.5]])
+  for (const scores of [[2], [0, -1], [1, 501], [2, 1.5]])
     assert(!finish(scores));
   assert(finish([2, 2]));
   assert.equal(room.phase, "podium");
@@ -140,11 +146,11 @@ test("every seat starts clear of hazards and equally far from the first race tar
       const w = rush(n, round);
       while (w.time < 0.5) advance(w);
       for (const p of w.bodies) {
-        assert.equal(p.points, round === 4 ? 12 : 0);
+        assert.equal(p.points, round === 4 ? 6 : 0);
         assert.equal(p.flag, 0);
         assert(Math.hypot(p.x, p.y) <= 235);
-        if (round !== 4) {
-          const target = round === 5 ? -167 : 167;
+        if (round === 8) {
+          const target = 167;
           assert(Math.abs(Math.hypot(p.x - target, p.y) - 195) < 1e-6);
         }
       }
@@ -238,33 +244,29 @@ test("a cup starts with stars and visits each event once", () => {
   assert.equal(s.order[0], 1);
   assert.deepEqual(
     s.order.toSorted((a, b) => a - b),
-    events.map((_, i) => i + 1),
+    [1, 3, 4, 5, 6, 7, 9, 10, 11, 12],
   );
 });
 
 test("placement skips tied ranks, absent seats and zeroes; final doubles all places", () => {
-  function finish(round, scores, delivered) {
+  function finish(round, scores) {
     const room = {
       rush: true,
       phase: "playing",
       round,
       turn: 1,
-      order: Array(10).fill(delivered ? 5 : 1),
+      order: Array(10).fill(5),
       players: scores.map((_, token) => ({ score: 0, token })),
     };
     assert(
-      matchAction(
-        room,
-        { turn: 1, type: "finish", scores, delivered },
-        (i) => i !== 4,
-      ),
+      matchAction(room, { turn: 1, type: "finish", scores }, (i) => i !== 4),
     );
     return room.recap.awards;
   }
   assert.deepEqual(finish(2, [7, 7, 3, 1, 9]), [3, 3, 1, 0, 0]);
   assert.deepEqual(finish(2, [2, 0, 0]), [3, 0, 0]);
   assert.deepEqual(finish(10, [2, 1, 3, 1]), [4, 2, 6, 2]);
-  assert.deepEqual(finish(3, [3, 3, 2], [18000, 17000, 13000]), [2, 3, 1]);
+  assert.deepEqual(finish(3, [3, 3, 2]), [3, 3, 1]);
 });
 
 test("offline laser seats take the same hits as stationary connected seats", () => {
@@ -319,20 +321,21 @@ test("spotlight begins centered and no seat starts scoring", () => {
 
 // Fixed button traces, independent of frame state. Exercise timing margins
 // and seat symmetry, not player ability or expected human win rates.
-test("eight wave jumps tolerate early/late presses; idle and mistimed traces miss", () => {
+test("jump timing has a forgiving window and idle seats never score", () => {
   for (let n = 2; n <= 8; n++)
-    for (const pressMs of [null, 100, 700, 850, 1000]) {
+    for (const pressMs of [null, 100, 850, 1000, 1150]) {
       const w = rush(n, 9);
       w.time = 0;
-      for (let frame = 0; frame < 2401 && w.winner === null; frame++) {
+      for (let frame = 0; frame < 335; frame++)
         advance(w, () => ({
           ...idle(),
-          pressed:
-            pressMs !== null && frame % 300 === Math.round(pressMs * 0.12),
+          pressed: pressMs !== null && frame === Math.round(pressMs * 0.12),
         }));
-      }
-      for (const p of w.bodies) assert.equal(p.points, pressMs >= 700 ? 8 : 0);
+      for (const p of w.bodies) assert.equal(p.points, pressMs >= 850 ? 1 : 0);
     }
+  const w = rush(8, 9);
+  while (w.winner === null) advance(w);
+  assert(w.bodies.every((p) => p.flag === 8 && !p.points));
 });
 
 test("Flash Floor locks movement during previews and checks five positions in order", () => {
@@ -362,15 +365,17 @@ test("Flash Floor locks movement during previews and checks five positions in or
   );
 });
 
-test("a missed pin dash costs exactly one point and cannot make a score negative", () => {
+test("a missed pin dash resets the combo and keeps earned points", () => {
   const w = place(10, 0, 0);
   w.bodies[0].points = 1;
+  w.bodies[0].chain = 2;
   for (let i = 0; i < 2; i++) {
     Object.assign(w.bodies[0], { x: 0, y: 0, vx: 0, vy: 0, cool: 0 });
     w.field.fill(10);
     advance(w, () => ({ ...idle(), pressed: true }));
     for (let f = 0; f < 60; f++) advance(w);
-    assert.equal(w.bodies[0].points, 0);
+    assert.equal(w.bodies[0].points, 1);
+    assert.equal(w.bodies[0].chain, 0);
   }
 });
 
@@ -413,4 +418,148 @@ test("an exact crown tie can go to either challenger", (t) => {
     random.mock.restore();
     assert.equal(w.holder, seat);
   }
+});
+
+const tap = (id) => ({ ...idle(), pressed: id === 0 });
+test("both cup orders open with stars, include the selected roster and end in a championship", () => {
+  for (const encore of [true, false])
+    for (let i = 0; i < 100; i++) {
+      const s = { rush: true, phase: "lobby", turn: 1, players: [{}, {}] };
+      assert(matchAction(s, { type: "start", turn: 1, encore }, () => true));
+      assert.equal(s.order[0], 1);
+      assert.equal(new Set(s.order).size, 10);
+      assert([3, 4, 6].includes(s.order.at(-1)));
+      for (const id of encore
+        ? [2, 8, 11, 12, 13, 14, 15, 16]
+        : [3, 4, 5, 6, 7, 9, 10, 11, 12])
+        assert(s.order.includes(id));
+      assert(
+        !s.order.some(
+          (x, j) =>
+            [11, 12, 13].includes(x) && [11, 12, 13].includes(s.order[j + 1]),
+        ),
+      );
+    }
+});
+
+test("a balloon banks on a pause, bursts on overinflation and resets next heat", () => {
+  const w = place(11, 0, 0);
+  advance(w, tap);
+  w.limit = 6;
+  for (let i = 0; i < 4; i++) advance(w, tap);
+  for (let i = 0; i < 100; i++) advance(w);
+  const p = w.bodies[0];
+  assert.equal(p.points, 8);
+  assert.equal(p.flag, -2);
+  w.time = 5;
+  advance(w, tap);
+  w.limit = 6;
+  for (let i = 0; i < 5; i++) advance(w, tap);
+  assert.equal(p.flag, -1);
+  assert.equal(p.points, 8);
+});
+
+test("Quick Draw latches early taps and accepts one reaction per heat", () => {
+  const w = place(12, 0, 0);
+  advance(w, tap);
+  w.time = w.signal + 0.25;
+  advance(w, () => ({ ...idle(), pressed: true }));
+  const score = w.bodies[1].points;
+  assert(score > 0);
+  advance(w, () => ({ ...idle(), pressed: true }));
+  assert.deepEqual(
+    w.bodies.map((p) => p.points),
+    [0, score],
+  );
+});
+
+test("package weight, drops on dash contact and oversized delivery", () => {
+  const w = place(5, 0, 0);
+  advance(w);
+  assert.equal(w.bodies[0].flag, 9);
+  Object.assign(w.bodies[1], { x: 49, y: 0, cool: 1.5 });
+  advance(w);
+  assert.equal(w.bodies[0].flag, 0);
+  assert.equal(w.bodies[0].feat, 1);
+  const v = place(5, 0, 0);
+  advance(v);
+  v.bodies[0].x = 180;
+  advance(v);
+  assert.equal(v.bodies[0].points, 3);
+});
+
+test("memory early lock survives movement off the pad", () => {
+  const w = place(7, 167, 0, 2.5);
+  w.field[0] = 0;
+  advance(w, tap);
+  w.bodies[0].x = 0;
+  w.time = 4.998;
+  advance(w);
+  assert.equal(w.bodies[0].points, 2);
+});
+
+test("tower trims missed edges, sprint advances and a fuse blast costs its holder", () => {
+  const w = place(13, 0, 0, 0.15);
+  advance(w, tap);
+  assert(w.bodies[0].width < 48 && w.bodies[0].points === 1);
+  const race = place(16, 0, 0);
+  advance(race, tap);
+  assert(race.bodies[0].x > race.bodies[1].x);
+  const fuse = place(15, 130, 0, 3);
+  fuse.holder = 0;
+  fuse.blast = 3;
+  advance(fuse);
+  assert.equal(fuse.holder, 1);
+  assert.equal(fuse.bodies[0].points, 7);
+});
+
+test("podium awards use actual leaders, including tied totals and finale position changes", () => {
+  const s = {
+    rush: true,
+    phase: "playing",
+    round: 10,
+    order: Array(10).fill(6),
+    turn: 2,
+    players: [{ score: 4 }, { score: 3 }],
+  };
+  assert(
+    matchAction(s, {
+      type: "finish",
+      turn: 2,
+      scores: [2, 5],
+      feats: [2, 4],
+      hits: [3, 3],
+    }),
+  );
+  assert.deepEqual(
+    s.recap.medals.map((a) => a.seats),
+    [[1], [0, 1], [1]],
+  );
+});
+
+test("guests see one-second paint protection even after reconnecting", () => {
+  const host = place(3, 0, 0),
+    guest = rush(2, 3);
+  advance(host);
+  readRush(guest, rushFrame(host));
+  assert.deepEqual(guest.field, host.field);
+  assert(guest.wet[guest.field.indexOf(0)] > 0.95);
+});
+
+test("a ghost returns, a rainbow scores three and the giant star can only be claimed once", () => {
+  const laser = place(4, 0, 0);
+  laser.bodies[0].points = 1;
+  advance(laser);
+  assert.equal(laser.bodies[0].points, 0);
+  laser.time = 2.1;
+  advance(laser);
+  assert.equal(laser.bodies[0].points, 1);
+  const stars = place(1, 204 * Math.cos((5 * Math.PI) / 6), 102, 4.1);
+  advance(stars);
+  assert.equal(stars.bodies[0].points, 3);
+  Object.assign(stars.bodies[0], { x: 0, y: 0 });
+  stars.time = 15;
+  advance(stars);
+  advance(stars);
+  assert.equal(stars.bodies[0].points, 8);
 });

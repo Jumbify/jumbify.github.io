@@ -38,30 +38,43 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ### Party Rush
 
-Two to eight players compete in ten 20-second events. Star Scramble always
-opens. The room shuffles the remaining nine once per cup. Steer with the
-stick or arrows. Press Dash or Space for a burst, or Jump in High Tide.
+Choose **Main Cup** or **Encore Cup** in the host lobby. Each cup has ten
+20-second events for 2–8 players. Star Scramble opens every cup. The order
+mixes steering and timing games, then ends with Crown Chase, Ink Rink or
+Laser Sweep for double points and a different soundtrack.
 
-The top three positive event scores earn 3, 2 and 1 cup points. Ties share
-a rank and skip the occupied places. Two tied leaders earn 3 each and third
-earns 1. The final event pays 6, 4 and 2. Players offline at the buzzer
-earn no points that event. The highest total wins, including a shared cup.
+The top three positive scores earn 3, 2 and 1 cup points. Ties share a rank
+and skip occupied places. Two tied leaders earn 3 each and third earns 1.
+Players offline at the buzzer earn no points that event. Most points wins.
+Open Party awards on the podium for steals, repaints, dropped boxes,
+high-speed collisions and places gained in the finale. Awards do not affect scores.
 
-- **Star Scramble** rewards collecting stars before they respawn after 2.4 seconds.
-- **Limelight** scores five times a second while your center is in the light.
-- **Ink Rink** counts tiles you own at the buzzer. Contested tiles keep their owner.
-- **Laser Sweep** starts with 12 hearts. The beam and hot core cost hearts even while disconnected.
-- **Air Mail** counts completed GET to DROP trips. Earlier last delivery breaks ties.
-- **Crown Chase** scores possession. The closest challenger steals after the one-second lock.
-- **Flash Floor** shows two pads, then three. Watch while frozen, then stand on each remembered pad at its beep.
-- **Loop Rally** counts gates reached in order, wrapping from 6 back to 1.
-- **High Tide** awards one point for jumping each incoming wave.
-- **Pin Pop** awards a point per pin. Missing a dash costs one point, down to zero.
+Use the stick or arrows to steer. The button or Space performs the action shown.
+Main Cup includes all ten events below.
 
-Run `node --test tests/rush.test.mjs` for scoring and timing checks and
-`node tests/rush.cjs http://localhost:8787 --full` for the whole cup on
-two emulated phones. Fixed input traces check timing boundaries and seat
-symmetry. They cannot establish whether the games are fun or easy to learn.
+- **Star Scramble** gives 1 per star, 3 for a rainbow star and 5 for the giant star in the last five seconds.
+- **Ink Rink** counts tiles at the buzzer. Dash to paint a wider strip. Wet tiles resist theft for one second.
+- **Laser Sweep** starts with six hearts. The beam reverses and doubles. After losing all hearts, return with one after two seconds. Offline players still take damage.
+- **Package Panic** scores deliveries to the moving truck. Dash into carriers to knock boxes loose. Heavy boxes slow you down and pay triple.
+- **Crown Chase** scores possession. The closest challenger steals after the one-second lock. Long reigns slow the holder.
+- **Flash Floor** shows two symbols, then three. Recall each at the beep or lock on a pad with more than a second left for double.
+- **High Tide** scores jumps over incoming waves. Every third consecutive jump earns a bonus.
+- **Pin Pop** rewards consecutive successful dashes up to ×3 and extra pins in a dash. A miss resets the combo.
+- **Balloon Business** runs four heats. Pump repeatedly and pause for 0.8 seconds to bank. A burst loses that heat.
+- **Quick Draw** has four heats. Tap on green GO for speed points. An early tap forfeits the heat.
+
+Encore keeps the opener, Balloon Business, Quick Draw and one championship
+event. It adds **Spotlight Showdown** (follow splitting lights, gold pays
+double), **Loop Rally** (race through gates 1–6), **Tower Trouble** (time
+drops to keep your stack wide), **Slippery Summit** (stay on tilting ice and
+dodge rocks), **Pass the Trouble** (bump to pass a hidden timer before it
+explodes) and **Shortcut Sprint** (steer vertically, boost and dodge barriers
+on the scrolling track, with a faster gold lane).
+
+Run `node --test tests/rush.test.mjs` for mechanics and timing checks.
+Run `node tests/rush.cjs http://localhost:8787 --full` on a local Worker and
+append `--encore` for the second cup. Fixed inputs and emulated screens
+check implementation behavior. They cannot establish how fun the games are.
 
 For a group playtest, use four to eight people with their own phones. Play
 one cup without coaching, then swap seats and replay. Record which goals

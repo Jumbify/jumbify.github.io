@@ -26,7 +26,7 @@ export function step(world, inputs, dt, fx = () => {}) {
     const { x, y, pressed } = inputs(p.id);
     if (Math.hypot(x, y) > 0.1) p.face = Math.atan2(y, x);
     p.cool = Math.max(0, p.cool - dt);
-    if (pressed && !p.cool) {
+    if (pressed && (!p.cool || (world.round === 9 && p.cool <= 0.7))) {
       p.cool = 1.6;
       if (world.round !== 9) {
         p.vx += Math.cos(p.face) * 570;
@@ -34,15 +34,23 @@ export function step(world, inputs, dt, fx = () => {}) {
       }
       fx("dash", p);
     }
-    const drag = Math.exp(-3.3 * dt);
+    if (world.round === 14) {
+      p.vx += Math.cos(world.time) * 390 * dt;
+      p.vy += Math.sin(world.time) * 390 * dt;
+    }
+    const slow =
+      (world.round === 5 && p.flag === 9) ||
+      (world.round === 6 && world.holder === p.id && world.time - world.lock > 3);
+    const drag = Math.exp(-(world.round === 14 ? 1.6 : slow ? 4.8 : 3.3) * dt);
     p.vx = (p.vx + x * 510 * dt) * drag;
     p.vy = (p.vy + y * 510 * dt) * drag;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
-  for (let i = 0; i < live.length; i++)
-    for (const b of live.slice(i + 1)) {
-      const a = live[i],
+  const solid = live.filter((p) => !p.ghost && world.round !== 7);
+  for (let i = 0; i < solid.length; i++)
+    for (const b of solid.slice(i + 1)) {
+      const a = solid[i],
         dx = b.x - a.x,
         dy = b.y - a.y,
         d = Math.hypot(dx, dy);
@@ -61,13 +69,18 @@ export function step(world, inputs, dt, fx = () => {}) {
       a.vy -= ny * impulse;
       b.vx += nx * impulse;
       b.vy += ny * impulse;
+      if (world.round && impact > 300) {
+        a.hits++;
+        b.hits++;
+      }
       if (impact > 80) fx("hit", a);
     }
   if (world.round) {
     for (const p of live) {
       const d = Math.hypot(p.x, p.y);
       if (d <= 235) continue;
-      const x = p.x / d, y = p.y / d;
+      const x = p.x / d,
+        y = p.y / d;
       const bounce = 1.5 * Math.max(0, p.vx * x + p.vy * y);
       p.x = 235 * x;
       p.y = 235 * y;
@@ -87,9 +100,9 @@ export function step(world, inputs, dt, fx = () => {}) {
 
 // Compact, self-contained snapshots let a rejoining phone draw immediately.
 export function snapshot({ time, radius, bodies }) {
-  return [time, radius, ...bodies.flatMap((p) =>
-    [p.x, p.y, p.vx, p.vy, p.face, p.cool, +p.alive]
-  )].map((n) => Math.round(n * 1000) / 1000);
+  return [time, radius, ...bodies.flatMap((p) => [p.x, p.y, p.vx, p.vy, p.face, p.cool, +p.alive])].map(
+    (n) => Math.round(n * 1000) / 1000,
+  );
 }
 
 export function restore(world, frame) {

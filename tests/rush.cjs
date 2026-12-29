@@ -22,6 +22,8 @@ const assert = require("node:assert/strict");
     await guest.goto(owner.url());
     await guest.fill("#name", "Sky");
     await guest.click("#join button");
+    const encore = process.argv.includes("--encore");
+    if (encore) await owner.click("#cupChoice");
     await owner.click("#start");
     await owner.click("#skipTutorial");
     for (const page of [owner, guest]) {
@@ -83,8 +85,14 @@ const assert = require("node:assert/strict");
       await guest.waitForSelector(".ko-verdict", { timeout: 28000 });
       await owner.waitForSelector(".ko-verdict");
     }
-    if (full) await owner.waitForSelector(".ko-final");
-    else owner.once("dialog", (dialog) => dialog.accept());
+    if (full) {
+      await owner.waitForSelector(".ko-final");
+      assert(played.has("Tower Trouble arena") === encore);
+      assert(
+        played.has("Balloon Business arena") && played.has("Quick Draw arena"),
+      );
+      assert.match([...played].at(-1), /Crown Chase|Laser Sweep|Ink Rink/);
+    } else owner.once("dialog", (dialog) => dialog.accept());
     await owner.click("#reset");
     await guest.waitForSelector(".person");
     assert.deepEqual(errors, []);
