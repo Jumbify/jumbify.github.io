@@ -77,6 +77,19 @@ function fling(canvas, p) {
 const rushColors = ["#ff91bc", "#80bcff", "#ffa04c", "#93ff74", "#c79aff", "#e5e7ff", "#fc77ff", "#40ffd1"];
 function painter(canvas, world, players, me, colors) {
   const c = canvas.getContext("2d");
+  let club, closed = false;
+  function fallback(error) {
+    console.warn("Using the 2D arena", error);
+    delete canvas.dataset.splash;
+    club?.dispose();
+    club = null;
+  }
+  if ([3, 6, 9].includes(world.round)) {
+    import("./splash.js").then(({ splash }) => {
+      if (closed) return;
+      club = splash(canvas, world, colors, me);
+    }).catch(fallback);
+  }
   const shards = [];
   const calls = [];
   const struck = {};
@@ -176,12 +189,26 @@ function painter(canvas, world, players, me, colors) {
   // In from the left, past the mark, then back onto it.
   const slam = (t) => (t < 0.16 ? -520 * (1 - t / 0.16) + 26 : t < 0.32 ? 26 * (1 - (t - 0.16) / 0.16) : 0);
   function draw() {
-    const r = world.radius,
-      t = world.time,
+    const t = world.time,
       jolt = Math.max(0, 1 - (t - kick) / 0.18);
     c.setTransform(2, 0, 0, 2, 640, 640);
     c.clearRect(-320, -320, 640, 640);
     if (kick >= 0 && jolt) c.translate(Math.sin(t * 110) * 4 * jolt, 0);
+    let rendered = false;
+    if (club) {
+      try {
+        rendered = club.draw(c, text, struck);
+        if (!rendered) fallback("WebGL context lost");
+        else if (!canvas.dataset.splash) canvas.dataset.splash = "ready";
+      } catch (error) {
+        fallback(error);
+      }
+    }
+    if (!rendered) drawFlat(t);
+    drawEffects(t, rendered ? 0.84 : 1);
+  }
+  function drawFlat(t) {
+    const r = world.radius;
     const rim = r < 115 ? "#ff526f" : "#bcff43";
     disk(0, 13, r + 11, "#07081c");
     disk(0, 0, r + 11, "#121231");
@@ -308,6 +335,8 @@ function painter(canvas, world, players, me, colors) {
       } else text(names[p.id], 0, p.y < -225 ? 42 : -41, 15, color, 118);
       c.restore();
     }
+  }
+  function drawEffects(t, tilt) {
     for (let i = shards.length - 1; i >= 0; i--) {
       const a = shards[i],
         age = t - a.born;
@@ -317,7 +346,7 @@ function painter(canvas, world, players, me, colors) {
       }
       const size = a.size * (1 - age / 0.45);
       c.save();
-      c.translate(a.x + a.vx * age, a.y + a.vy * age);
+      c.translate(a.x + a.vx * age, a.y * tilt + a.vy * age);
       c.transform(1, 0, -0.6, 1, 0, 0);
       c.fillStyle = a.color;
       c.fillRect(-size, -size / 2, size * 2, size);
@@ -325,14 +354,17 @@ function painter(canvas, world, players, me, colors) {
     }
     for (const a of calls) {
       const age = t - a.born;
-      if (age < 0.8) text(a.label || "KO!", a.x + slam(age), a.y, 64, a.color, 500, display);
+      if (age < 0.8) text(a.label || "KO!", a.x + slam(age), a.y * tilt, 64, a.color, 500, display);
     }
     if (t < ([7, 12].includes(world.round) ? 0 : 0.65)) {
       const count = Math.ceil(-t);
       text(t < 0 ? count : "GO!", slam(t < 0 ? count + t : t), 6, 190, "#fff65b", 500, display);
     }
   }
-  return { draw, burst };
+  return { draw, burst, close() {
+    closed = true;
+    club?.dispose();
+  } };
 }
 
 let current;
@@ -475,7 +507,7 @@ export function knockout(room, g, send, escape) {
           : { type: "finish", winner: world.winner, turn },
       );
   };
-  let saveWorld;
+  let saveWorld, art;
   current = {
     turn,
     net,
@@ -494,6 +526,7 @@ export function knockout(room, g, send, escape) {
     },
     close() {
       saveWorld?.close();
+      art?.close();
       stop();
       unbind();
       net.close();
@@ -594,7 +627,7 @@ export function knockout(room, g, send, escape) {
   if (g.tiebreak) for (const body of world.bodies) body.alive = g.tiebreak.includes(body.id);
   if (leader) saveWorld = checkpoint(world, g);
   const stage = room.querySelector("canvas");
-  const art = painter(stage, world, players, me, colors);
+  art = painter(stage, world, players, me, colors);
   const updatePad = () => {
     const watching = world.round === 7 && world.time >= 0 && memory(world.time).watch;
     const cue = !world.bodies[me].alive ? "out" : world.time < 0 || watching ? "ready" : "go";

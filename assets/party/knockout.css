@@ -979,3 +979,25 @@ body.arcade[data-phase] #room .ko-handheld p {
 body.arcade #room .ko-phone[data-cue="go"] #dash.rush-jump.charging::before {
   animation-duration: .9s;
 }
+
+/* Splash Club's floating dock has water all the way to the canvas edges. */
+:is(.ko-handheld, .ko-stage) canvas[data-splash] {
+  border-radius: min(5vw, 4vh);
+  box-shadow: 0 5px 0 #107a96;
+}
+body.arcade:has(#room canvas[data-splash]) {
+  --day: linear-gradient(#bbf8ef, #37cedf) fixed;
+  --night: linear-gradient(#103855, #136b83) fixed;
+  --slab: #132744;
+  --edge: #ff735d;
+}
+.ko-handheld:has(canvas[data-splash])::before {
+  background: #132744;
+  clip-path: none;
+  border-radius: 9vw 9vw 0 0;
+}
+body.arcade[data-phase] #room .ko-handheld:has(canvas[data-splash]) .ko-pad #dash {
+  border-radius: 50%;
+  color: #132744;
+  border: 4px solid #fff9e9;
+}
