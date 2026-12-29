@@ -844,6 +844,23 @@ function draw() {
       else if (game.mode === "pinpoint") pinSettings(game, send);
       else if (!game.fuse && !game.arcade && !game.signal && !game.mode)
         settings(active);
+      if (game.rush) {
+        const storageKey = "rush-cup-" + code;
+        const choice = document.createElement("button");
+        choice.id = "cupChoice";
+        choice.className = "quiet";
+        const label = () => {
+          const encore = sessionStorage.getItem(storageKey) === "encore";
+          choice.setAttribute("aria-pressed", String(encore));
+          choice.textContent = encore ? "Encore Cup · Switch to Main" : "Main Cup · Switch to Encore";
+        };
+        choice.onclick = () => {
+          sessionStorage.setItem(storageKey, choice.getAttribute("aria-pressed") === "true" ? "main" : "encore");
+          label();
+        };
+        label();
+        $("settings").append(choice);
+      }
       if (game.pace) paceSettings();
       if (game.owner) $("start").nextElementSibling.after($("settings"));
       if (game.access?.remaining === 0 && !game.access.premium)
@@ -852,6 +869,7 @@ function draw() {
         if (game.access?.remaining === 0 && !game.access.premium) return openPass();
         if (game.fuse) unlockFuse();
         if (game.arcade) enableSound();
+        if (game.rush) return send({ type: "start", encore: $("cupChoice").getAttribute("aria-pressed") === "true" });
         send({ type: "start" });
       };
     }

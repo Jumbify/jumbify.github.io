@@ -1,4 +1,4 @@
-import { events, rushLength } from "./assets/party/rush.js";
+import { rushLength } from "./assets/party/rush.js";
 import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 
 // The relay stamps the sender from the authenticated socket. Never accept
@@ -93,6 +93,44 @@ function scoreDucks(s, { tasks, hits, wrong }) {
   s.until = done ? null : Date.now() + 9000;
   return true;
 }
+// Alternate steering and precision challenges. Reserve one of the three
+// crowd events for the finale before shuffling within each group.
+function shuffle(values) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+export function cupOrder(encore) {
+  const finals = shuffle([3, 4, 6]);
+  const finale = finals.pop();
+  const runs = shuffle(encore ? [2, 8, 14, 15, 16] : [...finals, 5, 10]);
+  const breaks = shuffle(encore ? [11, 12, 13] : [7, 9, 11, 12]);
+  if (encore)
+    return [1, breaks[0], runs[0], runs[1], breaks[1], runs[2], runs[3], breaks[2], runs[4], finale];
+  // Leave a non-arena challenge immediately before the championship.
+  return [1, breaks[0], runs[0], breaks[1], runs[1], runs[2], breaks[2], runs[3], breaks[3], finale];
+}
+function recordHighlights(s, m, event, oldRanks) {
+  const n = s.players.length;
+  const valid = (a) =>
+    Array.isArray(a) && a.length === n && a.every((x) => Number.isInteger(x) && x >= 0 && x <= 5000);
+  const stats = (s.highlights ??= {});
+  const label = { 3: "Paint Menace", 5: "Butterfingers", 6: "Public Enemy" }[event];
+  if (label && valid(m.feats)) stats[label] = m.feats;
+  if (valid(m.hits))
+    stats["Human Cannonball"] = m.hits.map((v, i) => v + (stats["Human Cannonball"]?.[i] ?? 0));
+  if (s.round === 10) {
+    stats["Clutch Performer"] = oldRanks.map(
+      (r, i) => r - s.players.filter((p) => p.score > s.players[i].score).length,
+    );
+    s.recap.medals = Object.entries(stats).flatMap(([name, values]) => {
+      const best = Math.max(...values);
+      return best > 0 ? [{ name, best, seats: values.flatMap((x, i) => (x === best ? [i] : [])) }] : [];
+    });
+  }
+}
 export function matchAction(s, m, connected) {
   if (m.turn !== s.turn) return false;
   if (m.type === "start" && s.phase === "lobby") {
@@ -105,27 +143,18 @@ export function matchAction(s, m, connected) {
     s.hostHidden = false;
     s.arcadeId = crypto.randomUUID();
     if (s.rush) {
-      s.order = events.map((_, i) => i + 1);
-      for (let i = s.order.length - 1; i > 1; i--) {
-        const j = 1 + Math.floor(Math.random() * i);
-        [s.order[i], s.order[j]] = [s.order[j], s.order[i]];
-      }
+      s.order = cupOrder(m.encore === true);
+      s.highlights = {};
     }
   } else if (s.rush && m.type === "finish" && s.phase === "playing") {
     const scores = m.scores;
+    const event = s.order?.[s.round - 1] ?? s.round;
     if (
       !Array.isArray(scores) ||
       scores.length !== s.players.length ||
-      !scores.every((n) => Number.isInteger(n) && n >= 0 && n <= 120)
-    )
-      return false;
-    const mail = (s.order?.[s.round - 1] ?? s.round) === 5;
-    const times = mail ? m.delivered : null;
-    if (
-      times != null &&
-      (!Array.isArray(times) ||
-        times.length !== scores.length ||
-        !times.every((t) => Number.isInteger(t) && t >= 0 && t <= 20010))
+      !scores.every(
+        (n) => Number.isInteger(n) && n >= 0 && n <= ([2, 10, 13].includes(event) ? 500 : 120),
+      )
     )
       return false;
     // Competition ranks skip occupied places after a tie. Only players
@@ -134,19 +163,16 @@ export function matchAction(s, m, connected) {
       (n, i) => n > 0 && !s.players[i].away && (!connected || connected(s.players[i].token)),
     );
     const ranks = scores.map((n, i) =>
-      eligible[i]
-        ? 1 +
-          scores.filter(
-            (other, j) => eligible[j] && (other > n || (other === n && times && times[j] < times[i])),
-          ).length
-        : 0,
+      eligible[i] ? 1 + scores.filter((other, j) => eligible[j] && other > n).length : 0,
     );
-    const multiplier = s.round === events.length ? 2 : 1;
+    const multiplier = s.round === 10 ? 2 : 1;
     const awards = ranks.map((rank) => (rank ? Math.max(0, 4 - rank) * multiplier : 0));
     const winners = ranks.flatMap((rank, i) => (rank === 1 ? [i] : []));
+    const oldRanks = s.players.map((p) => s.players.filter((q) => q.score > p.score).length);
     s.players.forEach((p, i) => (p.score += awards[i]));
-    s.recap = { scores, winners, awards, ranks, times };
-    s.phase = s.round === events.length ? "podium" : "break";
+    s.recap = { scores, winners, awards, ranks };
+    recordHighlights(s, m, event, oldRanks);
+    s.phase = s.round === 10 ? "podium" : "break";
     s.until = s.phase === "break" ? Date.now() + 5000 : null;
   } else if (s.duck && m.type === "finish" && s.phase === "playing") {
     if (!scoreDucks(s, m)) return false;

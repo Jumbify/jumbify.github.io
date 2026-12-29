@@ -16,7 +16,7 @@ function slide(title, text, icon, color) {
   };
 }
 export default [
-  slide("Find your bot", "Drag the stick or use arrow keys. Tap Dash or press Space for a burst.", "➜", "#4bdcff"),
+  slide("Find your bot", "Drag or use arrows. Tap the action button or press Space. Some games only need taps.", "➜", "#4bdcff"),
   slide("Watch the goal", "Grab stars in game one. Read the new goal during each countdown.", "★", "#ff5979"),
   slide("Win the cup", "Top three earn 3, 2 and 1 points. Double points in the finale! Most points wins.", "♛", "#a5ff54"),
 ];

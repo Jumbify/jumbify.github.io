@@ -960,3 +960,22 @@ body.arcade[data-phase] #room .ko-handheld p {
     margin: 4px 0;
   }
 }
+
+.ko-pad.single-action #stick {display:none}
+.ko-pad.single-action {justify-content:center}
+@media(orientation:landscape){
+  .ko-handheld .ko-pad.single-action {justify-content:flex-end}
+}
+.rush-medals summary {cursor:pointer;font-weight:900}
+.rush-medals[open] {max-height:25dvh;overflow:auto}
+.championship canvas {filter:drop-shadow(0 0 1.2vmin #ffbd26)}
+.rush-banner {
+  position:fixed;z-index:5;pointer-events:none;inset:16% 5% auto;
+  padding:.4em;background:#ffde45;color:#151432;transform:rotate(-3deg);
+  text-align:center;font:clamp(20px,5vw,64px)/1.1 Bangers;
+  border:4px solid #151432;box-shadow:0 6px #151432;
+  overflow-wrap:anywhere;
+}
+body.arcade #room .ko-phone[data-cue="go"] #dash.rush-jump.charging::before {
+  animation-duration: .9s;
+}
