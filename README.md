@@ -36,6 +36,16 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
+Party Rush is one 2–8 player match with ten 20-second games. Use the stick
+or arrows to steer and Dash or Space to burst. Each event awards one win
+to everyone tied for the highest positive score. Most wins takes the cup.
+
+The lineup starts with Star Scramble, Limelight, Ink Rink and Laser Sweep.
+Then deliver parcels in Air Mail, steal the crown in Crown Chase, remember
+pads in Flash Floor, race gates in Loop Rally, follow High Tide and finish
+by dashing through targets in Pin Pop. Run `node --test tests/rush.test.mjs`
+for event scoring and relay checks.
+
 ### Three-game trial and lifetime access
 
 The site Worker enables the offer when all three billing settings below exist.
@@ -135,7 +145,7 @@ The room tests also run all three modes at each supported pace through
 timeouts, final scores and a second start. They advance server alarms directly.
 
 The build generates
-/partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
+/partygames/party-rush, /partygames/knockout, /partygames/doodle-dash, /partygames/signal-lost, /partygames/most-likely,
 /partygames/punchline, /partygames/double-agent, /partygames/pinpoint, /partygames/mind-meld, /partygames/bluff-bowl, /partygames/short-fuse and /partygames/odd-duck.
 Both game pages and the catalog accept ?room= links.
 Phones retry dropped connections with their original seat token. After

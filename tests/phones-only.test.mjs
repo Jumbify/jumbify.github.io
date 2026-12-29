@@ -55,7 +55,7 @@ async function setup(game, phonesOnly = true, env, online = false) {
   return { room, owner, guest, join, token };
 }
 
-const games = ["create", "short-fuse", "knockout", "duck", "signal", "likely", "agent", "pinpoint", "punch", "bluff", "meld"];
+const games = ["create", "short-fuse", "knockout", "rush", "duck", "signal", "likely", "agent", "pinpoint", "punch", "bluff", "meld"];
 for (const game of games) {
   test(game + " lets only the seated owner manage a phones-only game", async () => {
     const { owner, guest, join } = await setup(game);
@@ -149,7 +149,7 @@ test("Knockout relays the owner's arena only to other seated phones", async () =
 for (const mode of ["tv", "phones", "online"]) {
   const phonesOnly = mode !== "tv";
   for (const game of games) {
-    const timed = !["knockout", "duck", "short-fuse"].includes(game);
+    const timed = !["knockout", "rush", "duck", "short-fuse"].includes(game);
     for (const pace of timed ? ["slow", "medium", "fast"] : ["fixed"]) {
       test(`${game} ${mode} host · ${pace} · timeouts to replay`, async () => {
         const { room, owner, guest, join } = await setup(game, phonesOnly, undefined, mode === "online");
@@ -176,7 +176,7 @@ for (const mode of ["tv", "phones", "online"]) {
             if (owner.view.round === owner.view.rounds) break;
             await owner.act("next");
           } else if (s.phase === "playing") {
-            await owner.act("finish", { winner: 0, tasks: s.players.map(() => 1), hits: s.players.map((_, i) => (i ? [] : [1])), wrong: s.players.map(() => 0) });
+            await owner.act("finish", s.rush ? { scores: [5, 3, 1, 0] } : { winner: 0, tasks: s.players.map(() => 1), hits: s.players.map((_, i) => (i ? [] : [1])), wrong: s.players.map(() => 0) });
           } else {
             if (s.wait && !s.until) {
               assert.notEqual(pace, "fast");
@@ -354,7 +354,7 @@ test("network denial keeps the lobby open and a paying guest bypasses it", async
   assert.equal(debits, 1);
 });
 
-for (const game of ["knockout", "duck"]) {
+for (const game of ["knockout", "rush", "duck"]) {
   test(game + " pauses the guest display only for host visibility changes", async () => {
     const { owner, guest } = await setup(game);
     await owner.act("start");

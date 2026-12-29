@@ -48,12 +48,15 @@ for (const button of document.querySelectorAll("[data-rules]"))
   button.onclick = () => showRules(button.dataset.rules);
 $("cancelPrompts").onclick = () => $("prompts").close();
 $("fuseRules").onclick = () => $("fuseHelp").showModal();
+$("rushRules").onclick = () => $("rushHelp").showModal();
 $("koRules").onclick = () => $("koHelp").showModal();
 $("duckRules").onclick = () => $("duckHelp").showModal();
 $("signalRules").onclick = () => $("brief").showModal();
 $("help").onclick = () =>
   game?.fuse
     ? $("fuseRules").click()
+    : game?.rush
+      ? $("rushRules").click()
     : game?.duck
       ? $("duckRules").click()
     : game?.arcade
@@ -755,6 +758,8 @@ function draw() {
   if (phase === "lobby") {
     const name = game.fuse
       ? "Short Fuse"
+      : game.rush
+        ? "Party Rush"
       : game.duck
         ? "Odd Duck"
       : game.arcade

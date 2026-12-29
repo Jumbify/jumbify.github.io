@@ -39,7 +39,7 @@ const assert = require("node:assert/strict");
     const links = await tv
       .locator("#library h2 a")
       .evaluateAll((links) => links.map((a) => a.href));
-    assert.equal(links.length, 11);
+    assert.equal(links.length, 12);
     await tv.focus("#appearance");
     const theme = () => tv.getAttribute("#appearance", "aria-pressed");
     const initial = await theme();
