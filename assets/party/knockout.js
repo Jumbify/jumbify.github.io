@@ -1,5 +1,5 @@
 import { checkpoint, loop, realtime, controller } from "./realtime.js";
-import { events, rush, tickRush, rushFrame, readRush, drawRush } from "./rush.js";
+import { events, rush, syncRushPlayers, tickRush, rushFrame, readRush, drawRush } from "./rush.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 import { age, gains } from "./motion.js";
 import { tone, soundButton } from "./sound.js";
@@ -132,7 +132,8 @@ function painter(canvas, world, players) {
     }
   }
   function burst(type, p) {
-    if (type !== "dash") kick = world.time;
+    if (type !== "dash" && type !== "prize") kick = world.time;
+    if (type === "laser") struck[p.id] = world.time;
     if (type === "hit") {
       // The physics names one of the pair. The other is touching it.
       const other = world.bodies
@@ -294,7 +295,7 @@ export function knockout(room, g, send, escape) {
   const [title, goal] = g.rush ? events[round - 1] : ["Knockout", "Dash to bump rivals over the edge."];
   const roundLabel = g.rush ? round + "/10" : round;
   if (current?.turn === turn) {
-    if (leader) current.sync();
+    if (leader) current.sync(players);
     return;
   }
   dispose();
@@ -373,7 +374,8 @@ export function knockout(room, g, send, escape) {
   current = {
     turn,
     net,
-    sync() {
+    sync(roster) {
+      if (g.rush && roster) syncRushPlayers(world, roster);
       resend();
       if (g.phonesOnly) return;
       world.bodies.forEach((p) =>
@@ -462,7 +464,7 @@ export function knockout(room, g, send, escape) {
     art.draw();
     return;
   }
-  current.sync();
+  current.sync(players);
   let published = -Infinity;
   const tip = room.querySelector("#tip");
   const labels = room.querySelectorAll(".ko-scores div");
@@ -470,7 +472,7 @@ export function knockout(room, g, send, escape) {
     art.burst(type, p);
     if (type === "prize") tone(600, 1150, 0.1);
     if (type === "dash") tone(165, 700, 0.16);
-    if (type === "hit") tone(180, 45, 0.13);
+    if (type === "hit" || type === "laser") tone(180, 45, 0.13);
     if (type === "out") {
       labels[p.id]?.classList.add("out");
       fling(stage, p);

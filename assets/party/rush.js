@@ -48,11 +48,43 @@ export function rush(n, round) {
     field: Array(slots).fill(-1),
   });
   for (const p of w.bodies) {
+    if (round === 5 || round === 8) {
+      // Line up on an arc around the first objective, facing it.
+      const target = pads[round === 5 ? 3 : 0];
+      const angle = (round === 5 ? 0 : Math.PI) + (p.id / (n - 1) - 0.5) * 2.1;
+      const offset = polar(angle, 195);
+      p.x = target.x + offset.x;
+      p.y = target.y + offset.y;
+      p.face = angle + Math.PI;
+    } else if (round === 4) {
+      // Two arcs clear of the initial beam, with time to start steering.
+      const side = p.id % 2;
+      const count = Math.ceil((n - side) / 2);
+      const angle =
+        Math.PI * (side + 0.5) +
+        (Math.floor(p.id / 2) - (count - 1) / 2) * 0.42;
+      Object.assign(p, polar(angle, 145), { face: angle + Math.PI });
+    }
     p.points = round === 4 ? 12 : 0;
     p.flag = 0;
   }
   return w;
 }
+// The host applies room presence changes even between round transitions.
+// The existing alive bit carries visibility to every guest.
+export function syncRushPlayers(w, players) {
+  for (const p of w.bodies) {
+    p.alive = players[p.id].online;
+    if (!p.alive) {
+      p.vx = p.vy = 0;
+      if (w.holder === p.id) {
+        w.holder = -1;
+        w.lock = 0;
+      }
+    }
+  }
+}
+
 export function rushFrame(w) {
   return [
     ...snapshot(w),
@@ -75,12 +107,33 @@ export function readRush(w, frame) {
   }
   w.field = frame.slice(i);
 }
+function paintTiles(w) {
+  const claims = new Map();
+  for (const p of w.bodies) {
+    if (!p.alive) continue;
+    const i = tiles.findIndex(
+      (q) => Math.abs(q.x - p.x) < 26 && Math.abs(q.y - p.y) < 26,
+    );
+    if (i >= 0) claims.set(i, claims.has(i) ? null : p);
+  }
+  // Contested tiles keep their previous owner, including unclaimed tiles.
+  for (const [i, p] of claims) {
+    const old = w.field[i];
+    if (!p || old === p.id) continue;
+    if (old >= 0) w.bodies[old].points--;
+    w.field[i] = p.id;
+    p.points++;
+  }
+}
+
 export function tickRush(w, inputs, dt, fx) {
   step(w, inputs, dt, fx);
   const t = w.time;
   if (t < 0) return;
   const tick = Math.floor(t * 5) !== Math.floor((t - dt) * 5);
+  if (w.round === 3) paintTiles(w);
   for (const p of w.bodies) {
+    if (!p.alive) continue;
     const d = Math.hypot(p.x, p.y);
     switch (w.round) {
       case 1:
@@ -97,18 +150,6 @@ export function tickRush(w, inputs, dt, fx) {
       case 2:
         if (tick && range(p, spotlight(t)) < 74) p.points++;
         break;
-      case 3: {
-        const i = tiles.findIndex(
-          (q) => Math.abs(q.x - p.x) < 26 && Math.abs(q.y - p.y) < 26,
-        );
-        if (i >= 0 && w.field[i] !== p.id) {
-          const old = w.field[i];
-          if (old >= 0) w.bodies[old].points--;
-          w.field[i] = p.id;
-          p.points++;
-        }
-        break;
-      }
       case 4:
         if (
           t > p.flag &&
@@ -116,7 +157,7 @@ export function tickRush(w, inputs, dt, fx) {
         ) {
           p.flag = t + 0.9;
           p.points = Math.max(0, p.points - 1);
-          fx("hit", p);
+          fx("laser", p);
         }
         break;
       case 5:
@@ -136,7 +177,6 @@ export function tickRush(w, inputs, dt, fx) {
           w.lock = t + 1;
           fx("prize", p);
         }
-        if (tick && w.holder === p.id) p.points++;
         break;
       case 7:
         if (
@@ -158,6 +198,8 @@ export function tickRush(w, inputs, dt, fx) {
         if (tick && Math.abs(d - tide(t)) < 40) p.points++;
     }
   }
+  // Settle all transfers before awarding the single possession point.
+  if (w.round === 6 && tick && w.holder >= 0) w.bodies[w.holder].points++;
   if (t >= duration) w.winner = -1; // The room ranks the submitted event totals.
 }
 

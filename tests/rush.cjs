@@ -38,6 +38,19 @@ const assert = require("node:assert/strict");
     await guest.keyboard.down("ArrowRight");
     await guest.click("#dash");
     await guest.keyboard.up("ArrowRight");
+    const url = guest.url();
+    const guestPresent = (alive) =>
+      owner.waitForFunction(
+        (expected) =>
+          JSON.parse(sessionStorage.getItem("party-arcade"))?.world.bodies[1]
+            .alive === expected,
+        alive,
+      );
+    await guest.goto("about:blank");
+    await guestPresent(false);
+    await guest.goto(url);
+    await guestPresent(true);
+    await guest.waitForSelector(".ko-handheld[data-cue=go]");
     await guest.waitForSelector(".ko-verdict", { timeout: 28000 });
     await owner.waitForSelector('[aria-label="Limelight arena"]');
     await guest.waitForSelector('[aria-label="Limelight arena"]');
