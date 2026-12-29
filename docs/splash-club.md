@@ -1,6 +1,8 @@
 # Splash Club
 
-Crown Chase, Ink Rink and High Tide share the Party Rush simulation. An orthographic camera projects the circular wall and player centers onto the dock. The white crest marks the wave contact line. The foam trails it. Scores, jumps and transfers come from the same clock and snapshots as the 2D arena.
+Crown Chase, Ink Rink and High Tide share the Party Rush simulation. An orthographic camera projects the circular wall and player centers onto three stages — a castle garden, an art table and a floating dock. The white crest marks the wave contact line. The foam trails it. Scores, jumps and transfers come from the same clock and snapshots as the 2D arena.
+
+Ink Rink scores the same circular paint mask it renders. The host samples every brush together at 24 Hz. Overlapping claims leave the previous color intact. Each new mark resists repainting for 24 samples. Scores are tenths of a percent of the full canvas. A three-character brush sample encodes the position and dash width. The relay sends six recent samples per player and a complete history every half second. At eight players the full history fits in 11,520 characters. Host checkpoints retain this history so a reload reproduces the score, wet paint and stolen area.
 
 Run `node --test tests/rush.test.mjs tests/arcade.test.mjs` and, with Playwright and Chromium available, `node tests/splash.cjs`. Set `SHOTS` to an existing directory to capture the phone and TV fixtures. These exercise rendering and snapshot handling. Check responsiveness and crowd readability with real players on phones before tuning the games.
 

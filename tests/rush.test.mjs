@@ -1,3 +1,4 @@
+import { paintMask, coverage } from "../assets/party/paint.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { matchAction, route } from "../arcade.mjs";
@@ -67,19 +68,16 @@ test("moving zones, paint theft and laser immunity", () => {
   );
   const ink = place(3, 0, 0);
   advance(ink);
+  const center = 130 * 261 + 130;
   ink.bodies[0].x = 104;
   ink.bodies[1].y = 0;
-  advance(ink);
-  assert.deepEqual(
-    ink.bodies.map((p) => p.points),
-    [2, 1],
-  );
-  ink.time = 1.1;
-  advance(ink);
-  assert.deepEqual(
-    ink.bodies.map((p) => p.points),
-    [1, 2],
-  );
+  for (let i = 0; i < 105; i++) advance(ink);
+  assert.equal(paintMask(ink).owner[center], 1);
+  const before = ink.bodies[0].points;
+  for (let i = 0; i < 20; i++) advance(ink);
+  assert.equal(paintMask(ink).owner[center], 2);
+  assert(ink.bodies[0].points < before);
+  assert(ink.bodies[1].points > ink.bodies[0].points);
   const laser = place(4, 100, 0);
   advance(laser);
   advance(laser);
@@ -179,11 +177,9 @@ test("contested paint remains neutral or with its previous owner", () => {
       advance(w);
       w.bodies[1 - owner].alive = true;
     }
-    for (let i = 0; i < 60; i++) advance(w);
-    assert.deepEqual(
-      w.bodies.map((p) => p.points),
-      [+(owner === 0), +(owner === 1)],
-    );
+    for (let i = 0; i < 150; i++) advance(w);
+    assert.equal(paintMask(w).owner[130 * 261 + 130], owner + 1);
+    assert(w.bodies.every((p) => p.points > 0));
   }
 });
 
@@ -208,10 +204,8 @@ test("offline players cannot contest paint or steal the crown and drop it on dis
   Object.assign(ink.bodies[1], { x: 24.5, y: 0 });
   syncRushPlayers(ink, offline);
   advance(ink);
-  assert.deepEqual(
-    ink.bodies.map((p) => p.points),
-    [1, 0],
-  );
+  assert.equal(ink.bodies[1].points, 0);
+  assert.equal(paintMask(ink).owner[130 * 261 + 130], 1);
 });
 
 test("laser damage is distinct from a two-player collision", () => {
@@ -542,8 +536,78 @@ test("guests see one-second paint protection even after reconnecting", () => {
     guest = rush(2, 3);
   advance(host);
   readRush(guest, rushFrame(host));
-  assert.deepEqual(guest.field, host.field);
-  assert(guest.wet[guest.field.indexOf(0)] > 0.95);
+  assert.deepEqual(paintMask(guest).owner, paintMask(host).owner);
+  assert.equal(paintMask(guest).wet[130 * 261 + 130], 24);
+});
+
+test("a wider dash paints more area and staying still cannot farm coverage", () => {
+  const slow = place(3, 0, 0),
+    dash = place(3, 0, 0);
+  advance(slow);
+  advance(dash, () => ({ ...idle(), pressed: true }));
+  const score = slow.bodies[0].points;
+  assert(dash.bodies[0].points > score);
+  for (let i = 0; i < 240; i++) advance(slow);
+  assert.equal(slow.bodies[0].points, score);
+  assert.equal(coverage(123), "12.3%");
+});
+
+test("full and incremental strokes restore eight brushes within the relay budget", () => {
+  const w = rush(8, 3),
+    guest = rush(8, 3);
+  const room = {
+    rush: true,
+    phonesOnly: true,
+    phase: "playing",
+    turn: 7,
+    round: 10,
+    order: Array(10).fill(3),
+    host: "A",
+    players: w.bodies.map((p) => ({
+      token: p.id ? "B" + p.id : "A",
+      score: 0,
+    })),
+  };
+  const packet = (arena) => ({ type: "arena", turn: 7, arena });
+  w.time = 0;
+  let last = -1;
+  for (let i = 0; i < 2400; i++) {
+    advance(w, (id) => ({
+      x: Math.sin(i / 50 + id),
+      y: Math.cos(i / 80 - id),
+      pressed: i % 240 === 0,
+    }));
+    if (i % 6) continue;
+    const frame = rushFrame(w, last);
+    last = w.time;
+    assert(route(room, 0, packet(frame))?.broadcast);
+    if (i % 60 === 0) continue;
+    readRush(guest, frame);
+    if (i % 120 === 54)
+      assert.deepEqual(paintMask(guest).owner, paintMask(w).owner);
+  }
+  const full = rushFrame(w);
+  assert(JSON.stringify(packet(full)).length < 16384);
+  assert(route(room, 0, packet(full)));
+  assert(!route(room, 1, packet(full)));
+  for (const bad of ["!", "A", full.at(-1) + "AAA".repeat(8), 0])
+    assert(!route(room, 0, packet([...full.slice(0, -1), bad])));
+  const rejoin = rush(8, 3);
+  readRush(rejoin, full);
+  const saved = JSON.parse(JSON.stringify(w));
+  for (const restored of [rejoin, saved]) {
+    assert.deepEqual(paintMask(restored).owner, paintMask(w).owner);
+    assert.deepEqual(paintMask(restored).wet, paintMask(w).wet);
+  }
+  const finish = (score) =>
+    matchAction(room, {
+      type: "finish",
+      turn: 7,
+      scores: [score, 200, 0, 0, 0, 0, 0, 0],
+    });
+  assert(!finish(1001));
+  assert(finish(650));
+  assert.deepEqual(room.recap.winners, [0]);
 });
 
 test("a ghost returns, a rainbow scores three and the giant star can only be claimed once", () => {

@@ -53,7 +53,7 @@ Use the stick or arrows to steer. The button or Space performs the action shown.
 Main Cup includes all ten events below.
 
 - **Star Scramble** gives 1 per star, 3 for a rainbow star and 5 for the giant star in the last five seconds.
-- **Ink Rink** counts tiles at the buzzer. Dash to paint a wider strip. Wet tiles resist theft for one second.
+- **Ink Rink** rewards the most canvas covered at the buzzer. Steer to paint a trail, dash to widen it and paint over rivals once their color dries after one second.
 - **Laser Sweep** starts with six hearts. The beam reverses and doubles. After losing all hearts, return with one after two seconds. Offline players still take damage.
 - **Package Panic** scores deliveries to the moving truck. Dash into carriers to knock boxes loose. Heavy boxes slow you down and pay triple.
 - **Crown Chase** scores possession. The closest challenger steals after the one-second lock. Long reigns slow the holder.

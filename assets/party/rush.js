@@ -1,3 +1,4 @@
+import { paintFrame, readPaint, paintStep, drawPaint } from "./paint.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 
 // Each event uses the same stick, dash and banked walls. The host alone
@@ -6,7 +7,7 @@ import { boardStep, drawBoard, soloBoard } from "./festival.js";
 export const events = [
   ["Star Scramble", "Grab gold stars. Rainbow +3, giant +5!"],
   ["Spotlight Showdown", "Stay in the light. Gold pays double!"],
-  ["Ink Rink", "Paint tiles. Dash wider. Fresh paint locks for 1s."],
+  ["Ink Rink", "Cover the most canvas! Dash wider. Wet paint locks for 1s."],
   ["Laser Sweep", "Dodge the beam and core. Watch for reversals!"],
   ["Package Panic", "Bring boxes to the truck. Dash to steal. Big boxes ×3!"],
   ["Crown Chase", "Bump to steal. Long reigns slow you down."],
@@ -26,10 +27,6 @@ const tau = Math.PI * 2;
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
 const range = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const pads = Array.from({ length: 6 }, (_, i) => polar((i * tau) / 6, 167));
-export const tiles = [];
-for (let x = -4; x <= 4; x++)
-  for (let y = -4; y <= 4; y++)
-    if (Math.hypot(x, y) <= 4.5) tiles.push({ x: x * 52, y: y * 52 });
 const spots = Array.from({ length: 12 }, (_, i) =>
   polar((i * tau) / 12, i % 2 ? 204 : 103),
 );
@@ -108,8 +105,8 @@ function chooseHolder(w, fx) {
   w.lock = w.time + 1;
   fx(w.round === 6 ? "steal" : "prize", p);
 }
-const slots = tiles.length;
-export const rushLength = (n) => 2 + 9 * n + 3 + slots;
+const slots = 69; // Fixed field size for the other events.
+export const rushLength = (n, event) => 2 + 9 * n + 3 + (event === 3 ? 2 : slots);
 export function rush(n, round) {
   const w = arena(n, round);
   Object.assign(w, {
@@ -130,7 +127,7 @@ export function rush(n, round) {
     w.holder = Math.floor(Math.random() * n);
     w.blast = 3 + Math.random() * 2;
   }
-  if (round === 3) w.wet = Array(slots).fill(0);
+  if (round === 3) w.paint = "";
   if (round === 7) {
     w.field[0] = w.seed;
     for (let i = 1; i < 5; i++)
@@ -184,20 +181,14 @@ export function syncRushPlayers(w, players) {
   }
 }
 
-export function rushFrame(w) {
+export function rushFrame(w, previousTime) {
   return [
     ...snapshot(w),
     w.seed,
     w.holder,
     w.lock,
     ...w.bodies.flatMap((p) => [p.points, p.flag]),
-    // Tile owner occupies the low three bits. Include the protection
-    // deadline at the relay rate so rejoining players see wet paint too.
-    ...(w.round === 3
-      ? w.field.map((owner, i) =>
-          owner < 0 ? -1 : owner + 8 * Math.round(w.wet[i] * 25),
-        )
-      : w.field),
+    ...(w.round === 3 ? paintFrame(w, previousTime) : w.field),
   ];
 }
 export function readRush(w, frame) {
@@ -210,37 +201,8 @@ export function readRush(w, frame) {
     p.points = frame[i++];
     p.flag = frame[i++];
   }
-  w.field = frame.slice(i);
-  if (w.round === 3)
-    w.field = w.field.map((value, i) => {
-      w.wet[i] = value < 0 ? 0 : Math.floor(value / 8) / 25;
-      return value < 0 ? -1 : value % 8;
-    });
-}
-function paintTiles(w, fx) {
-  const claims = new Map();
-  for (const p of w.bodies) {
-    if (!p.alive) continue;
-    const width = p.cool > 1.3 ? 48 : 26;
-    tiles.forEach((q, i) => {
-      if (Math.abs(q.x - p.x) < width && Math.abs(q.y - p.y) < width)
-        claims.set(i, claims.has(i) ? null : p);
-    });
-  }
-  // Contested tiles keep their previous owner, including unclaimed tiles.
-  for (const [i, p] of claims) {
-    const old = w.field[i];
-    if (!p || old === p.id || w.wet[i] > w.time) continue;
-    w.wet[i] = w.time + 1;
-    if (old >= 0) p.feat++;
-    if (!(w.time < p.splash)) {
-      p.splash = w.time + 0.15;
-      fx("tick", p);
-    }
-    if (old >= 0) w.bodies[old].points--;
-    w.field[i] = p.id;
-    p.points++;
-  }
+  if (w.round === 3) readPaint(w, frame);
+  else w.field = frame.slice(i);
 }
 
 function drop(w, p) {
@@ -373,7 +335,7 @@ export function tickRush(w, inputs, dt, fx) {
   const t = w.time;
   if (t < 0) return;
   const tick = Math.floor(t * 5) !== Math.floor((t - dt) * 5);
-  if (w.round === 3) paintTiles(w, fx);
+  if (w.round === 3) paintStep(w, fx);
   if (w.round === 6) chooseHolder(w, fx);
   if (w.round === 15) fuse(w, fx);
   const recall = w.round === 7 && t >= dt ? memory(t - dt) : null;
@@ -519,24 +481,10 @@ export function drawRush(w, c, disk, text, colors, me) {
       if ((t >= 5 && t < 6) || (t >= 10 && t < 11))
         label(t < 6 ? "SPLIT!" : "GOLD!", { x: 0, y: -200 });
       break;
-    case 3: {
-      tiles.forEach((q, i) => {
-        c.fillStyle = colors[w.field[i]] ?? "#ffffff24";
-        c.fillRect(q.x - 24, q.y - 24, 48, 48);
-        if (w.field[i] >= 0) label(w.field[i] + 1, q, 19, "white");
-        if (w.wet?.[i] > t) {
-          c.strokeStyle = "white";
-          c.strokeRect(q.x - 23, q.y - 23, 46, 46);
-        }
-      });
-      let x = -175;
-      for (const p of w.bodies) {
-        c.fillStyle = colors[p.id];
-        c.fillRect(x, 264, p.points * 5, 9);
-        x += p.points * 5;
-      }
+    case 3:
+      disk(0,0,260,"#fff4db");
+      drawPaint(w,c,colors);
       break;
-    }
     case 4:
       disk(0, 0, 75, "#ff356f85", "#fff", 3);
       for (let arm = 0; arm < (t >= 13 ? 2 : 1); arm++) {

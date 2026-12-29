@@ -1,5 +1,6 @@
 import * as T from "../vendor/three.min.js";
-import { events, tiles, jumping, swell } from "./rush.js";
+import { coverage, drawPaint } from "./paint.js";
+import { events, jumping, swell } from "./rush.js";
 
 // A fixed orthographic view keeps stick directions and the banked wall aligned.
 // The world stays in simulation units. Only bear models use toy-scale units.
@@ -164,37 +165,112 @@ export function splash(canvas, world, palette, me) {
   crown.visible = world.round === 6;
   for (const p of world.bodies) player(p.x, p.y, p.id);
 
-  // Striped floats, mooring posts and pennants frame the playable disk.
-  drum(0, -20, 0, 271, 27, "#ff543e");
-  drum(0, -6, 0, 269, 10, "#fff5da");
-  around(42, 267, (x, z, a, i) => {
-    box(x, 1, z, 39.6, 12, 14, i % 2 ? "#ff5546" : "#fff7de", 4).rotation.y = a;
-  });
-  for (const s of [-1, 1]) {
-    for (const z of [-160, 160]) {
-      const x = s * 279;
-      drum(x, -20, z, 10, 60, "#93542d");
-      ring(x, 6, z, 14, 5, "#ff5336");
-      ring(x, -4, z, 14, 4, "white");
-    }
-    drum(196 * s, -5, -274, 3, 110, "#985f40");
-  }
-  for (let i = -5; i <= 5; i++) {
-    const flag = mesh(
-      new T.ConeGeometry(18, 31, 3),
-      i % 2 ? "#fff5da" : "#ff5336",
-      i * 35,
-      14 + i * i,
-      -274,
-    );
-    flag.rotation.z = Math.PI;
-  }
   const water = add(new T.Group(), 0, -40, 0);
-  for (let i = 0; i < 85; i++) {
-    const x = rand() * 680 - 340,
-      z = rand() * 810 - 405;
-    if (Math.hypot(x, z) > 272)
-      ball(x, 0, z, 6 + rand() * 20, 1, 2, "#a3f8f6", water, true);
+  if (ink) studio();
+  else if (tide) dock();
+  else garden();
+
+  function garden() {
+    scene.background = new T.Color("#99ddbc");
+    drum(0, -25, 0, 275, 38, "#b96844");
+    ring(0, -9, 0, 268, 9, "#ffd655");
+    around(50, 271, (x, z, a, i) => {
+      ball(x, 0, z, 19, 12, 19, i % 2 ? "#208963" : "#31af69");
+      if (i % 3 === 0) ball(x, 12, z, 6, 5, 6, i % 2 ? "#ff6078" : "#ffefaa");
+    });
+    for (const s of [-1, 1]) {
+      for (const z of [-184, 188]) {
+        const x = 261 * s;
+        drum(x, -9, z, 34, 94, "#fff1cd", 12);
+        drum(x, 31, z, 38, 11, "#ffc65c", 12);
+        mesh(new T.ConeGeometry(42, 72, 12), "#9351c9", x, 71, z);
+        ball(x, 110, z, 7, 7, 7, "#ffcf34");
+        box(x, 6, z + 33, 12, 24, 4, "#593567", 2);
+      }
+    }
+    around(24, 334, (x, z, a, i) => {
+      if (Math.abs(x) > 215 && Math.abs(z) > 120) return;
+      ball(x, -33, z, 59, 52, 58, i % 2 ? "#48ba85" : "#61c589");
+      ball(x - 14, -6, z, 32, 30, 32, "#9bde79");
+    });
+  }
+
+  function studio() {
+    scene.background = new T.Color("#ecaa74");
+    for (let j = -7; j <= 7; j++)
+      box(0, -52, j * 60, 700, 12, 59, j % 2 ? "#ea9d6f" : "#ffc48c", 3);
+    drum(0, -19, 0, 275, 32, "#ae6a4a");
+    ring(0, -2, 0, 266, 8, "#fff1d6");
+    const paints = [
+      "#ff646c",
+      "#3988ff",
+      "#ffd342",
+      "#22bf98",
+      "#be66fc",
+      "#ff7946",
+    ];
+    paints.forEach((color, i) => {
+      const x = (i % 2 ? 1 : -1) * (i < 2 ? 207 : 282),
+        z = [-253, -253, -86, 95, 139, -161][i];
+      drum(x, -22, z, 29, 44, "#fff3db", 24);
+      drum(x, -19, z, 30, 23, color, 24);
+      drum(x, 0, z, 27, 4, color, 24);
+      ring(x, 2, z, 28, 3, "#ffffff");
+      for (let j = 0; j < 5; j++) {
+        const a = i + j * 0.7;
+        ball(
+          x + Math.cos(a) * 40,
+          -44,
+          z + Math.sin(a) * 44,
+          3 + j,
+          2,
+          4 + j,
+          color,
+        );
+      }
+    });
+    for (const s of [-1, 1]) {
+      const brush = add(new T.Group(), s * 188, -23, 277);
+      brush.rotation.y = s > 0 ? 0.89 : Math.PI - 0.89;
+      drum(0, 0, 0, 8, 125, "#38416c", 12, brush).rotation.z = Math.PI / 2;
+      box(68, 0, 0, 35, 16, 37, "#dbdbe8", 3, brush);
+      box(103, 0, 0, 39, 13, 36, s < 0 ? "#fc527c" : "#26aed4", 5, brush);
+    }
+  }
+  function dock() {
+    // Striped floats, mooring posts and pennants frame the playable disk.
+    drum(0, -20, 0, 271, 27, "#ff543e");
+    drum(0, -6, 0, 269, 10, "#fff5da");
+    around(42, 267, (x, z, a, i) => {
+      box(x, 1, z, 39.6, 12, 14, i % 2 ? "#ff5546" : "#fff7de", 4).rotation.y =
+        a;
+    });
+    for (const s of [-1, 1]) {
+      for (const z of [-160, 160]) {
+        const x = s * 279;
+        drum(x, -20, z, 10, 60, "#93542d");
+        ring(x, 6, z, 14, 5, "#ff5336");
+        ring(x, -4, z, 14, 4, "white");
+      }
+      drum(196 * s, -5, -274, 3, 110, "#985f40");
+    }
+    for (let i = -5; i <= 5; i++) {
+      const flag = mesh(
+        new T.ConeGeometry(18, 31, 3),
+        i % 2 ? "#fff5da" : "#ff5336",
+        i * 35,
+        14 + i * i,
+        -274,
+      );
+      flag.rotation.z = Math.PI;
+    }
+
+    for (let i = 0; i < 85; i++) {
+      const x = rand() * 680 - 340,
+        z = rand() * 810 - 405;
+      if (Math.hypot(x, z) > 272)
+        ball(x, 0, z, 6 + rand() * 20, 1, 2, "#a3f8f6", water, true);
+    }
   }
 
   // Keep the foam behind the scoring line so the leading edge stays precise.
@@ -276,39 +352,17 @@ export function splash(canvas, world, palette, me) {
   d.arc(0, 0, 260, 0, tau);
   d.clip();
   function deckArt(t) {
-    d.fillStyle = ink ? "#315779" : "#cb8547";
-    d.fillRect(-260, -260, 520, 520);
-    for (let j = 0; j < 17; j++) {
-      d.fillStyle = ink
-        ? j % 2
-          ? "#48799e"
-          : "#427099"
-        : j % 2
-          ? "#ffda99"
-          : "#ffcc87";
-      d.fillRect(-260, j * 31 - 260, 520, 30);
-    }
     if (ink) {
-      d.font = "bold 22px system-ui";
-      d.textAlign = "center";
-      d.textBaseline = "middle";
-      tiles.forEach(({ x, y }, i) => {
-        const id = world.field[i];
-        d.beginPath();
-        d.roundRect(x - 25, y - 25, 50, 50, 7);
-        d.fillStyle = palette[id] ?? "#c1e6ec";
-        d.fill();
-        if (world.wet[i] > t) {
-          d.lineWidth = 4;
-          d.strokeStyle = "white";
-          d.stroke();
-        }
-        if (id >= 0) {
-          d.fillStyle = "#162947";
-          d.fillText(id + 1, x, y);
-        }
-      });
+      d.fillStyle = "#fff8dc";
+      d.fillRect(-260, -260, 520, 520);
+      drawPaint(world, d, palette);
     } else if (tide) {
+      d.fillStyle = "#cb8547";
+      d.fillRect(-260, -260, 520, 520);
+      for (let j = 0; j < 17; j++) {
+        d.fillStyle = j % 2 ? "#ffda99" : "#ffcc87";
+        d.fillRect(-260, j * 31 - 260, 520, 30);
+      }
       wave(t);
       const { r, i } = swell(t);
       d.beginPath();
@@ -331,7 +385,19 @@ export function splash(canvas, world, palette, me) {
       d.lineWidth = 6;
       d.stroke();
     } else {
+      d.save();
+      d.rotate(0.32);
+      for (let i = -7; i < 7; i++)
+        for (let j = -7; j < 7; j++) {
+          d.fillStyle = (i + j) % 2 ? "#97d663" : "#a8e36f";
+          d.fillRect(i * 58, j * 58, 59, 59);
+        }
+      d.restore();
       d.strokeStyle = "#fff4d9";
+      d.lineWidth = 3;
+      d.beginPath();
+      d.arc(0, 0, 245, 0, tau);
+      d.stroke();
       d.lineWidth = 4;
       d.beginPath();
       d.arc(0, 0, 51, 0, tau);
@@ -446,14 +512,24 @@ export function splash(canvas, world, palette, me) {
       );
       if (p === king || p.id === me)
         chip(x, 284, gap, 52, p === king ? "#ffcc30" : "white");
-      chip(x, 284, gap - 4, 46, navy);
-      chip(x - gap / 2 + 20, 284, 29, 29, color);
-      c.fillStyle = navy;
-      c.font = "900 20px system-ui";
-      c.fillText(p.id + 1, x - gap / 2 + 20, 285);
-      c.fillStyle = "white";
-      c.font = "900 25px system-ui";
-      c.fillText(p.points, x + 15, 285, gap - 41);
+      if (ink && alive.length > 5) {
+        chip(x, 284, gap - 4, 48, navy);
+        c.fillStyle = color;
+        c.font = "900 17px system-ui";
+        c.fillText("#" + (p.id + 1), x, 273);
+        c.fillStyle = "white";
+        c.font = "900 21px system-ui";
+        c.fillText(coverage(p.points), x, 295, gap - 9);
+      } else {
+        chip(x, 284, gap - 4, 46, navy);
+        chip(x - gap / 2 + 20, 284, 29, 29, color);
+        c.fillStyle = navy;
+        c.font = "900 20px system-ui";
+        c.fillText(p.id + 1, x - gap / 2 + 20, 285);
+        c.fillStyle = "white";
+        c.font = "900 25px system-ui";
+        c.fillText(ink ? coverage(p.points) : p.points, x + 15, 285, gap - 41);
+      }
     });
     return true;
   }

@@ -1,3 +1,4 @@
+import { validPaint } from "./assets/party/paint.js";
 import { rushLength } from "./assets/party/rush.js";
 import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 
@@ -8,10 +9,13 @@ export function route(s, me, m) {
   const host = me === -1 || (s.phonesOnly && s.players[me]?.token === s.host);
   // Only the simulating phone can publish the ring and bot positions.
   if (host && s.phonesOnly && m.type === "arena") {
+    const event = s.rush && (s.order?.[s.round - 1] ?? s.round);
+    const ink = event === 3;
     if (
       Array.isArray(m.arena) &&
-      m.arena.length === (s.rush ? rushLength(s.players.length) : s.duck ? frameLength(s.players.length) : 2 + 7 * s.players.length) &&
-      m.arena.every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
+      m.arena.length === (s.rush ? rushLength(s.players.length, event) : s.duck ? frameLength(s.players.length) : 2 + 7 * s.players.length) &&
+      (!ink || validPaint(m.arena, s.players.length)) &&
+      (ink ? m.arena.slice(0, -2) : m.arena).every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
     )
       return { broadcast: true, data: { arena: m.arena, turn: s.turn } };
     return;
@@ -153,7 +157,7 @@ export function matchAction(s, m, connected) {
       !Array.isArray(scores) ||
       scores.length !== s.players.length ||
       !scores.every(
-        (n) => Number.isInteger(n) && n >= 0 && n <= ([2, 10, 13].includes(event) ? 500 : 120),
+        (n) => Number.isInteger(n) && n >= 0 && n <= (event === 3 ? 1000 : [2, 10, 13].includes(event) ? 500 : 120),
       )
     )
       return false;

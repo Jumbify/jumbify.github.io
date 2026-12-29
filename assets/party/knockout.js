@@ -1,3 +1,4 @@
+import { coverage } from "./paint.js";
 import { soloBoard, actionNames } from "./festival.js";
 import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import {
@@ -199,7 +200,7 @@ function painter(canvas, world, players, me, colors) {
       try {
         rendered = club.draw(c, text, struck);
         if (!rendered) fallback("WebGL context lost");
-        else if (!canvas.dataset.splash) canvas.dataset.splash = "ready";
+        else if (!canvas.dataset.splash) canvas.dataset.splash = String(world.round);
       } catch (error) {
         fallback(error);
       }
@@ -325,7 +326,7 @@ function painter(canvas, world, players, me, colors) {
                     ? "♥ "
                     : "";
         text(
-          "#" + (p.id + 1) + "  " + mark + p.points,
+          "#" + (p.id + 1) + "  " + mark + (world.round === 3 ? coverage(p.points) : p.points),
           0,
           p.y < -205 ? 43 : -43,
           21,
@@ -418,7 +419,7 @@ export function knockout(room, g, send, escape) {
     function eventResult(i) {
       if (!g.rush || final) return "";
 
-      return `<strong class="rush-score">${g.recap.scores[i]}</strong>`;
+      return `<strong class="rush-score">${event === 3 ? coverage(g.recap.scores[i]) : g.recap.scores[i]}</strong>`;
     }
     const rows = seats
       .sort((a, b) => (position(a) || Infinity) - (position(b) || Infinity))
@@ -450,7 +451,7 @@ export function knockout(room, g, send, escape) {
         const line = document.createElement("p");
         const units = {
           "Public Enemy": "steals",
-          "Paint Menace": "repaints",
+          "Paint Menace": "% repainted",
           Butterfingers: "drops",
           "Human Cannonball": "collisions",
           "Clutch Performer": "places gained",
@@ -694,7 +695,11 @@ export function knockout(room, g, send, escape) {
     if (type === "note") return tone(330 * 2 ** (p.id / 6), 330 * 2 ** (p.id / 6), 0.22);
     if (type === "beep") return tone(420, 600, 0.16);
     if (type === "tick") {
-      if (world.round === 3) art.burst("paint", p);
+      if (world.round === 3) {
+        if (world.time < p.nextSpray) return;
+        p.nextSpray = world.time + 0.15;
+        art.burst("paint", p);
+      }
       if (p.id === me && p.points % 5 === 1) tone(750, 950, 0.06);
       return;
     }
@@ -743,14 +748,14 @@ export function knockout(room, g, send, escape) {
       if (host && g.rush)
         for (const p of world.bodies) {
           const score = labels[p.id].querySelector("span");
-          const value = !p.alive ? "–" : (event === 4 ? "♥ " : "") + p.points;
+          const value = !p.alive ? "–" : event === 3 ? coverage(p.points) : (event === 4 ? "♥ " : "") + p.points;
           if (score.textContent !== value) score.textContent = value;
         }
       if (g.phonesOnly) {
         updatePad();
         // Cap relay traffic independently of the phone's refresh rate.
         if (world.time - published >= 1 / 25) {
-          send({ type: "arena", arena: g.rush ? rushFrame(world) : snapshot(world), turn });
+          send({ type: "arena", arena: g.rush ? rushFrame(world, published) : snapshot(world), turn });
           published = world.time;
         }
       }

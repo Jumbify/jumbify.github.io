@@ -1001,3 +1001,13 @@ body.arcade[data-phase] #room .ko-handheld:has(canvas[data-splash]) .ko-pad #das
   color: #132744;
   border: 4px solid #fff9e9;
 }
+body.arcade:has(#room canvas[data-splash="6"]) {
+  --day: linear-gradient(#e4ffd1, #74cea3) fixed;
+  --night: linear-gradient(#20384c, #215441) fixed;
+  --edge: #8836a3;
+}
+body.arcade:has(#room canvas[data-splash="3"]) {
+  --day: linear-gradient(#fff3d1, #ffc498) fixed;
+  --night: linear-gradient(#322339, #65344a) fixed;
+  --edge: #b53149;
+}
