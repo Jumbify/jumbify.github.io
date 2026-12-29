@@ -1,3 +1,4 @@
+import { dockRadius, swimming, protectedLanding } from "./tide.js";
 export function arena(count, round) {
   const bodies = Array.from({ length: count }, (_, id) => {
     const angle = (id / count) * Math.PI * 2 + round * 0.61;
@@ -20,8 +21,14 @@ export function step(world, inputs, dt, fx = () => {}) {
   if (world.winner !== null) return;
   world.time += dt;
   if (world.time < 0) return;
-  world.radius = world.round ? 260 : Math.max(0, 260 - Math.max(0, world.time - 4) * 8);
-  const live = world.bodies.filter((p) => p.alive);
+  if (world.round === 9) world.radius = dockRadius(world.time);
+  else world.radius = world.round ? 260 : Math.max(0, 260 - Math.max(0, world.time - 4) * 8);
+  const live = world.bodies.filter((p) => {
+    if (!p.alive) return false;
+    if (!swimming(world, p)) return true;
+    inputs(p.id); // Drain presses while off the dock.
+    return false;
+  });
   for (const p of live) {
     const { x, y, pressed } = inputs(p.id);
     if (Math.hypot(x, y) > 0.1) p.face = Math.atan2(y, x);
@@ -47,7 +54,7 @@ export function step(world, inputs, dt, fx = () => {}) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
-  const solid = live.filter((p) => !p.ghost && world.round !== 7);
+  const solid = live.filter((p) => !p.ghost && world.round !== 7 && !protectedLanding(world, p));
   for (let i = 0; i < solid.length; i++)
     for (const b of solid.slice(i + 1)) {
       const a = solid[i],
@@ -64,7 +71,9 @@ export function step(world, inputs, dt, fx = () => {}) {
       b.y += ny * over;
       const impact = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
       if (impact <= 0) continue;
-      const impulse = impact * 0.97;
+      // A running shoulder check gives an extra shove without amplifying
+      // high-speed chain collisions after a wave hit.
+      const impulse = impact * 0.97 + (world.round === 9 && impact > 85 && impact < 300 ? 70 : 0);
       a.vx -= nx * impulse;
       a.vy -= ny * impulse;
       b.vx += nx * impulse;
@@ -75,6 +84,7 @@ export function step(world, inputs, dt, fx = () => {}) {
       }
       if (impact > 80) fx("hit", a);
     }
+  if (world.round === 9) return;
   if (world.round) {
     for (const p of live) {
       const d = Math.hypot(p.x, p.y);

@@ -58,7 +58,7 @@ Main Cup includes all ten events below.
 - **Package Panic** scores deliveries to the moving truck. Dash into carriers to knock boxes loose. Heavy boxes slow you down and pay triple.
 - **Crown Chase** scores possession. The closest challenger steals after the one-second lock. Long reigns slow the holder.
 - **Flash Floor** shows two symbols, then three. Recall each at the beep or lock on a pad with more than a second left for double.
-- **High Tide** scores jumps over incoming waves. Every third consecutive jump earns a bonus.
+- **High Tide** gives one point per wave cleared and a bonus every third consecutive clear. Jump at the white crest or get swept back. Run into rivals to shove them off the shrinking dock. A fall costs one point (minimum zero) and breaks your streak. You return after one second with brief protection. The last five seconds bring two pairs of crossing waves. Clear both fronts together near the center for two points.
 - **Pin Pop** rewards consecutive successful dashes up to ×3 and extra pins in a dash. A miss resets the combo.
 - **Balloon Business** runs four heats. Pump repeatedly and pause for 0.8 seconds to bank. A burst loses that heat.
 - **Quick Draw** has four heats. Tap on green GO for speed points. An early tap forfeits the heat.

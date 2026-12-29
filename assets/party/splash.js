@@ -1,6 +1,13 @@
 import * as T from "../vendor/three.min.js";
 import { coverage, drawPaint } from "./paint.js";
-import { events, jumping, swell } from "./rush.js";
+import { events } from "./rush.js";
+import {
+  crests,
+  jumping,
+  swimming,
+  protectedLanding,
+  stormStart,
+} from "./tide.js";
 
 // A fixed orthographic view keeps stick directions and the banked wall aligned.
 // The world stays in simulation units. Only bear models use toy-scale units.
@@ -165,6 +172,7 @@ export function splash(canvas, world, palette, me) {
   crown.visible = world.round === 6;
   for (const p of world.bodies) player(p.x, p.y, p.id);
 
+  const raft = add(new T.Group(), 0, 0, 0);
   const water = add(new T.Group(), 0, -40, 0);
   if (ink) studio();
   else if (tide) dock();
@@ -239,11 +247,20 @@ export function splash(canvas, world, palette, me) {
   }
   function dock() {
     // Striped floats, mooring posts and pennants frame the playable disk.
-    drum(0, -20, 0, 271, 27, "#ff543e");
-    drum(0, -6, 0, 269, 10, "#fff5da");
+    drum(0, -20, 0, 271, 27, "#ff543e", 80, raft);
+    drum(0, -6, 0, 269, 10, "#fff5da", 80, raft);
     around(42, 267, (x, z, a, i) => {
-      box(x, 1, z, 39.6, 12, 14, i % 2 ? "#ff5546" : "#fff7de", 4).rotation.y =
-        a;
+      box(
+        x,
+        1,
+        z,
+        39.6,
+        12,
+        14,
+        i % 2 ? "#ff5546" : "#fff7de",
+        4,
+        raft,
+      ).rotation.y = a;
     });
     for (const s of [-1, 1]) {
       for (const z of [-160, 160]) {
@@ -268,7 +285,7 @@ export function splash(canvas, world, palette, me) {
     for (let i = 0; i < 85; i++) {
       const x = rand() * 680 - 340,
         z = rand() * 810 - 405;
-      if (Math.hypot(x, z) > 272)
+      if (Math.hypot(x, z) > 180)
         ball(x, 0, z, 6 + rand() * 20, 1, 2, "#a3f8f6", water, true);
     }
   }
@@ -281,26 +298,23 @@ export function splash(canvas, world, palette, me) {
   const transform = new T.Matrix4();
   let bubbles;
   if (tide) {
-    bubbles = new T.InstancedMesh(sphere, mat("#faffff"), foam.length);
+    bubbles = new T.InstancedMesh(sphere, mat("#faffff"), 2 * foam.length);
     bubbles.frustumCulled = false;
     scene.add(bubbles);
   }
-  function wave(t) {
-    const { r, i } = swell(t);
-    const direction = i % 3,
-      v = r * 2 - 260;
+  function wave(t, { r, direction, line: v, storm, sign }) {
     d.save();
     d.beginPath();
     d.rect(-260, -260, 520, 520);
     if (!direction) {
       d.moveTo(Math.max(0, r), 0);
       d.arc(0, 0, Math.max(0, r), 0, tau);
-    } else if (direction === 1) d.rect(-260, -260, v + 260, 520);
-    else d.rect(-260, -260, 520, v + 260);
-    d.fillStyle = i === 7 ? "#9448ff91" : "#00bff296";
+    } else if (direction === 1) d.rect(-260 * sign, -260, v + 260 * sign, 520);
+    else d.rect(-260, -260 * sign, 520, v + 260 * sign);
+    d.fillStyle = storm && direction === 2 ? "#9448ff91" : "#00bff296";
     d.fill("evenodd");
     d.restore();
-    bubbles.count = 0;
+
     foam.forEach(({ radius, offset }, index) => {
       const f = index / foam.length,
         a = tau * f,
@@ -308,14 +322,14 @@ export function splash(canvas, world, palette, me) {
       const x = !direction
         ? Math.cos(a) * (r + offset)
         : direction === 1
-          ? v + offset
+          ? v + sign * offset
           : along;
       const z = !direction
         ? Math.sin(a) * (r + offset)
         : direction === 2
-          ? v + offset
+          ? v + sign * offset
           : along;
-      if (r <= 0 || Math.hypot(x, z) >= 257) return;
+      if (r <= 0 || Math.hypot(x, z) >= world.radius - 3) return;
       transform.makeScale(radius, radius, radius);
       transform.setPosition(
         x,
@@ -352,6 +366,16 @@ export function splash(canvas, world, palette, me) {
   d.arc(0, 0, 260, 0, tau);
   d.clip();
   function deckArt(t) {
+    if (tide) {
+      const scale = world.radius / 260;
+      raft.scale.set(scale, 1, scale);
+      scene.background.set(t >= stormStart ? "#2577b4" : "#35cfdf");
+      d.clearRect(-261, -261, 522, 522);
+      d.save();
+      d.beginPath();
+      d.arc(0, 0, world.radius, 0, tau);
+      d.clip();
+    }
     if (ink) {
       d.fillStyle = "#fff8dc";
       d.fillRect(-260, -260, 520, 520);
@@ -363,27 +387,29 @@ export function splash(canvas, world, palette, me) {
         d.fillStyle = j % 2 ? "#ffda99" : "#ffcc87";
         d.fillRect(-260, j * 31 - 260, 520, 30);
       }
-      wave(t);
-      const { r, i } = swell(t);
-      d.beginPath();
-      if (i % 3 === 0) {
-        if (r > 0) d.arc(0, 0, r, 0, tau);
-      } else {
-        const v = r * 2 - 260;
-        if (i % 3 === 1) {
-          d.moveTo(v, -260);
-          d.lineTo(v, 260);
+      bubbles.count = 0;
+      const fronts = crests(t);
+      for (const q of fronts) wave(t, q);
+      for (const { r, direction, line: v, storm } of fronts) {
+        d.beginPath();
+        if (!direction) {
+          if (r > 0) d.arc(0, 0, r, 0, tau);
         } else {
-          d.moveTo(-260, v);
-          d.lineTo(260, v);
+          if (direction === 1) {
+            d.moveTo(v, -260);
+            d.lineTo(v, 260);
+          } else {
+            d.moveTo(-260, v);
+            d.lineTo(260, v);
+          }
         }
+        d.strokeStyle = storm && direction === 2 ? "#9340e9cc" : "#009beedb";
+        d.lineWidth = 32;
+        d.stroke();
+        d.strokeStyle = "white";
+        d.lineWidth = 6;
+        d.stroke();
       }
-      d.strokeStyle = i === 7 ? "#9340e9cc" : "#009beedb";
-      d.lineWidth = i === 7 ? 62 : 32;
-      d.stroke();
-      d.strokeStyle = "white";
-      d.lineWidth = 6;
-      d.stroke();
     } else {
       d.save();
       d.rotate(0.32);
@@ -404,7 +430,7 @@ export function splash(canvas, world, palette, me) {
       d.stroke();
     }
     for (const p of world.bodies) {
-      if (!p.alive) continue;
+      if (!p.alive || swimming(world, p)) continue;
       const ready = tide
         ? 1 - Math.max(0, p.cool - 0.7) / 0.9
         : 1 - p.cool / 1.6;
@@ -417,6 +443,7 @@ export function splash(canvas, world, palette, me) {
       };
       arc(27, "#162947", 4, 1);
       arc(27, "white", 4, ready);
+      if (protectedLanding(world, p)) arc(36, "#75faff", 6, 1);
       if (p.id === me) arc(32, "#162947", 3, 1);
       // The bear faces the camera. A small pointer shows its actual dash heading.
       if (!tide) {
@@ -438,6 +465,7 @@ export function splash(canvas, world, palette, me) {
       if (world.holder === p.id && world.lock > t)
         arc(36, "#ffac00", 7, world.lock - t);
     }
+    if (tide) d.restore();
     map.needsUpdate = true;
   }
 
@@ -451,7 +479,7 @@ export function splash(canvas, world, palette, me) {
     crown.rotation.y = reduced ? 0 : t * 2;
     for (const p of world.bodies) {
       const { base, body, feet } = actors[p.id];
-      base.visible = p.alive;
+      base.visible = p.alive && !swimming(world, p);
       base.position.set(p.x, 0, p.y);
       const speed = Math.hypot(p.vx, p.vy);
       const stride = reduced
@@ -489,6 +517,14 @@ export function splash(canvas, world, palette, me) {
     c.font = "900 32px system-ui";
     c.fillStyle = "white";
     c.fillText(Math.max(0, Math.ceil(20 - t)) + "s", 249, -282);
+    if (tide && t >= stormStart - 1)
+      text(
+        t < stormStart ? "Storm incoming!" : "STORM!",
+        0,
+        -220,
+        30,
+        "#ffe561",
+      );
     if (king && t - world.lock >= 3)
       text(
         "Reign " + Math.floor(t - world.lock + 1) + "s",
@@ -503,13 +539,16 @@ export function splash(canvas, world, palette, me) {
       const x = (i - (alive.length - 1) / 2) * gap;
       const color = palette[p.id];
       const y = p.y * tilt + 34;
-      text(
-        p.id === me ? "YOU" : p.id + 1,
-        p.x,
-        y,
-        21,
-        p.id === me ? "white" : color,
-      );
+      if (swimming(world, p)) {
+        text("#" + (p.id + 1) + " ↻", p.x, p.y * tilt, 24, color);
+      } else
+        text(
+          p.id === me ? "YOU" : p.id + 1,
+          p.x,
+          y,
+          21,
+          p.id === me ? "white" : color,
+        );
       if (p === king || p.id === me)
         chip(x, 284, gap, 52, p === king ? "#ffcc30" : "white");
       if (ink && alive.length > 5) {

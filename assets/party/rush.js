@@ -1,3 +1,4 @@
+import { crests, land, stormStart, tideContact } from "./tide.js";
 import { paintFrame, readPaint, paintStep, drawPaint } from "./paint.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 
@@ -13,7 +14,7 @@ export const events = [
   ["Crown Chase", "Bump to steal. Long reigns slow you down."],
   ["Flash Floor", "Remember symbols. Stand on each at the beep or Lock early."],
   ["Loop Rally", "Race through gates 1–6 in order. Repeat!"],
-  ["High Tide", "Jump each wave. Chain three for a bonus!"],
+  ["High Tide", "Jump waves. Shove rivals. Fall in and lose 1 point!"],
   ["Pin Pop", "Dash through pins. Chain hits for up to ×3!"],
   ["Balloon Business", "Tap to pump. Pause to bank before it pops!"],
   ["Quick Draw", "Tap only on green GO! Early taps lose the heat."],
@@ -55,22 +56,7 @@ const rock = (t, i) => ({
   x: ((t * 145 + i * 190) % 600) - 300,
   y: Math.sin(i * 2 + t * 0.75) * 158,
 });
-const waves = [0, 2.9, 5.4, 7.5, 10.4, 12.5, 15, 17.3];
-export function swell(t) {
-  const i = waves.findLastIndex((start) => start <= t);
-  const phase = (t - waves[i]) / ((waves[i + 1] ?? 20) - waves[i]);
-  const r = 290 - phase * 330;
-  return {
-    i,
-    r,
-    distance: (p) =>
-      i % 3 === 0
-        ? Math.hypot(p.x, p.y) - r
-        : (i % 3 === 1 ? p.x : p.y) - (r * 2 - 260),
-  };
-}
 const symbols = ["★", "♥", "◆", "☀", "▲", "✿"];
-export const jumping = (p) => p.cool > 1;
 export function memory(t) {
   const second = t >= 8,
     size = second ? 3 : 2;
@@ -106,7 +92,8 @@ function chooseHolder(w, fx) {
   fx(w.round === 6 ? "steal" : "prize", p);
 }
 const slots = 69; // Fixed field size for the other events.
-export const rushLength = (n, event) => 2 + 9 * n + 3 + (event === 3 ? 2 : slots);
+export const rushLength = (n, event) =>
+  2 + 9 * n + 3 + (event === 3 ? 2 : slots);
 export function rush(n, round) {
   const w = arena(n, round);
   Object.assign(w, {
@@ -320,6 +307,19 @@ export function tickRush(w, inputs, dt, fx) {
     }
     return;
   }
+  const fronts = w.round === 9 ? crests(w.time + dt) : null;
+  if (w.round === 9) {
+    for (const p of w.bodies)
+      if (
+        p.alive &&
+        !p.landed &&
+        w.field[p.id] > 0 &&
+        w.field[p.id] <= w.time + dt
+      ) {
+        land(w, p, fronts);
+        fx("land", p);
+      }
+  }
   const locks = [];
   step(
     w,
@@ -407,21 +407,9 @@ export function tickRush(w, inputs, dt, fx) {
           fx("prize", p);
         }
         break;
-      case 9: {
-        const q = swell(t);
-        if (p.flag <= q.i && q.distance(p) >= 0) {
-          p.flag = q.i + 1;
-          if (jumping(p)) {
-            p.chain = (p.chain || 0) + 1;
-            p.points += p.chain % 3 === 0 ? 2 : 1;
-            fx("prize", p);
-          } else {
-            p.chain = 0;
-            fx("miss", p);
-          }
-        }
+      case 9:
+        tideContact(w, p, fronts, fx);
         break;
-      }
       case 14: {
         const safe = Math.hypot(p.x, p.y) < 190;
         if (tick && safe) p.points++;
@@ -482,8 +470,8 @@ export function drawRush(w, c, disk, text, colors, me) {
         label(t < 6 ? "SPLIT!" : "GOLD!", { x: 0, y: -200 });
       break;
     case 3:
-      disk(0,0,260,"#fff4db");
-      drawPaint(w,c,colors);
+      disk(0, 0, 260, "#fff4db");
+      drawPaint(w, c, colors);
       break;
     case 4:
       disk(0, 0, 75, "#ff356f85", "#fff", 3);
@@ -569,24 +557,25 @@ export function drawRush(w, c, disk, text, colors, me) {
       });
       break;
     case 9: {
-      const { r, i } = swell(t);
       c.save();
-      disk(0, 0, 260, null, null);
+      disk(0, 0, w.radius, null, null);
       c.clip();
-      for (const [width, color] of [
-        [i === 7 ? 62 : 32, i === 7 ? "#bd7fffcc" : "#16bbff99"],
-        [5, "white"],
-      ]) {
-        if (i % 3 === 0) {
-          if (r > 0) disk(0, 0, r, null, color, width);
-        } else {
-          c.fillStyle = color;
-          const x = r * 2 - 260 - width / 2;
-          if (i % 3 === 1) c.fillRect(x, -260, width, 520);
-          else c.fillRect(-260, x, 520, width);
+      for (const { direction, r, line, storm } of crests(t)) {
+        for (const [width, color] of [
+          [32, storm && direction === 2 ? "#bd7fffcc" : "#16bbff99"],
+          [5, "white"],
+        ]) {
+          if (!direction) {
+            if (r > 0) disk(0, 0, r, null, color, width);
+          } else {
+            c.fillStyle = color;
+            if (direction === 1) c.fillRect(line - width / 2, -260, width, 520);
+            else c.fillRect(-260, line - width / 2, 520, width);
+          }
         }
       }
       c.restore();
+      if (t >= stormStart) text("STORM!", 0, -240, 29, "#ffcd65");
       break;
     }
     case 14:

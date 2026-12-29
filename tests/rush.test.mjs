@@ -1,3 +1,9 @@
+import {
+  crests,
+  dockRadius,
+  swimming,
+  protectedLanding,
+} from "../assets/party/tide.js";
 import { paintMask, coverage } from "../assets/party/paint.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -329,7 +335,92 @@ test("jump timing has a forgiving window and idle seats never score", () => {
     }
   const w = rush(8, 9);
   while (w.winner === null) advance(w);
-  assert(w.bodies.every((p) => p.flag === 8 && !p.points));
+  assert(w.bodies.every((p) => !p.points && p.alive));
+  assert.equal(w.radius, 170);
+});
+
+test("High Tide misses push with the water and a crest only connects once", () => {
+  const w = place(9, 0, 0, 4.12);
+  const p = w.bodies[0];
+  p.chain = 2;
+  advance(w);
+  assert.equal(p.chain, 0);
+  assert(p.vx < -350);
+  assert.equal(p.vy, 0);
+  assert.equal(p.flag, 2);
+  advance(w);
+  assert(p.vx > -375);
+  assert.equal(p.points, 0);
+});
+
+test("a running shove can send a rival over the edge, costing exactly one point", () => {
+  const w = place(9, 206, 0);
+  const [a, b] = w.bodies;
+  a.vx = 145;
+  Object.assign(b, { x: 253, y: 0, points: 3, chain: 2 });
+  advance(w);
+  assert(b.vx > 180);
+  for (let i = 0; i < 10; i++) advance(w);
+  assert(swimming(w, b));
+  assert.equal(b.points, 2);
+  assert.equal(b.chain, 0);
+  assert(b.alive);
+  const guest = rush(2, 9);
+  readRush(guest, rushFrame(w));
+  assert(swimming(guest, guest.bodies[1]));
+  for (let i = 0; i < 105; i++)
+    advance(w, () => ({ ...idle(), pressed: true }));
+  assert(swimming(w, b));
+  assert.equal(b.cool, 0);
+  assert.equal(b.points, 2);
+  for (let i = 0; i < 12; i++) advance(w);
+  assert(!swimming(w, b));
+  assert(protectedLanding(w, b));
+  assert(Math.hypot(b.x, b.y) < 110);
+  for (let i = 0; i < 60; i++) advance(w);
+  assert(!protectedLanding(w, b));
+});
+
+test("a shrinking edge can drop a stationary player without negative scores", () => {
+  const w = place(9, 247, 0, 5.2);
+  w.bodies[0].flag = 3;
+  advance(w);
+  assert(swimming(w, w.bodies[0]));
+  assert.equal(w.bodies[0].points, 0);
+  assert.equal(dockRadius(3), 260);
+  assert.equal(dockRadius(13), 200);
+  assert.equal(dockRadius(20), 170);
+});
+
+test("both storm pairs can be cleared from center with two timed jumps", () => {
+  const w = place(9, 0, 0, 15);
+  w.bodies[1].alive = false;
+  const p = w.bodies[0];
+  assert.equal(crests(14.9).length, 1);
+  for (const t of [16.1, 18.6]) {
+    const pair = crests(t);
+    assert.deepEqual(
+      pair.map((q) => q.direction),
+      [1, 2],
+    );
+    assert(pair.every((q) => Math.abs(q.line) < 60));
+  }
+  for (let i = 0; i < 600; i++)
+    advance(w, () => ({ ...idle(), pressed: i === 114 || i === 414 }));
+  assert.equal(p.chain, 4);
+  assert.equal(p.points, 5);
+  assert.equal(p.flag, 960);
+  assert.equal(p.hits, 0);
+});
+
+test("returning through a passing crest cannot award a free jump", () => {
+  const w = place(9, 199, 0, 15);
+  const p = w.bodies[0];
+  advance(w);
+  assert(swimming(w, p));
+  while (swimming(w, p)) advance(w, () => ({ ...idle(), pressed: true }));
+  assert.equal(p.points, 0);
+  assert(protectedLanding(w, p));
 });
 
 test("Flash Floor locks movement during previews and checks five positions in order", () => {

@@ -85,6 +85,23 @@ const styles = require("node:fs")
           w.holder = 1;
           w.lock = w.time + 0.6;
         }
+        window.storm = () => {
+          w.time = 16.14;
+          w.radius = 181.16;
+          w.bodies.forEach((p, i) =>
+            Object.assign(p, {
+              x: i % 2 ? 88 : -88,
+              y: i < 2 ? -80 : 80,
+              cool: i === 0 ? 1.35 : 0,
+              points: i + 1,
+            }),
+          );
+          frame();
+        };
+        window.soak = (until) => {
+          w.field[0] = until;
+          frame();
+        };
         window.frame = () => packet({ turn, arena: rushFrame(w) });
         frame();
       };
@@ -114,6 +131,15 @@ const styles = require("node:fs")
           .locator("canvas")
           .screenshot({ path: process.env.SHOTS + "/" + event + ".png" });
     }
+    await page.evaluate(() => storm());
+    assert.match(await page.innerText(".ko-phone p"), /Storm/);
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/storm.png" });
+    await page.evaluate(() => soak(17));
+    assert(await page.isDisabled("#dash"));
+    assert.match(await page.innerText(".ko-phone p"), /Returning/);
+    await page.evaluate(() => soak(16));
+    assert(await page.isEnabled("#dash"));
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(() => showRound(6, 8, 20, true));
     await page.waitForSelector(".ko-stage canvas[data-splash]", {
@@ -139,6 +165,12 @@ const styles = require("node:fs")
         );
       }),
     );
+    await page.evaluate(() => {
+      showRound(9, 4, 22);
+      storm();
+    });
+    assert.match(await page.innerText(".ko-phone p"), /Storm/);
+    assert.equal(await page.locator("canvas[data-splash]").count(), 0);
     await page.evaluate(() => closeRound());
     assert.deepEqual(errors, []);
   } finally {
