@@ -4,15 +4,15 @@ import { arena, step, snapshot, restore } from "./arena.js";
 // scores contacts. Clients derive moving scenery from the simulation clock.
 export const events = [
   ["Star Scramble", "Grab gold stars before your rivals."],
-  ["Limelight", "Stay in the moving spotlight."],
+  ["Limelight", "Keep your center in the spotlight."],
   ["Ink Rink", "Own the most tiles at the buzzer."],
-  ["Laser Sweep", "Dodge the spinning beam. Each hit costs a heart."],
-  ["Air Mail", "Pick up at the blue pad. Deliver to gold."],
+  ["Laser Sweep", "Avoid the beam and hot core. Keep your hearts!"],
+  ["Air Mail", "GET then DROP. Faster deliveries break ties."],
   ["Crown Chase", "Grab the crown. Bump its owner to steal it."],
-  ["Flash Floor", "Remember the lit pad. Be there at zero."],
-  ["Loop Rally", "Hit the numbered gates in order."],
-  ["High Tide", "Stay inside the moving gold band."],
-  ["Pin Pop", "Dash through moving pins to pop them."],
+  ["Flash Floor", "Watch the flashes. Visit pads in order at each beep."],
+  ["Loop Rally", "Race through gates 1–6 in order. Repeat!"],
+  ["High Tide", "Tap Jump as each wave reaches you."],
+  ["Pin Pop", "Dash into pins. A miss costs a point."],
 ];
 const duration = 20;
 const tau = Math.PI * 2;
@@ -30,11 +30,46 @@ const pins = (t) =>
   spots.map((_, i) =>
     polar((i * tau) / 12 + (i % 2 ? 0.45 : -0.65) * t, i % 2 ? 204 : 103),
   );
-const spotlight = (t) => polar(t * 0.85, 135 * Math.cos(t * 0.52));
-const beam = (t) => t * (0.9 + t * 0.023);
-const tide = (t) => 130 + 76 * Math.cos(t * 1.45);
-const activePad = (w, t) =>
-  (w.seed + Math.floor(t / 4) * 5 + Math.floor(t / 8) * 3) % 6;
+const spotlight = (t) => polar(t * 0.85, 135 * Math.sin(t * 0.52));
+const beam = (t) =>
+  t < 2 ? t * t * 0.25 : 1 + (t - 2) * (1 + (t - 2) * 0.022);
+// Eight crests advance from the rim to the center. The flag records the
+// last resolved wave so crossing back over a crest cannot score twice.
+const wave = (t) => 290 - (t % 2.5) * 130;
+export const jumping = (p) => p.cool > 1;
+export function memory(t) {
+  const second = t >= 8,
+    size = second ? 3 : 2;
+  const elapsed = t - (second ? 8 : 0);
+  const watch = elapsed < size;
+  const index = watch ? Math.floor(elapsed) : Math.floor((elapsed - size) / 3);
+  return {
+    watch,
+    size,
+    index,
+    slot: index + (second ? 2 : 0),
+    left: watch ? 1 - (elapsed % 1) : 3 - ((elapsed - size) % 3),
+  };
+}
+function chooseHolder(w, fx) {
+  if (w.time < w.lock) return;
+  const target = w.bodies[w.holder] ?? { x: 0, y: 0 };
+  let best = 51,
+    tied = [];
+  for (const p of w.bodies) {
+    if (!p.alive || p.id === w.holder) continue;
+    const d = range(p, target);
+    if (d < best) {
+      best = d;
+      tied = [p];
+    } else if (d === best && d < 51) tied.push(p);
+  }
+  if (!tied.length) return;
+  const p = tied[Math.floor(Math.random() * tied.length)];
+  w.holder = p.id;
+  w.lock = w.time + 1;
+  fx("prize", p);
+}
 const slots = tiles.length;
 export const rushLength = (n) => 2 + 9 * n + 3 + slots;
 export function rush(n, round) {
@@ -47,22 +82,34 @@ export function rush(n, round) {
     lock: 0,
     field: Array(slots).fill(-1),
   });
-  for (const p of w.bodies) {
+  if (round === 7) {
+    w.field[0] = w.seed;
+    for (let i = 1; i < 5; i++)
+      w.field[i] = (w.field[i - 1] + 1 + Math.floor(Math.random() * 5)) % 6;
+  }
+  // Shuffle physical starting slots independently of player identities.
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [w.bodies[i], w.bodies[j]] = [w.bodies[j], w.bodies[i]];
+  }
+  for (const [seat, p] of w.bodies.entries()) {
+    const slot = p.id;
+    p.id = seat;
     if (round === 5 || round === 8) {
       // Line up on an arc around the first objective, facing it.
       const target = pads[round === 5 ? 3 : 0];
-      const angle = (round === 5 ? 0 : Math.PI) + (p.id / (n - 1) - 0.5) * 2.1;
+      const angle = (round === 5 ? 0 : Math.PI) + (slot / (n - 1) - 0.5) * 2.1;
       const offset = polar(angle, 195);
       p.x = target.x + offset.x;
       p.y = target.y + offset.y;
       p.face = angle + Math.PI;
     } else if (round === 4) {
       // Two arcs clear of the initial beam, with time to start steering.
-      const side = p.id % 2;
+      const side = slot % 2;
       const count = Math.ceil((n - side) / 2);
       const angle =
         Math.PI * (side + 0.5) +
-        (Math.floor(p.id / 2) - (count - 1) / 2) * 0.42;
+        (Math.floor(slot / 2) - (count - 1) / 2) * 0.42;
       Object.assign(p, polar(angle, 145), { face: angle + Math.PI });
     }
     p.points = round === 4 ? 12 : 0;
@@ -127,63 +174,80 @@ function paintTiles(w) {
 }
 
 export function tickRush(w, inputs, dt, fx) {
+  if (w.round === 7 && w.time >= 0 && memory(w.time).watch) {
+    w.time += dt;
+    for (const p of w.bodies) {
+      inputs(p.id);
+      p.vx = p.vy = 0;
+      p.cool = Math.max(0, p.cool - dt);
+    }
+    return;
+  }
   step(w, inputs, dt, fx);
   const t = w.time;
   if (t < 0) return;
   const tick = Math.floor(t * 5) !== Math.floor((t - dt) * 5);
   if (w.round === 3) paintTiles(w);
+  if (w.round === 6) chooseHolder(w, fx);
+  const recall = w.round === 7 && t >= dt ? memory(t - dt) : null;
+  const buzzer = recall && !recall.watch && memory(t).slot !== recall.slot;
+  if (buzzer) fx("beep");
   for (const p of w.bodies) {
-    if (!p.alive) continue;
+    if (!p.alive && w.round !== 4) continue;
     const d = Math.hypot(p.x, p.y);
     switch (w.round) {
       case 1:
       case 10:
-        if (w.round === 10 && p.cool < 1.26) break;
+        if (w.round === 10) {
+          if (p.cool === 1.6) p.flag = 1;
+          if (p.cool < 1.26) {
+            if (p.flag) {
+              p.points = Math.max(0, p.points - 1);
+              p.flag = 0;
+              fx("miss", p);
+            }
+            break;
+          }
+        }
         (w.round === 10 ? pins(t) : spots).forEach((q, i) => {
           if (w.field[i] <= t && range(p, q) < 38) {
             w.field[i] = t + 2.4;
+            p.flag = 0;
             p.points++;
             fx("prize", p);
           }
         });
         break;
       case 2:
-        if (tick && range(p, spotlight(t)) < 74) p.points++;
+        p.flag = +(range(p, spotlight(t)) < 74);
+        if (tick && p.flag) {
+          p.points++;
+          fx("tick", p);
+        }
         break;
       case 4:
         if (
           t > p.flag &&
-          Math.abs(p.x * Math.sin(beam(t)) - p.y * Math.cos(beam(t))) < 29
+          (d < 75 ||
+            Math.abs(p.x * Math.sin(beam(t)) - p.y * Math.cos(beam(t))) < 29)
         ) {
           p.flag = t + 0.9;
           p.points = Math.max(0, p.points - 1);
-          fx("laser", p);
+          if (p.alive) fx("laser", p);
         }
         break;
       case 5:
         if (range(p, pads[p.flag ? 0 : 3]) < 50) {
-          if (p.flag) p.points++;
+          if (p.flag) {
+            p.points++;
+            p.delivered = Math.round(t * 1000);
+          }
           p.flag = 1 - p.flag;
           fx("prize", p);
         }
         break;
-      case 6:
-        if (
-          t >= w.lock &&
-          w.holder !== p.id &&
-          range(p, w.bodies[w.holder] ?? { x: 0, y: 0 }) < 51
-        ) {
-          w.holder = p.id;
-          w.lock = t + 1;
-          fx("prize", p);
-        }
-        break;
       case 7:
-        if (
-          t >= 4 &&
-          Math.floor(t / 4) > Math.floor((t - dt) / 4) &&
-          range(p, pads[activePad(w, t - dt)]) < 65
-        ) {
+        if (buzzer && range(p, pads[w.field[recall.slot]]) < 65) {
           p.points++;
           fx("prize", p);
         }
@@ -195,7 +259,14 @@ export function tickRush(w, inputs, dt, fx) {
         }
         break;
       case 9:
-        if (tick && Math.abs(d - tide(t)) < 40) p.points++;
+        const number = Math.floor(t / 2.5) + 1;
+        if (p.flag < number && d >= wave(t)) {
+          p.flag = number;
+          if (jumping(p)) {
+            p.points++;
+            fx("prize", p);
+          } else fx("miss", p);
+        }
     }
   }
   // Settle all transfers before awarding the single possession point.
@@ -203,7 +274,7 @@ export function tickRush(w, inputs, dt, fx) {
   if (t >= duration) w.winner = -1; // The room ranks the submitted event totals.
 }
 
-export function drawRush(w, c, disk, text, colors) {
+export function drawRush(w, c, disk, text, colors, me) {
   const t = Math.max(0, w.time),
     gold = "#ffdf42",
     ink = "#100e33";
@@ -230,10 +301,12 @@ export function drawRush(w, c, disk, text, colors) {
       tiles.forEach((q, i) => {
         c.fillStyle = colors[w.field[i]] ?? "#ffffff24";
         c.fillRect(q.x - 24, q.y - 24, 48, 48);
+        if (w.field[i] >= 0) label(w.field[i] + 1, q, 19, "white");
       });
       break;
     case 4:
       c.save();
+      disk(0, 0, 75, "#ff356f85", "#fff", 3);
       c.rotate(beam(t));
       c.fillStyle = "#ff356f";
       c.fillRect(-260, -9, 520, 18);
@@ -242,7 +315,7 @@ export function drawRush(w, c, disk, text, colors) {
       c.restore();
       break;
     case 5:
-      zone(pads[3], 50, "#4bdcff");
+      zone(pads[3], 50, "#ffffff");
       label("GET", pads[3], 30, "white");
       zone(pads[0], 50, gold);
       label("DROP", pads[0], 30);
@@ -250,21 +323,40 @@ export function drawRush(w, c, disk, text, colors) {
     case 6:
       if (w.holder < 0) label("♛", { x: 0, y: 0 }, 58);
       break;
-    case 7:
-      pads.forEach((q, i) =>
-        zone(q, 65, t % 4 < 1.25 && i === activePad(w, t) ? gold : "#b3abff"),
-      );
-      label(Math.ceil(4 - (t % 4)), { x: 0, y: 0 }, 60);
+    case 7: {
+      const m = memory(Math.min(19.999, t));
+      pads.forEach((q, i) => {
+        const lit =
+          w.time >= 0 && m.watch && m.left > 0.15 && i === w.field[m.slot];
+        zone(q, 65, lit ? gold : "#b3abff");
+        label(i + 1, q, 32, lit ? gold : "white");
+      });
+      if (w.time >= 0) {
+        label(
+          (m.watch ? "Watch " : "Go ") + (m.index + 1) + "/" + m.size,
+          { x: 0, y: -24 },
+          27,
+        );
+        if (!m.watch) label(Math.ceil(m.left), { x: 0, y: 22 }, 50, "white");
+      }
       break;
+    }
     case 8:
       pads.forEach((q, i) => {
-        zone(q, 46, "#92ffca");
-        label(i + 1, q);
+        const next = w.bodies[me]?.points % 6 === i;
+        zone(q, 46, next ? gold : "#92ffca");
+        if (next) disk(q.x, q.y, 54, null, "white", 4);
+        label(i + 1, q, 34, next ? gold : "white");
       });
       break;
-    case 9:
-      disk(0, 0, tide(t), null, "#ffdf4280", 80);
-      for (const r of [-40, 40]) disk(0, 0, tide(t) + r, null, gold, 4);
+    case 9: {
+      const r = wave(t);
+      if (r > 0) {
+        disk(0, 0, r, null, "#16bbff99", 26);
+        disk(0, 0, r, null, "white", 5);
+      }
+      break;
+    }
   }
   text(events[w.round - 1][0], 0, -290, 35, "white");
   text(

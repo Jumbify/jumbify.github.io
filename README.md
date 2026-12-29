@@ -36,15 +36,39 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
-Party Rush is one 2–8 player match with ten 20-second games. Use the stick
-or arrows to steer and Dash or Space to burst. Each event awards one win
-to everyone tied for the highest positive score. Most wins takes the cup.
+### Party Rush
 
-The lineup starts with Star Scramble, Limelight, Ink Rink and Laser Sweep.
-Then deliver parcels in Air Mail, steal the crown in Crown Chase, remember
-pads in Flash Floor, race gates in Loop Rally, follow High Tide and finish
-by dashing through targets in Pin Pop. Run `node --test tests/rush.test.mjs`
-for event scoring and relay checks.
+Two to eight players compete in ten 20-second events. Star Scramble always
+opens. The room shuffles the remaining nine once per cup. Steer with the
+stick or arrows. Press Dash or Space for a burst, or Jump in High Tide.
+
+The top three positive event scores earn 3, 2 and 1 cup points. Ties share
+a rank and skip the occupied places. Two tied leaders earn 3 each and third
+earns 1. The final event pays 6, 4 and 2. Players offline at the buzzer
+earn no points that event. The highest total wins, including a shared cup.
+
+- **Star Scramble** rewards collecting stars before they respawn after 2.4 seconds.
+- **Limelight** scores five times a second while your center is in the light.
+- **Ink Rink** counts tiles you own at the buzzer. Contested tiles keep their owner.
+- **Laser Sweep** starts with 12 hearts. The beam and hot core cost hearts even while disconnected.
+- **Air Mail** counts completed GET to DROP trips. Earlier last delivery breaks ties.
+- **Crown Chase** scores possession. The closest challenger steals after the one-second lock.
+- **Flash Floor** shows two pads, then three. Watch while frozen, then stand on each remembered pad at its beep.
+- **Loop Rally** counts gates reached in order, wrapping from 6 back to 1.
+- **High Tide** awards one point for jumping each incoming wave.
+- **Pin Pop** awards a point per pin. Missing a dash costs one point, down to zero.
+
+Run `node --test tests/rush.test.mjs` for scoring and timing checks and
+`node tests/rush.cjs http://localhost:8787 --full` for the whole cup on
+two emulated phones. Fixed input traces check timing boundaries and seat
+symmetry. They cannot establish whether the games are fun or easy to learn.
+
+For a group playtest, use four to eight people with their own phones. Play
+one cup without coaching, then swap seats and replay. Record which goals
+players misunderstand, when they lose track of their bot, missed inputs,
+whether the memory and jump cues are visible in both orientations, and
+which events people want to play again. Compare TV and phones-only play
+before drawing conclusions about balance.
 
 ### Three-game trial and lifetime access
 

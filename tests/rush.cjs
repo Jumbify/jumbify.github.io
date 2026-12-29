@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
     const errors = [];
     const owner = await browser.newPage({
       viewport: { width: 320, height: 568 },
+      hasTouch: true,
     });
     const guest = await browser.newPage({
       viewport: { width: 640, height: 320 },
@@ -35,6 +36,18 @@ const assert = require("node:assert/strict");
         );
       }
     }
+    assert.equal(
+      await guest
+        .locator(".ko-handheld p")
+        .evaluate((p) => getComputedStyle(p).color),
+      "rgb(255, 255, 255)",
+    );
+    await owner.touchscreen.tap(
+      ...(await owner.locator("#dash").evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return [b.x + b.width / 2, b.y + b.height / 2];
+      })),
+    );
     await guest.keyboard.down("ArrowRight");
     await guest.click("#dash");
     await guest.keyboard.up("ArrowRight");
@@ -52,9 +65,26 @@ const assert = require("node:assert/strict");
     await guestPresent(true);
     await guest.waitForSelector(".ko-handheld[data-cue=go]");
     await guest.waitForSelector(".ko-verdict", { timeout: 28000 });
-    await owner.waitForSelector('[aria-label="Limelight arena"]');
-    await guest.waitForSelector('[aria-label="Limelight arena"]');
-    owner.once("dialog", (dialog) => dialog.accept());
+    const played = new Set(["Star Scramble arena"]);
+    const full = process.argv.includes("--full");
+    for (let round = 2; round <= (full ? 10 : 2); round++) {
+      await owner.waitForSelector(".ko-handheld canvas");
+      const name = await owner.getAttribute(
+        ".ko-handheld canvas",
+        "aria-label",
+      );
+      console.log(round, name);
+      assert(!played.has(name));
+      played.add(name);
+      await guest.waitForSelector(`canvas[aria-label="${name}"]`);
+      if (!full) break;
+      await owner.waitForSelector(".ko-handheld[data-cue=go]");
+      await owner.click("#dash");
+      await guest.waitForSelector(".ko-verdict", { timeout: 28000 });
+      await owner.waitForSelector(".ko-verdict");
+    }
+    if (full) await owner.waitForSelector(".ko-final");
+    else owner.once("dialog", (dialog) => dialog.accept());
     await owner.click("#reset");
     await guest.waitForSelector(".person");
     assert.deepEqual(errors, []);
