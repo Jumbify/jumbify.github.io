@@ -1,9 +1,9 @@
+import { jumping, swimming, protectedLanding, stormStart } from "./tide.js";
 import { coverage } from "./paint.js";
 import { soloBoard, actionNames } from "./festival.js";
 import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import {
   events,
-  jumping,
   memory,
   rush,
   syncRushPlayers,
@@ -170,6 +170,8 @@ function painter(canvas, world, players, me, colors) {
       struck[p.id] = world.time;
       if (other) struck[other.id] = world.time;
     }
+    if (type === "loss")
+      calls.push({ x: p.x * 0.86, y: p.y * 0.86, born: world.time, color: "#ff829b", label: "−1" });
     if (type === "steal")
       calls.push({ x: p.x * 0.75, y: p.y * 0.75, born: world.time, color: "#ffdf42", label: "Crown!" });
     if (type === "out") calls.push({ x: p.x * 0.8, y: p.y * 0.8, born: world.time, color: colors[p.id] });
@@ -233,12 +235,17 @@ function painter(canvas, world, players, me, colors) {
     c.restore();
     disk(0, 0, r + 3, null, rim + "44", 16);
     disk(0, 0, r + 2, null, rim, 6);
-    c.drawImage(rig, -320, -320, 640, 640);
+    if (world.round !== 9) c.drawImage(rig, -320, -320, 640, 640);
     if (world.round) drawRush(world, c, disk, text, colors, me);
     for (const p of world.bodies) {
       if (soloBoard(world.round)) break;
       if (!p.alive) continue;
       const color = colors[p.id];
+      if (swimming(world, p)) {
+        text("#" + (p.id + 1) + " ↻", p.x, p.y, 24, color);
+        continue;
+      }
+      if (protectedLanding(world, p)) disk(p.x, p.y, 36, null, "#75faff", 5);
       const speed = Math.hypot(p.vx, p.vy);
       c.save();
       c.translate(p.x, p.y);
@@ -520,7 +527,7 @@ export function knockout(room, g, send, escape) {
         send({
           type: "cue",
           to: p.id,
-          cue: !p.alive ? "out" : world.time < 0 ? "ready" : "go",
+          cue: !p.alive ? "out" : world.time < 0 || swimming(world, p) ? "ready" : "go",
           turn,
         }),
       );
@@ -631,7 +638,8 @@ export function knockout(room, g, send, escape) {
   art = painter(stage, world, players, me, colors);
   const updatePad = () => {
     const watching = world.round === 7 && world.time >= 0 && memory(world.time).watch;
-    const cue = !world.bodies[me].alive ? "out" : world.time < 0 || watching ? "ready" : "go";
+    const returning = swimming(world, world.bodies[me]);
+    const cue = !world.bodies[me].alive ? "out" : world.time < 0 || watching || returning ? "ready" : "go";
     if (stage.parentElement.dataset.cue !== cue) current.cue(cue);
     if (world.round === 7 && world.time >= 0) {
       const m = memory(world.time);
@@ -644,6 +652,15 @@ export function knockout(room, g, send, escape) {
       if (status.textContent !== hint) status.textContent = hint;
     }
 
+    if (world.round === 9 && world.time >= 0) {
+      const hint = returning
+        ? "Splash! Returning…"
+        : world.time >= stormStart
+          ? "Storm! Jump the crossing waves."
+          : "Stay on the shrinking dock. Three clears earn a bonus!";
+      const status = room.querySelector(".ko-phone p");
+      if (status.textContent !== hint) status.textContent = hint;
+    }
     if (world.round === 8) {
       const hint = "Next gate " + ((world.bodies[me].points % 6) + 1) + " · Race 1–6 in order";
       const status = room.querySelector(".ko-phone p");
@@ -655,14 +672,18 @@ export function knockout(room, g, send, escape) {
     // with a clean frame instead of replaying the entire event.
     current.display = (frame) => {
       if (g.rush) {
-        const before = world.bodies.map((p) => [p.points, p.flag, p.cool]);
+        const before = world.bodies.map((p) => [p.points, p.flag, p.cool, swimming(world, p)]);
         const holder = world.holder,
           time = world.time;
         readRush(world, frame);
         if (time >= 0 && world.time - time < 0.5) {
           for (const p of world.bodies) {
-            const [score, flag, cool] = before[p.id];
+            const [score, flag, cool, fell] = before[p.id];
             if (!p.alive) continue;
+            if (swimming(world, p)) {
+              if (!fell) effect("fall", p, p.points < score);
+              continue;
+            }
             if (p.cool > cool) effect("dash", p);
             const gained = p.points > score;
             if (event === 7 && p.flag && !flag) effect("tick", p);
@@ -672,7 +693,7 @@ export function knockout(room, g, send, escape) {
               if (holder !== world.holder && world.holder === p.id) effect("steal", p);
             } else if (event === 5 && p.flag !== flag) effect("prize", p);
             else if (gained) effect(event === 2 || event === 3 ? "tick" : "prize", p);
-            else if ((event === 9 && flag !== p.flag) || (event === 10 && p.points < score))
+            else if ((event === 9 && !protectedLanding(world, p) && flag !== p.flag) || (event === 10 && p.points < score))
               effect("miss", p);
           }
           if (event === 7 && memory(time).watch && Math.floor(time) !== Math.floor(world.time))
@@ -691,7 +712,16 @@ export function knockout(room, g, send, escape) {
   let published = -Infinity;
   const tip = room.querySelector("#tip");
   const labels = room.querySelectorAll(".ko-scores div");
-  function effect(type, p) {
+  function effect(type, p, lost) {
+    if (type === "land" || type === "fall") {
+      if (host) send({ type: "cue", to: p.id, cue: type === "fall" ? "ready" : "go", turn });
+      if (type === "fall") {
+        art.burst("splash", p);
+        if (lost) art.burst("loss", p);
+        if (host || p.id === me) tone(360, 65, 0.3);
+      }
+      return;
+    }
     if (type === "note") return tone(330 * 2 ** (p.id / 6), 330 * 2 ** (p.id / 6), 0.22);
     if (type === "beep") return tone(420, 600, 0.16);
     if (type === "tick") {
@@ -732,9 +762,11 @@ export function knockout(room, g, send, escape) {
       (g.rush ? tickRush : step)(world, net.read, dt, effect);
       saveWorld.tick();
       if (tip && full === 260 && world.radius < full) {
-        tip.textContent = "The ring is shrinking!";
+        tip.textContent = world.round === 9 ? "Dock shrinking! Chain three clears for a bonus." : "The ring is shrinking!";
         tip.className = "alert";
       }
+      if (tip && world.round === 9 && world.time >= stormStart && world.time - dt < stormStart)
+        tip.textContent = "Storm! Jump the crossing waves.";
       if (before > 0 && Math.ceil(-world.time) !== before) {
         if (before === 1) {
           if (world.round !== 12) tone(660, 960, 0.28);
