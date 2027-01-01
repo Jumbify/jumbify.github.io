@@ -273,7 +273,7 @@ export function checkpoint(world, g) {
   const id = [g.matchKey, g.turn, g.duck, location.search].join("/");
   try {
     const saved = JSON.parse(sessionStorage.getItem(key));
-    if (saved?.id === id) Object.assign(world, saved.world);
+    if (saved?.id === id && (!g.rush || saved.world.round === world.round)) Object.assign(world, saved.world);
   } catch { /* Storage can be unavailable in private browsing. */ }
   let last = -Infinity;
   function save() {

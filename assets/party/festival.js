@@ -3,7 +3,6 @@
 // and future signals stay on the host and survive checkpoint recovery.
 export const actionNames = {
   7: "Lock",
-  8: "Boost",
   9: "Jump",
   11: "Pump",
   12: "Tap",

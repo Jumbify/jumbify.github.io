@@ -63,14 +63,14 @@ Main Cup includes all ten events below.
 - **Balloon Business** runs four heats. Pump repeatedly and pause for 0.8 seconds to bank. A burst loses that heat.
 - **Quick Draw** has four heats. Tap on green GO for speed points. An early tap forfeits the heat.
 
-Encore keeps the opener, Balloon Business, Quick Draw and one championship
+Encore keeps the opener, Pin Pop, Balloon Business, Quick Draw and one championship
 event. It adds **Spotlight Showdown** (follow splitting lights, gold pays
-double), **Loop Rally** (one lap over banked turns and bridges), **Tower Trouble** (time
+double), **Tower Trouble** (time
 drops to keep your stack wide), **Slippery Summit** (stay on tilting ice and
 dodge rocks), **Pass the Trouble** (bump to pass a hidden timer before it
 explodes) and **Shortcut Sprint** (race downhill through pine trees and dodge logs).
 
-In both kart races the bears accelerate automatically. Steer left or right
+In Shortcut Sprint the bears accelerate automatically. Steer left or right
 with the stick or arrows. Hold into a bend to drift, then straighten out
 for a burst of speed. Tap Boost or drive over gold chevrons for extra speed.
 Scraping the rail slows you down. Phones follow behind the kart and switch

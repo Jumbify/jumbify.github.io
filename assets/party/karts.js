@@ -1,21 +1,20 @@
 import * as T from "../vendor/three.min.js";
-import { courses, road, raceRank, raceScore } from "./racing.js";
+import { course, road, raceRank, raceScore } from "./racing.js";
 
 // A single strip follows the same arc-length samples as the physics.
 // Bake the road paint into one texture instead of drawing hundreds of stripes.
-function ribbon(id) {
-  const loop = id === 8;
+function ribbon() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 4096;
   const d = canvas.getContext("2d");
-  d.fillStyle = loop ? "#636680" : "#bb7750";
+  d.fillStyle = "#bb7750";
   d.fillRect(0, 0, 512, 4096);
   for (let j = 0; j < 128; j++) {
-    d.fillStyle = j % 2 ? (loop ? "#f45658" : "#ffb343") : "#fff5dc";
+    d.fillStyle = j % 2 ? "#ffb343" : "#fff5dc";
     for (const x of [0, 485]) d.fillRect(x, j * 32, 27, 32);
     if (j % 2 === 0) {
-      d.fillStyle = loop ? "#f5eedd" : "#f6c17d";
+      d.fillStyle = "#f6c17d";
       for (const x of [175, 331]) d.fillRect(x, j * 32, 5, 26);
     }
   }
@@ -23,7 +22,7 @@ function ribbon(id) {
     d.fillStyle = "#fff6dd";
     d.fillRect(x, 0, 8, 4096);
   }
-  for (const [s, y] of courses[id].pads) {
+  for (const [s, y] of course.pads) {
     d.save();
     d.translate(256 + y * 6.4, (100 - s) * 40.96);
     d.fillStyle = "#f5831b";
@@ -51,7 +50,7 @@ function ribbon(id) {
   const geo = new T.PlaneGeometry(1, 1, 1, 500);
   for (let i = 0; i <= 500; i++)
     for (let j = 0; j < 2; j++) {
-      const q = road(id, 100 - i / 5, j ? 40 : -40);
+      const q = road(100 - i / 5, j ? 40 : -40);
       geo.attributes.position.setXYZ(i * 2 + j, q.x, q.h, q.z);
     }
   geo.computeVertexNormals();
@@ -72,22 +71,20 @@ export function kartScene(w, kit) {
     rand,
     reduced,
   } = kit;
-  const id = w.round,
-    loop = id === 8,
-    local = w.bodies[me],
+  const local = w.bodies[me],
     navy = "#20243e",
     cream = "#fff7da";
-  const track = ribbon(id);
+  const track = ribbon();
   scene.add(track);
   const sun = new T.DirectionalLight("#fff1d8", 2.35);
   add(sun, -300, 600, 240);
   scene.add(new T.HemisphereLight("#fffaff", "#ffcbab", 1.78));
-  scene.background = new T.Color(loop ? "#88dbff" : "#ffe0a0");
-  const chase = new T.PerspectiveCamera(loop ? 64 : 68, 1, 0.6, 2200);
-  const span = loop ? 377 : 418;
+  scene.background = new T.Color("#ffe0a0");
+  const chase = new T.PerspectiveCamera(68, 1, 0.6, 2200);
+  const span = 418;
   const tv = new T.OrthographicCamera(-span, span, span, -span, 1, 3200);
-  tv.position.set(0, loop ? 1350 : 920, loop ? 510 : 1390);
-  tv.lookAt(0, loop ? 36 : 104, 0);
+  tv.position.set(0, 920, 1390);
+  tv.lookAt(0, 104, 0);
   const group = () => add(new T.Group(), 0, 0, 0);
   function align(g, q, lift = 0) {
     g.position.set(q.x, q.h + lift, q.z);
@@ -99,14 +96,12 @@ export function kartScene(w, kit) {
       "YXZ",
     );
   }
-  // Raised viaduct over water, or a switchback descending through the pines.
-  box(0, loop ? -25 : -110, 0, 2600, 8, 2600, loop ? "#2dc5db" : "#669252", 1);
+  // A switchback descending through the pines.
+  box(0, -110, 0, 2600, 8, 2600, "#669252", 1);
   for (let i = 0; i < 48; i++) {
     const s = (i * 100) / 48,
-      q = road(id, s);
-    const y = -26;
-    if (loop) drum(q.x, (q.h + y) / 2 - 5, q.z, 9, q.h - y, "#ffd99a", 10);
-    else ball(q.x, q.h - 76, q.z, 82, 48, 82, i % 2 ? "#78b64e" : "#85c453");
+      q = road(s);
+    ball(q.x, q.h - 76, q.z, 82, 48, 82, i % 2 ? "#78b64e" : "#85c453");
   }
   // Batch the roadside shapes. Position is derived from the fixed course,
   // so nearby trees never move into the road when the camera turns.
@@ -130,14 +125,13 @@ export function kartScene(w, kit) {
   const trunks = [],
     leaves = [[], []],
     posts = [],
-    rails = [],
-    hills = [];
-  const count = loop ? 176 : 186;
+    rails = [];
+  const count = 186;
   for (let i = 0; i < count; i++) {
     for (const side of [-1, 1]) {
       const s = (i * 100) / count;
-      const a = road(id, s, 40 * side),
-        b = road(id, ((i + 1) * 100) / count, 40 * side);
+      const a = road(s, 40 * side),
+        b = road(((i + 1) * 100) / count, 40 * side);
       const len = Math.hypot(b.x - a.x, b.z - a.z);
       rails.push([
         (a.x + b.x) / 2,
@@ -150,12 +144,8 @@ export function kartScene(w, kit) {
       ]);
       if (i % 3 === 0) posts.push([a.x, a.h + 2, a.z, 1.7, 5, 1.7]);
       if (i % 3 !== 0) continue;
-      const q = road(id, s, side * (53 + rand() * 17));
+      const q = road(s, side * (53 + rand() * 17));
       const h = 10 + rand() * 14;
-      if (loop) {
-        if (i % 6 !== 0 || (s > 29 && s < 47)) continue;
-        hills.push([q.x, q.h - 29, q.z, 24, 27, 25]);
-      }
       trunks.push([q.x, q.h - 3, q.z, 1.5, 24, 1.5]);
       for (let j = 0; j < 2; j++)
         leaves[j].push([
@@ -163,22 +153,17 @@ export function kartScene(w, kit) {
           q.h + 6 + h * (0.32 + j * 0.45),
           q.z,
           h * (0.58 - j * 0.14),
-          h * (loop ? 0.55 : 1.14),
+          h * 1.14,
           h * (0.58 - j * 0.14),
         ]);
     }
   }
   const cube = () => new T.RoundedBoxGeometry(1, 1, 1, 1, 0.08);
-  batch(cube(), loop ? "#ec464f" : "#864637", rails);
+  batch(cube(), "#864637", rails);
   batch(cube(), cream, posts);
   batch(new T.CylinderGeometry(1, 1, 1, 7), "#854d3d", trunks);
-  batch(new T.SphereGeometry(1, 10, 7), "#6cc655", hills);
   leaves.forEach((items, i) =>
-    batch(
-      loop ? new T.SphereGeometry(1, 10, 7) : new T.ConeGeometry(1, 1, 8),
-      loop ? ["#36b565", "#91db48"][i] : ["#146955", "#279962"][i],
-      items,
-    ),
+    batch(new T.ConeGeometry(1, 1, 8), ["#146955", "#279962"][i], items),
   );
   for (let i = 0; i < 18; i++) {
     const angle = (i * Math.PI) / 9,
@@ -194,9 +179,9 @@ export function kartScene(w, kit) {
     );
     mesh(new T.ConeGeometry(49, h / 4, 8), cream, x, h * 0.875 - 109, z);
   }
-  for (const [s, y] of courses[id].logs) {
+  for (const [s, y] of course.logs) {
     const g = group();
-    align(g, road(id, s, y));
+    align(g, road(s, y));
     drum(0, 2.7, 0, 2.7, 20, "#9c4e26", 12, g).rotation.z = Math.PI / 2;
     for (const sign of [-1, 1]) {
       drum(10 * sign, 2.7, 0, 2.4, 0.5, "#ffca74", 12, g).rotation.z =
@@ -206,24 +191,22 @@ export function kartScene(w, kit) {
   }
   // The hillside extends under both verges. A skirt closes the drop
   // between the grass and the trees on the valley side of each bend.
-  if (!loop) {
-    const land = new T.PlaneGeometry(1, 1, 6, 500);
-    for (let i = 0; i <= 500; i++) {
-      for (const [j, offset] of [-83, -64, -40, 0, 40, 64, 83].entries()) {
-        const q = road(id, 100 - i / 5, offset);
-        land.attributes.position.setXYZ(
-          i * 7 + j,
-          q.x,
-          q.h - (Math.abs(offset) > 70 ? 50 : Math.abs(offset) > 40 ? 6 : 1),
-          q.z,
-        );
-      }
+  const land = new T.PlaneGeometry(1, 1, 6, 500);
+  for (let i = 0; i <= 500; i++) {
+    for (const [j, offset] of [-83, -64, -40, 0, 40, 64, 83].entries()) {
+      const q = road(100 - i / 5, offset);
+      land.attributes.position.setXYZ(
+        i * 7 + j,
+        q.x,
+        q.h - (Math.abs(offset) > 70 ? 50 : Math.abs(offset) > 40 ? 6 : 1),
+        q.z,
+      );
     }
-    land.computeVertexNormals();
-    mesh(land, "#86bd52", 0, 0, 0);
   }
+  land.computeVertexNormals();
+  mesh(land, "#86bd52", 0, 0, 0);
   const arch = group();
-  align(arch, road(id, 99.8));
+  align(arch, road(99.8));
   for (const s of [-1, 1]) box(s * 39, 14, 0, 2, 28, 2, navy, 0.3, arch);
   const checkGeo = new T.PlaneGeometry(4, 4);
   for (let i = 0; i < 20; i++)
@@ -285,7 +268,7 @@ export function kartScene(w, kit) {
       )
         g.visible = false;
       if (!p.alive) continue;
-      align(g, road(id, p.x, p.y), 0.25);
+      align(g, road(p.x, p.y), 0.25);
       car.scale.setScalar(personal ? 1 : 1.25);
       car.rotation.y = -p.face * (p.flag === 1 ? 0.48 : 0.16);
       for (const o of sparks) {
@@ -295,9 +278,9 @@ export function kartScene(w, kit) {
       }
     }
     if (personal) {
-      const q = road(id, local.x, local.y);
-      const back = reduced ? 35 : loop ? 28 : 31;
-      const high = reduced ? 23 : loop ? 15 : 17;
+      const q = road(local.x, local.y);
+      const back = reduced ? 35 : 31;
+      const high = reduced ? 23 : 17;
       camera.position.set(
         q.x - q.dx * back,
         q.h + high - q.grade * back,
@@ -309,7 +292,7 @@ export function kartScene(w, kit) {
     const markers = [];
     for (const p of w.bodies) {
       if (!cars[p.id].g.visible || p === local) continue;
-      const q = road(id, p.x, p.y);
+      const q = road(p.x, p.y);
       const v = new T.Vector3(q.x, q.h + (personal ? 11 : 20), q.z).project(
         camera,
       );

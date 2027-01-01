@@ -219,7 +219,6 @@ export function splash(canvas, world, palette, me) {
       5: "#ffc659",
       6: "#46ab56",
       7: "#ffaccb",
-      8: "#ff4c51",
       10: "#cf5d43",
       14: "#ebffff",
       15: "#ffaa43",
@@ -228,10 +227,9 @@ export function splash(canvas, world, palette, me) {
       const count = Math.ceil(length / 43);
       for (let i = 0; i < count; i++) {
         const f = (i + 0.5) / count;
-        const col = world.round === 8 && i % 2 ? "#fffdf0" : trim;
         const bx = x + (u - x) * f,
           bz = y + (v - y) * f;
-        box(bx, -12, bz, length / count + 1, 30, 13, col, 3).rotation.y =
+        box(bx, -12, bz, length / count + 1, 30, 13, trim, 3).rotation.y =
           Math.atan2(y - v, u - x);
         if (world.round === 2 || world.round === 7)
           ball(bx, 4, bz, 9, 7, 9, i % 2 ? "#ffea64" : "#fff9e4");
@@ -242,7 +240,6 @@ export function splash(canvas, world, palette, me) {
         1: "#a6daff",
         5: "#ce7540",
         6: "#319057",
-        8: "#64b25b",
         15: "#593751",
       }[world.round];
       box(x, 12, z, 2 * a, 24, 2 * b, color, 8);
@@ -633,7 +630,7 @@ export function splash(canvas, world, palette, me) {
     c.textBaseline = "middle";
     c.fillStyle = navy;
     c.font = "italic 900 29px Georgia";
-    c.fillText(events[world.round - 1][0], -195, -282, 208);
+    c.fillText(events[world.round][0], -195, -282, 208);
     c.font = "900 32px system-ui";
     c.fillStyle = "white";
     c.fillText(Math.max(0, Math.ceil(20 - t)) + "s", 249, -282);

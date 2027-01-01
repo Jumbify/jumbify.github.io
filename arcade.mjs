@@ -1,5 +1,5 @@
 import { validPaint } from "./assets/party/paint.js";
-import { rushLength } from "./assets/party/rush.js";
+import { eventAt, rushLength } from "./assets/party/rush.js";
 import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 
 // The relay stamps the sender from the authenticated socket. Never accept
@@ -9,7 +9,7 @@ export function route(s, me, m) {
   const host = me === -1 || (s.phonesOnly && s.players[me]?.token === s.host);
   // Only the simulator can publish arena frames. Rush TV controllers also render their own view.
   if (host && (s.phonesOnly || s.rush) && m.type === "arena") {
-    const event = s.rush && (s.order?.[s.round - 1] ?? s.round);
+    const event = s.rush && eventAt(s, s.round);
     const ink = event === 3;
     if (
       Array.isArray(m.arena) &&
@@ -109,7 +109,7 @@ function shuffle(values) {
 export function cupOrder(encore) {
   const finals = shuffle([3, 4, 6]);
   const finale = finals.pop();
-  const runs = shuffle(encore ? [2, 8, 14, 15, 16] : [...finals, 5, 10]);
+  const runs = shuffle(encore ? [2, 10, 14, 15, 16] : [...finals, 5, 10]);
   const breaks = shuffle(encore ? [11, 12, 13] : [7, 9, 11, 12]);
   if (encore)
     return [1, breaks[0], runs[0], runs[1], breaks[1], runs[2], runs[3], breaks[2], runs[4], finale];
@@ -152,7 +152,7 @@ export function matchAction(s, m, connected) {
     }
   } else if (s.rush && m.type === "finish" && s.phase === "playing") {
     const scores = m.scores;
-    const event = s.order?.[s.round - 1] ?? s.round;
+    const event = eventAt(s, s.round);
     if (
       !Array.isArray(scores) ||
       scores.length !== s.players.length ||

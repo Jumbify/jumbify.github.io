@@ -6,6 +6,7 @@ import { coverage } from "./paint.js";
 import { soloBoard, actionNames } from "./festival.js";
 import { checkpoint, loop, realtime, controller } from "./realtime.js";
 import {
+  eventAt,
   events,
   memory,
   rush,
@@ -219,7 +220,7 @@ function painter(canvas, world, players, me, colors) {
       drawFlat(t);
       c.restore();
       if (flat.map) {
-        text(events[world.round - 1][0], -188, -282, 26, "white", 244);
+        text(events[world.round][0], -188, -282, 26, "white", 244);
         text(Math.ceil(20 - Math.max(t, 0)) + "s", 250, -282, 30, "white");
         guide(c, flat, world, me, colors);
       }
@@ -430,8 +431,8 @@ export function knockout(room, g, send, escape) {
   const { turn, players, host, me, round, phase } = g;
   const leader = host || g.owner;
   const colors = g.rush ? rushColors : defaultColors;
-  const event = g.order?.[round - 1] ?? round;
-  const [title, goal] = g.rush ? events[event - 1] : ["Knockout", "Dash to bump rivals over the edge."];
+  const event = g.rush ? eventAt(g, round) : round;
+  const [title, goal] = g.rush ? events[event] : ["Knockout", "Dash to bump rivals over the edge."];
   const roundLabel = g.rush ? round + "/10" + (round === 10 ? " ×2" : "") : round;
   if (current?.turn === turn) {
     if (leader) current.sync(players);
@@ -487,7 +488,7 @@ export function knockout(room, g, send, escape) {
       : bot("#a9adc4", true) + bot("#a9adc4", true);
     room.innerHTML = `<section class="ko-results${g.rush ? " rush-results" : ""}${final ? " ko-final" : ""}" >
       <div class="ko-spot${stars.length ? "" : " ko-double"}" style="--bots:${stars.length || 2}"><i class="ko-lamps"></i><i class="ko-beam"></i><div>${bots}</div></div>
-      <div class="ko-verdict"><small>${title} · Round ${roundLabel}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : g.tiebreak ? "<p>Sudden death for tied leaders!</p>" : g.rush ? `<p>${round === 9 ? "Double points" : "Next up"} · ${events[(g.order?.[round] ?? round + 1) - 1][0]}</p>` : "<p>Next round coming up…</p>"}</div></section>`;
+      <div class="ko-verdict"><small>${title} · Round ${roundLabel}</small><h2>${headline}</h2>${own}<div class="standings">${rows}</div>${final ? (leader ? '<button id="reset">Play again</button>' : "<p>Waiting for the host…</p>") : g.tiebreak ? "<p>Sudden death for tied leaders!</p>" : g.rush ? `<p>${round === 9 ? "Double points" : "Next up"} · ${events[eventAt(g, round + 1)][0]}</p>` : "<p>Next round coming up…</p>"}</div></section>`;
     // The name fills its line, however long it is.
     if (final && g.rush && g.recap.medals?.length) {
       const details = document.createElement("details");

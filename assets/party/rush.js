@@ -7,24 +7,30 @@ import { arena, step, snapshot, restore } from "./arena.js";
 // Steering events share a stick and bank against their own outline. The host alone
 // scores contacts. Clients derive moving scenery from the simulation clock.
 import { boardStep, drawBoard, soloBoard } from "./festival.js";
-export const events = [
-  ["Star Scramble", "Grab gold stars. Rainbow +3, giant +5!"],
-  ["Spotlight Showdown", "Stay in the light. Gold pays double!"],
-  ["Ink Rink", "Cover the most canvas! Dash wider. Wet paint locks for 1s."],
-  ["Laser Sweep", "Dodge the beam and core. Watch for reversals!"],
-  ["Package Panic", "Bring boxes to the truck. Dash to steal. Big boxes ×3!"],
-  ["Crown Chase", "Bump to steal. Long reigns slow you down."],
-  ["Flash Floor", "Remember symbols. Stand on each at the beep or Lock early."],
-  ["Loop Rally", "Steer left or right. Drift into bends, release to boost!"],
-  ["High Tide", "Jump waves. Shove rivals. Fall in and lose 1 point!"],
-  ["Pin Pop", "Dash through pins. Chain hits for up to ×3!"],
-  ["Balloon Business", "Tap to pump. Pause to bank before it pops!"],
-  ["Quick Draw", "Tap only on green GO! Early taps lose the heat."],
-  ["Tower Trouble", "Tap to stack. Overhangs break off!"],
-  ["Slippery Summit", "Stay on the tilting ice. Dodge rolling rocks!"],
-  ["Pass the Trouble", "Bump to pass the fuse. Avoid the blast!"],
-  ["Shortcut Sprint", "Steer left or right. Hit gold pads and dodge logs!"],
-];
+// Event IDs are stored in room orders. Keep the remaining IDs stable.
+export const events = {
+  1: ["Star Scramble", "Grab gold stars. Rainbow +3, giant +5!"],
+  2: ["Spotlight Showdown", "Stay in the light. Gold pays double!"],
+  3: ["Ink Rink", "Cover the most canvas! Dash wider. Wet paint locks for 1s."],
+  4: ["Laser Sweep", "Dodge the beam and core. Watch for reversals!"],
+  5: ["Package Panic", "Bring boxes to the truck. Dash to steal. Big boxes ×3!"],
+  6: ["Crown Chase", "Bump to steal. Long reigns slow you down."],
+  7: ["Flash Floor", "Remember symbols. Stand on each at the beep or Lock early."],
+  9: ["High Tide", "Jump waves. Shove rivals. Fall in and lose 1 point!"],
+  10: ["Pin Pop", "Dash through pins. Chain hits for up to ×3!"],
+  11: ["Balloon Business", "Tap to pump. Pause to bank before it pops!"],
+  12: ["Quick Draw", "Tap only on green GO! Early taps lose the heat."],
+  13: ["Tower Trouble", "Tap to stack. Overhangs break off!"],
+  14: ["Slippery Summit", "Stay on the tilting ice. Dodge rolling rocks!"],
+  15: ["Pass the Trouble", "Bump to pass the fuse. Avoid the blast!"],
+  16: ["Shortcut Sprint", "Steer left or right. Hit gold pads and dodge logs!"],
+};
+
+// Cups saved before Loop Rally retired have its slot instead of Pin Pop.
+export function eventAt(game, round) {
+  const id = game.order?.[round - 1] ?? round;
+  return id === 8 ? 10 : id;
+}
 const duration = 20;
 const tau = Math.PI * 2;
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
@@ -590,7 +596,7 @@ export function drawRush(w, c, disk, text, colors, me) {
       break;
   }
   if (level(w.round, w.bodies.length)) return;
-  text(events[w.round - 1][0], 0, -290, 35, "white");
+  text(events[w.round][0], 0, -290, 35, "white");
   text(
     t ? Math.max(0, Math.ceil(duration - t)) + "s" : "Ready?",
     0,
