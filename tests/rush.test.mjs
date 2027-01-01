@@ -1,4 +1,10 @@
 import {
+  level,
+  gates as checkpoints,
+  constrain,
+} from "../assets/party/levels.js";
+import { createView } from "../assets/party/rush-camera.js";
+import {
   crests,
   dockRadius,
   swimming,
@@ -17,6 +23,19 @@ import {
   readRush,
 } from "../assets/party/rush.js";
 
+function inside(w, p) {
+  const map = level(w.round, w.bodies.length);
+  if (!map) return Math.hypot(p.x, p.y) < 236;
+  return (
+    map.edges.every(
+      ({ x, y, nx, ny }) => (p.x - x) * nx + (p.y - y) * ny >= 24.999,
+    ) &&
+    map.walls.every(
+      ([x, y, a, b]) =>
+        Math.abs(p.x - x) >= a + 23.999 || Math.abs(p.y - y) >= b + 23.999,
+    )
+  );
+}
 const idle = () => ({ x: 0, y: 0, pressed: false });
 const advance = (w, input = idle) => tickRush(w, input, 1 / 120, () => {});
 function place(round, x, y, time = 0) {
@@ -40,11 +59,7 @@ test("all sixteen events finish, keep eight bots in bounds and restore guest fra
     assert.equal(w.winner, -1);
     assert(
       w.bodies.every(
-        (p) =>
-          p.alive &&
-          Math.hypot(p.x, p.y) < 236 &&
-          p.points >= 0 &&
-          p.points <= 500,
+        (p) => p.alive && inside(w, p) && p.points >= 0 && p.points <= 500,
       ),
     );
     const guest = rush(8, round);
@@ -112,7 +127,7 @@ test("delivery, crown transfer, remembered pad and ordered gates", () => {
   const gates = place(8, -167, 0);
   advance(gates);
   assert.equal(gates.bodies[0].points, 0);
-  gates.bodies[0].x = 167;
+  Object.assign(gates.bodies[0], checkpoints[0]);
   advance(gates);
   assert.equal(gates.bodies[0].points, 1);
 });
@@ -152,9 +167,9 @@ test("every seat starts clear of hazards and equally far from the first race tar
       for (const p of w.bodies) {
         assert.equal(p.points, round === 4 ? 6 : 0);
         assert.equal(p.flag, 0);
-        assert(Math.hypot(p.x, p.y) <= 235);
+        assert(inside(w, p));
         if (round === 8) {
-          const target = 167;
+          const target = checkpoints[0].x;
           assert(Math.abs(Math.hypot(p.x - target, p.y) - 195) < 1e-6);
         }
       }
@@ -709,7 +724,7 @@ test("a ghost returns, a rainbow scores three and the giant star can only be cla
   laser.time = 2.1;
   advance(laser);
   assert.equal(laser.bodies[0].points, 1);
-  const stars = place(1, 204 * Math.cos((5 * Math.PI) / 6), 102, 4.1);
+  const stars = place(1, 260 * Math.cos((5 * Math.PI) / 6), 130, 4.1);
   advance(stars);
   assert.equal(stars.bodies[0].points, 3);
   Object.assign(stars.bodies[0], { x: 0, y: 0 });
@@ -717,4 +732,78 @@ test("a ghost returns, a rainbow scores three and the giant star can only be cla
   advance(stars);
   advance(stars);
   assert.equal(stars.bodies[0].points, 8);
+});
+
+test("square corners are playable, polygon banks rebound and hedges block dashes", () => {
+  const corner = { x: 210, y: 210, vx: 0, vy: 0 };
+  constrain(corner, level(2, 4));
+  assert.deepEqual([corner.x, corner.y], [210, 210]);
+  constrain(corner, level(4, 4));
+  assert(corner.x < 170 && corner.y < 170);
+  const p = { x: 144, y: 142, vx: 0, vy: 540 };
+  constrain(p, level(6, 4));
+  assert.equal(p.y, 139);
+  assert(p.vy < 0);
+  const w = place(6, 198, 0);
+  w.bodies[0].vx = 85;
+  advance(w);
+  assert(w.bodies[0].vx >= 439);
+  advance(w);
+  assert(w.bodies[0].vx < 439);
+});
+
+test("TV frames the whole floor, phones follow independently without changing state", () => {
+  for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15]) {
+    const w = rush(8, id);
+    w.time = 4;
+    Object.assign(w.bodies[0], { x: 196, y: 45 });
+    Object.assign(w.bodies[1], { x: -196, y: -45 });
+    const before = rushFrame(w);
+    const [tv, a, b] = [-1, 0, 1].map((me) => createView(w, me));
+    for (const v of [tv, a, b]) v.update();
+    assert.equal(tv.x, 0);
+    for (const [x, y] of tv.map?.outline ?? []) {
+      const [u, v] = tv.screen(x, y * tv.tilt);
+      assert(Math.abs(u) <= 292 && Math.abs(v) <= 237);
+    }
+    if ([1, 5, 6, 8, 10, 15].includes(id)) {
+      assert(a.x > b.x && a.zoom > tv.zoom);
+      assert(Math.abs(a.screen(196, 45 * a.tilt)[0]) <= 213);
+    } else assert.equal(a.x, b.x);
+    assert.deepEqual(rushFrame(w), before);
+  }
+});
+test("paint is scored in rectangular corners and clipped beyond the canvas", () => {
+  const w = place(3, 230, 182);
+  advance(w);
+  const mask = paintMask(w);
+  assert.equal(mask.owner[(130 + 91) * 261 + 245], 1);
+  assert.equal(mask.owner[(130 + 107) * 261 + 245], 0);
+});
+
+test("every player count starts clear of walls and can reach every checkpoint", () => {
+  for (let n = 2; n <= 8; n++) {
+    for (let round = 1; round <= 16; round++) {
+      const w = rush(n, round);
+      const map = level(round, n);
+      if (!map) continue;
+      for (const p of w.bodies)
+        assert(inside(w, p), "start " + round + " with " + n);
+      if (round !== 8) continue;
+      // Follow the entire circuit with ordinary steering and real contacts.
+      w.bodies.slice(1).forEach((p) => (p.alive = false));
+      w.time = 0;
+      const player = w.bodies[0];
+      while (player.points < 6 && w.time < 20) {
+        const goal = checkpoints[player.points];
+        const angle = Math.atan2(goal.y - player.y, goal.x - player.x);
+        advance(w, () => ({
+          x: Math.cos(angle),
+          y: Math.sin(angle),
+          pressed: false,
+        }));
+      }
+      assert(player.points >= 6);
+    }
+  }
 });

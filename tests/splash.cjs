@@ -42,7 +42,7 @@ const styles = require("node:fs")
         await import("/assets/party/knockout.js");
       const { rush, rushFrame, tickRush } =
         await import("/assets/party/rush.js");
-      window.showRound = (event, count, turn, host = false) => {
+      window.showRound = (event, count, turn, host = false, seat = 0) => {
         dispose();
         document.body.classList.toggle("shared", host);
         const w = rush(count, event);
@@ -54,7 +54,7 @@ const styles = require("node:fs")
         const g = {
           turn,
           host,
-          me: host ? -1 : 0,
+          me: host ? -1 : seat,
           players,
           phase: "playing",
           round: 1,
@@ -153,6 +153,18 @@ const styles = require("node:fs")
         String(event),
       );
     }
+    for (const e of [11, 12, 13, 16]) {
+      await page.evaluate((id) => showRound(id, 8, 100 + id, false, 7), e);
+      await page.waitForFunction(() => {
+        frame();
+        return document.querySelector("canvas[data-splash]");
+      });
+    }
+    await page.evaluate(() => showRound(9, 4, 119));
+    await page.waitForFunction(() => {
+      frame();
+      return document.querySelector("canvas[data-splash]");
+    });
     await page.evaluate(() => storm());
     assert.match(await page.innerText(".ko-phone p"), /Storm/);
     if (process.env.SHOTS)
@@ -163,6 +175,16 @@ const styles = require("node:fs")
     await page.evaluate(() => soak(16));
     assert(await page.isEnabled("#dash"));
     await page.setViewportSize({ width: 1280, height: 720 });
+    for (const e of [...rounds, 9]) {
+      await page.evaluate((id) => showRound(id, 8, 130 + id, true), e);
+      await page.waitForSelector('.ko-stage canvas[data-splash="' + e + '"]', {
+        timeout: 5000,
+      });
+      if (process.env.SHOTS)
+        await page
+          .locator(".ko-stage canvas")
+          .screenshot({ path: process.env.SHOTS + "/overview" + e + ".png" });
+    }
     await page.evaluate(() => showRound(6, 8, 20, true));
     await page.waitForSelector(".ko-stage canvas[data-splash]", {
       timeout: 5000,

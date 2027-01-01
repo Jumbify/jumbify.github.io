@@ -1,3 +1,5 @@
+import { createView, guide } from "./rush-camera.js";
+import { trace, onRamp } from "./levels.js";
 import * as T from "../vendor/three.min.js";
 import { coverage, drawPaint } from "./paint.js";
 import { soloBoard } from "./festival.js";
@@ -12,7 +14,7 @@ import {
   stormStart,
 } from "./tide.js";
 
-// A fixed orthographic view keeps stick directions and the banked wall aligned.
+// Orthographic cameras stay north-up so stick directions never rotate.
 // The world stays in simulation units. Only bear models use toy-scale units.
 export function splash(canvas, world, palette, me) {
   const surface = document.createElement("canvas");
@@ -30,13 +32,15 @@ export function splash(canvas, world, palette, me) {
   renderer.setSize(size, size, false);
   const tau = Math.PI * 2,
     camera = new T.OrthographicCamera(-320, 320, 320, -320, 1, 2000);
-  const tilt = 0.84;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const view = createView(world, me, reduced);
+  const { tilt, map: level } = view;
   camera.position.set(0, 1000 * tilt, 1000 * Math.sqrt(1 - tilt * tilt));
   camera.lookAt(0, 0, 0);
   const scene = new T.Scene(),
     root = scene,
     actors = [];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   let seed = 243;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sphere = new T.SphereGeometry(1, 16, 12);
@@ -147,11 +151,12 @@ export function splash(canvas, world, palette, me) {
       body,
     );
     smile.rotation.z = Math.PI;
-    actors.push({ body, base, feet });
+    actors[i] = { body, base, feet };
   }
   const board = soloBoard(world.round);
   const kit = {
     scene,
+    level,
     palette,
     me,
     tilt,
@@ -202,17 +207,74 @@ export function splash(canvas, world, palette, me) {
   else if (world.round === 6) garden();
   else if (!board) stage = scenery(world, kit);
 
+  if (level) {
+    const trim = {
+      1: "#fffcea",
+      2: "#ff83df",
+      3: "#fff7e6",
+      4: "#45faff",
+      5: "#ffc659",
+      6: "#46ab56",
+      7: "#ffaccb",
+      8: "#ff4c51",
+      10: "#cf5d43",
+      14: "#ebffff",
+      15: "#ffaa43",
+    }[world.round];
+    for (const { x, y, u, v, length } of level.edges) {
+      const count = Math.ceil(length / 43);
+      for (let i = 0; i < count; i++) {
+        const f = (i + 0.5) / count;
+        const col = world.round === 8 && i % 2 ? "#fffdf0" : trim;
+        const bx = x + (u - x) * f,
+          bz = y + (v - y) * f;
+        box(bx, -12, bz, length / count + 1, 30, 13, col, 3).rotation.y =
+          Math.atan2(y - v, u - x);
+        if (world.round === 2 || world.round === 7)
+          ball(bx, 4, bz, 9, 7, 9, i % 2 ? "#ffea64" : "#fff9e4");
+      }
+    }
+    for (const [x, z, a, b] of level.walls) {
+      const color = {
+        1: "#a6daff",
+        5: "#ce7540",
+        6: "#319057",
+        8: "#64b25b",
+        15: "#593751",
+      }[world.round];
+      box(x, 12, z, 2 * a, 24, 2 * b, color, 8);
+      const count = Math.max(1, Math.round(a / 18));
+      for (let i = 0; i < count; i++) {
+        const bx = x - a + ((2 * i + 1) * a) / count;
+        if (world.round === 5) box(bx, 25, z, 7, 3, 2 * b, "#fff0bc", 1);
+        else
+          ball(
+            bx,
+            23,
+            z,
+            a / count,
+            10,
+            b,
+            world.round === 1
+              ? "white"
+              : world.round === 15
+                ? "#8d5060"
+                : "#7aca63",
+          );
+      }
+    }
+    for (const [x, z] of level.ramps) {
+      for (const s of [-1, 1]) {
+        box(x + s * 28, 3, z, 5, 7, 48, "#fff8df", 2);
+        box(x, 3, z + s * 22, 52, 6, 4, "#ffc333", 2);
+      }
+    }
+  }
   function garden() {
     scene.background = new T.Color("#99ddbc");
-    drum(0, -25, 0, 275, 38, "#b96844");
-    ring(0, -9, 0, 268, 9, "#ffd655");
-    around(50, 271, (x, z, a, i) => {
-      ball(x, 0, z, 19, 12, 19, i % 2 ? "#208963" : "#31af69");
-      if (i % 3 === 0) ball(x, 12, z, 6, 5, 6, i % 2 ? "#ff6078" : "#ffefaa");
-    });
     for (const s of [-1, 1]) {
       for (const z of [-184, 188]) {
-        const x = 261 * s;
+        const x = (level.width + 37) * s;
         drum(x, -9, z, 34, 94, "#fff1cd", 12);
         drum(x, 31, z, 38, 11, "#ffc65c", 12);
         mesh(new T.ConeGeometry(42, 72, 12), "#9351c9", x, 71, z);
@@ -220,7 +282,7 @@ export function splash(canvas, world, palette, me) {
         box(x, 6, z + 33, 12, 24, 4, "#593567", 2);
       }
     }
-    around(24, 334, (x, z, a, i) => {
+    around(24, level.width + 100, (x, z, a, i) => {
       if (Math.abs(x) > 215 && Math.abs(z) > 120) return;
       ball(x, -33, z, 59, 52, 58, i % 2 ? "#48ba85" : "#61c589");
       ball(x - 14, -6, z, 32, 30, 32, "#9bde79");
@@ -231,8 +293,7 @@ export function splash(canvas, world, palette, me) {
     scene.background = new T.Color("#ecaa74");
     for (let j = -7; j <= 7; j++)
       box(0, -52, j * 60, 700, 12, 59, j % 2 ? "#ea9d6f" : "#ffc48c", 3);
-    drum(0, -19, 0, 275, 32, "#ae6a4a");
-    ring(0, -2, 0, 266, 8, "#fff1d6");
+
     const paints = [
       "#ff646c",
       "#3988ff",
@@ -242,7 +303,7 @@ export function splash(canvas, world, palette, me) {
       "#ff7946",
     ];
     paints.forEach((color, i) => {
-      const x = (i % 2 ? 1 : -1) * (i < 2 ? 207 : 282),
+      const x = (i % 2 ? 1 : -1) * (i < 2 ? 207 : 297),
         z = [-253, -253, -86, 95, 139, -161][i];
       drum(x, -22, z, 29, 44, "#fff3db", 24);
       drum(x, -19, z, 30, 23, color, 24);
@@ -374,9 +435,10 @@ export function splash(canvas, world, palette, me) {
   map.colorSpace = T.SRGBColorSpace;
   map.generateMipmaps = false;
   map.minFilter = T.LinearFilter;
+  const span = level ? 2 * Math.max(level.width, level.depth) : 520;
   const floor = add(
     new T.Mesh(
-      new T.PlaneGeometry(520, 520),
+      new T.PlaneGeometry(span, span),
       new T.MeshBasicMaterial({ map, alphaTest: 0.5 }),
     ),
     0,
@@ -386,9 +448,10 @@ export function splash(canvas, world, palette, me) {
   floor.visible = !board;
   floor.rotation.x = -Math.PI / 2;
   d.translate(384, 384);
-  d.scale(768 / 520, 768 / 520);
+  d.scale(768 / span, 768 / span);
   d.beginPath();
-  d.arc(0, 0, 260, 0, tau);
+  if (level) trace(d, level);
+  else d.arc(0, 0, 260, 0, tau);
   d.clip();
   function deckArt(t) {
     if (tide) {
@@ -448,12 +511,27 @@ export function splash(canvas, world, palette, me) {
       d.strokeStyle = "#fff4d9";
       d.lineWidth = 3;
       d.beginPath();
-      d.arc(0, 0, 245, 0, tau);
+      trace(d, level);
       d.stroke();
       d.lineWidth = 4;
       d.beginPath();
       d.arc(0, 0, 51, 0, tau);
       d.stroke();
+    }
+    if (level) {
+      for (const [x, y, a, b] of level.walls) {
+        d.fillStyle = "#19244652";
+        d.fillRect(x - a + 4, y - b + 6, 2 * a, 2 * b);
+      }
+      for (const [x, y] of level.ramps) {
+        d.fillStyle = "#ff952d";
+        d.fillRect(x - 29, y - 22, 58, 44);
+        d.fillStyle = "#fff6b3";
+        d.font = "bold 32px system-ui";
+        d.textAlign = "center";
+        d.textBaseline = "middle";
+        d.fillText("⚡", x, y);
+      }
     }
     for (const p of world.bodies) {
       if (!p.alive || swimming(world, p)) continue;
@@ -498,6 +576,12 @@ export function splash(canvas, world, palette, me) {
   function draw(c, text, struck) {
     if (context.isContextLost()) return false;
     const t = Math.max(0, world.time);
+    view.update();
+    camera.left = view.x - 320 / view.zoom;
+    camera.right = view.x + 320 / view.zoom;
+    camera.top = -view.y + 320 / view.zoom;
+    camera.bottom = -view.y - 320 / view.zoom;
+    camera.updateProjectionMatrix();
     if (board) station.update(t);
     else deckArt(t);
     water.position.x = reduced ? 0 : Math.sin(t) * 7;
@@ -508,7 +592,7 @@ export function splash(canvas, world, palette, me) {
       if (board) break;
       const { base, body, feet } = actors[p.id];
       base.visible = p.alive && !swimming(world, p);
-      base.position.set(p.x, 0, p.y);
+      base.position.set(p.x, level && onRamp(p, level) ? 6 : 0, p.y);
       if (world.round === 4) base.scale.setScalar(p.points ? 34 : 21);
       const speed = Math.hypot(p.vx, p.vy);
       const stride = reduced
@@ -548,9 +632,15 @@ export function splash(canvas, world, palette, me) {
     c.fillText(Math.max(0, Math.ceil(20 - t)) + "s", 249, -282);
     if (board) {
       station.labels(text, t);
-      return true;
+      if (!world.bodies[me]) return true;
     }
-    stage?.labels(text, t);
+    const label = (str, x, y, size, color) => {
+      const [sx, sy] = view.screen(x, y);
+      if (Math.abs(sy) < 252 && Math.abs(sx) < 312)
+        text(str, sx, sy, size, color);
+    };
+    stage?.labels(label, t, text);
+    guide(c, view, world, me, palette);
     if (tide && t >= stormStart - 1)
       text(
         t < stormStart ? "Storm incoming!" : "STORM!",
@@ -563,7 +653,7 @@ export function splash(canvas, world, palette, me) {
       text(
         "Reign " + Math.floor(t - world.lock + 1) + "s",
         0,
-        245,
+        236,
         23,
         "#ffe561",
       );
@@ -574,9 +664,9 @@ export function splash(canvas, world, palette, me) {
       const color = palette[p.id];
       const y = p.y * tilt + 34;
       if (swimming(world, p)) {
-        text("#" + (p.id + 1) + " ↻", p.x, p.y * tilt, 24, color);
-      } else
-        text(
+        label("#" + (p.id + 1) + " ↻", p.x, p.y * tilt, 24, color);
+      } else if (!board)
+        label(
           (p.id === me ? "YOU" : p.id + 1) + (stage?.mark(p) ?? ""),
           p.x,
           y,
@@ -617,5 +707,5 @@ export function splash(canvas, world, palette, me) {
     renderer.dispose();
     renderer.forceContextLoss();
   }
-  return { draw, dispose };
+  return { draw, dispose, view };
 }

@@ -1,3 +1,4 @@
+import { gates } from "./levels.js";
 import * as T from "../vendor/three.min.js";
 import {
   spots,
@@ -17,6 +18,7 @@ import {
 export function scenery(w, kit) {
   const {
     scene,
+    level,
     me,
     tilt,
     reduced,
@@ -48,28 +50,29 @@ export function scenery(w, kit) {
       d.fill();
     }
   };
-  function base(bg, side, trim, floor) {
+  function base(bg, floor) {
     scene.background.set(bg);
-    drum(0, -25, 0, 270, 46, side);
-    ring(0, -3, 0, 264, 7, trim);
+
     return (d) => {
       d.fillStyle = floor;
-      d.fillRect(-260, -260, 520, 520);
+      d.fillRect(-level.width, -level.depth, 2 * level.width, 2 * level.depth);
     };
   }
   function corners(fn) {
-    for (const s of [-1, 1]) for (const z of [-239, 239]) fn(s * 239, z, s);
+    for (const s of [-1, 1])
+      for (const z of [-1, 1])
+        fn(s * (level.width + 25), z * (level.depth + 12), s);
   }
   function tiles(d, step, color) {
     d.fillStyle = color;
-    for (let x = -260; x < 260; x += step) {
-      d.fillRect(x, -260, 2, 520);
-      d.fillRect(-260, x, 520, 2);
+    for (let x = -400; x < 400; x += step) {
+      d.fillRect(x, -400, 2, 800);
+      d.fillRect(-400, x, 800, 2);
     }
   }
   function stars() {
-    const fill = base("#86cff9", "#9b88ec", white, "#6560bd");
-    around(20, 335, (x, z, a, i) => {
+    const fill = base("#86cff9", "#6560bd");
+    around(20, level.width + 85, (x, z, a, i) => {
       const cloud = group(x, -40, z);
       for (let j = -1; j <= 1; j++)
         ball(
@@ -104,7 +107,18 @@ export function scenery(w, kit) {
     return {
       paint(d, t) {
         fill(d);
-        for (const r of [103, 204]) circle(d, 0, 0, r, "#8581dc", 3);
+        d.beginPath();
+        for (const { x, y } of spots) d.lineTo(x, y);
+        d.closePath();
+        d.lineWidth = 42;
+        d.lineJoin = "round";
+        d.strokeStyle = "#8479dc";
+        d.stroke();
+        d.setLineDash([3, 12]);
+        d.lineWidth = 3;
+        d.strokeStyle = "#ded1ff";
+        d.stroke();
+        d.setLineDash([]);
         halo.visible = false;
         pieces.forEach((g, i) => {
           const q = spots[i];
@@ -138,7 +152,7 @@ export function scenery(w, kit) {
     };
   }
   function disco() {
-    const fill = base("#38205f", "#191635", "#fa71cb", "#392f74");
+    const fill = base("#38205f", "#392f74");
     corners((x, z) => {
       box(x, 1, z, 72, 98, 60, navy, 9);
       for (const y of [-16, 24]) {
@@ -146,9 +160,6 @@ export function scenery(w, kit) {
         ball(x, y, z + 35, 9, 9, 5, "#ff76c7");
       }
     });
-    around(36, 269, (x, z, a, i) =>
-      ball(x, 3, z, 8, 6, 8, i % 2 ? gold : "#6efaff", scene, true),
-    );
     const beams = [0, 1].map(() => {
       const g = cone(0, 95, 0, 1, 190, white);
       g.material = new T.MeshBasicMaterial({
@@ -186,7 +197,7 @@ export function scenery(w, kit) {
     };
   }
   function reactor() {
-    const fill = base("#121e3b", "#253f61", "#41e8f9", "#203452");
+    const fill = base("#121e3b", "#203452");
     around(16, 298, (x, z, a, i) => {
       box(x, -18, z, 58, 42, 39, "#465681", 6).rotation.y = a;
       box(
@@ -207,8 +218,8 @@ export function scenery(w, kit) {
     ball(0, 11, 0, 22, 19, 22, red);
     const arms = [0, 1].map(() => {
       const g = group();
-      box(0, 7, 0, 520, 9, 18, red, 4, g, true);
-      box(0, 12, 0, 518, 3, 5, white, 1, g, true);
+      box(0, 7, 0, 540, 9, 18, red, 4, g, true);
+      box(0, 12, 0, 538, 3, 5, white, 1, g, true);
       return g;
     });
     return {
@@ -236,7 +247,7 @@ export function scenery(w, kit) {
     };
   }
   function parcels() {
-    const fill = base("#70bdac", "#a36752", "#ffe49b", "#f4c487");
+    const fill = base("#70bdac", "#f4c487");
     corners((x, z, s) => {
       for (let i = 0; i < 3; i++) {
         const h = 25 + i * 24;
@@ -269,9 +280,19 @@ export function scenery(w, kit) {
     return {
       paint(d, t) {
         fill(d);
-        circle(d, 0, 0, 180, "#bc9077", 90);
+        d.beginPath();
+        for (let i = 0; i < 96; i++) {
+          const q = truck((i * Math.PI * 2) / (0.68 * 96));
+          d.lineTo(q.x, q.y);
+        }
+        d.closePath();
+        d.lineWidth = 79;
+        d.strokeStyle = "#ad7865";
+        d.stroke();
         d.setLineDash([18, 14]);
-        circle(d, 0, 0, 180, white, 4);
+        d.strokeStyle = white;
+        d.lineWidth = 4;
+        d.stroke();
         d.setLineDash([]);
         boxes.forEach((g, i) => {
           const p = w.bodies.find((p) => p.alive && p.flag === i + 1);
@@ -302,25 +323,17 @@ export function scenery(w, kit) {
     };
   }
   function course(memoryGame) {
+    const targets = memoryGame ? pads : gates;
     const fill = memoryGame
-      ? base("#fca3c4", "#bc5683", white, "#8354ad")
-      : base("#73c459", "#41436a", red, "#499868");
+      ? base("#fca3c4", "#8354ad")
+      : base("#73c459", "#499868");
     if (memoryGame) {
       corners((x, z, s) => {
         drum(x, 1, z, 5, 86, white);
         ball(x, 50, z, 35, 35, 16, s > 0 ? "#64e5df" : red);
         ball(x - 10, 61, z + 12, 7, 8, 4, white);
       });
-      around(36, 269, (x, z, a, i) =>
-        ball(x, 0, z, 17, 10, 17, i % 2 ? white : "#ff87bd"),
-      );
     } else {
-      around(
-        48,
-        266,
-        (x, z, a, i) =>
-          (box(x, 0, z, 34, 12, 14, i % 2 ? white : red, 3).rotation.y = a),
-      );
       corners((x, z) => {
         drum(x, 8, z, 4, 110, navy);
         for (let i = 0; i < 3; i++)
@@ -336,7 +349,7 @@ export function scenery(w, kit) {
             );
       });
     }
-    pads.forEach(({ x, y }, i) => {
+    targets.forEach(({ x, y }, i) => {
       if (memoryGame)
         ring(
           x,
@@ -364,13 +377,22 @@ export function scenery(w, kit) {
       paint(d, t) {
         fill(d);
         if (!memoryGame) {
-          circle(d, 0, 0, 167, "#555977", 118);
+          d.beginPath();
+          d.moveTo(300, 0);
+          d.bezierCurveTo(300, 310, 30, 184, -165, 148);
+          d.bezierCurveTo(-410, 136, -350, -176, -140, -195);
+          d.bezierCurveTo(56, -217, 300, -218, 300, 0);
+          d.strokeStyle = "#555977";
+          d.lineWidth = 132;
+          d.stroke();
           d.setLineDash([18, 12]);
-          circle(d, 0, 0, 167, white, 3);
+          d.strokeStyle = white;
+          d.lineWidth = 3;
+          d.stroke();
           d.setLineDash([]);
         }
         const m = memory(Math.min(19.999, t));
-        pads.forEach(({ x, y }, i) => {
+        targets.forEach(({ x, y }, i) => {
           const active = memoryGame
             ? w.time >= 0 && m.watch && m.left > 0.15 && i === w.field[m.slot]
             : w.bodies[me]?.points % 6 === i;
@@ -396,8 +418,8 @@ export function scenery(w, kit) {
             circle(d, x, y, 50, white, 5);
         });
       },
-      labels(text, t) {
-        pads.forEach((q, i) =>
+      labels(text, t, hud) {
+        targets.forEach((q, i) =>
           text(
             memoryGame ? symbols[i] : i + 1,
             q.x,
@@ -408,14 +430,14 @@ export function scenery(w, kit) {
         );
         if (memoryGame && w.time >= 0) {
           const m = memory(Math.min(19.999, t));
-          text(
+          hud(
             (m.watch ? "Watch " : "Go ") + (m.index + 1) + "/" + m.size,
             28,
             -282,
             26,
             gold,
           );
-          if (!m.watch) text(Math.ceil(m.left), 132, -282, 37, white);
+          if (!m.watch) hud(Math.ceil(m.left), 132, -282, 37, white);
         }
       },
       mark: (p) =>
@@ -423,7 +445,7 @@ export function scenery(w, kit) {
     };
   }
   function bowling() {
-    const fill = base("#523561", "#673036", "#fa6662", "#ffd399");
+    const fill = base("#523561", "#ffd399");
     corners((x, z) => {
       ball(x, 0, z, 46, 46, 46, "#834abc");
       for (const [dx, dz] of [
@@ -444,8 +466,11 @@ export function scenery(w, kit) {
       paint(d, t) {
         fill(d);
         d.fillStyle = "#f5b978";
-        for (let x = -260; x < 260; x += 52) d.fillRect(x, -260, 26, 520);
-        for (const r of [103, 204]) circle(d, 0, 0, r, "#b3694e", 3);
+        for (let y = -204; y < 204; y += 34)
+          d.fillRect(-level.width, y, level.width * 2, 17);
+        d.fillStyle = "#c38762";
+        for (let y = -103; y < 140; y += 69)
+          d.fillRect(-level.width, y, level.width * 2, 3);
         pins(t).forEach(({ x, y }, i) => {
           pieces[i].visible = w.field[i] <= t;
           pieces[i].position.set(x, 0, y);
@@ -455,7 +480,7 @@ export function scenery(w, kit) {
     };
   }
   function summit() {
-    const fill = base("#b1eaff", "#6fb7dd", white, "#598acc");
+    const fill = base("#b1eaff", "#598acc");
     around(18, 336, (x, z, a, i) => {
       cone(x, -27, z, 65, 110, i % 2 ? "#446fa1" : "#788ed1");
       cone(x, 11, z, 25, 43, white);
@@ -493,8 +518,8 @@ export function scenery(w, kit) {
     };
   }
   function volcano() {
-    const fill = base("#ff8254", "#6f3948", "#ffbf40", "#844955");
-    around(18, 325, (x, z, a, i) => {
+    const fill = base("#ff8254", "#844955");
+    around(18, level.width + 52, (x, z, a, i) => {
       drum(x, -32, z, 39, 60 + (i % 3) * 18, "#4a344a", 7);
       if (i % 3 === 2) drum(x, 17, z, 27, 4, "#ffac32", 7);
     });

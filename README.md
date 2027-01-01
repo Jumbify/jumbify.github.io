@@ -71,14 +71,22 @@ dodge rocks), **Pass the Trouble** (bump to pass a hidden timer before it
 explodes) and **Shortcut Sprint** (steer vertically, boost and dodge barriers
 on the scrolling track, with a faster gold lane).
 
-Each of the 16 events has its own WebGL 2 setting. The arena games share
-a fixed camera and toy bears, with landmarks and moving pieces specific to
-each game. The four individual events use balloon baskets, a rooftop buzzer
-stage, a construction site and a forest speedway. Browsers without WebGL 2
-use the flat view with the same controls and scoring.
+Each event has its own WebGL 2 layout. The TV shows the whole field.
+Phones follow your bear in Star Scramble, Package Panic, Crown Chase,
+Loop Rally, Pin Pop and Pass the Trouble. The mini-map marks you in white
+and the current objective in gold. Colored arrows point to other players.
+Orange lightning pads boost you in your direction of travel.
+
+Spotlight Showdown, Ink Rink, Laser Sweep, Flash Floor, High Tide and
+Slippery Summit keep the whole floor visible for timing and area cues.
+Balloon Business, Quick Draw, Tower Trouble and Shortcut Sprint enlarge
+your station or lane on your phone. Browsers without WebGL 2 use a flat
+view with the same controls, collision boundaries and scoring.
 
 Run `node tests/splash.cjs` with Playwright and Chromium installed to check
-all 16 scenes on a simulated phone, the TV view and fallback rendering.
+phone and TV views and fallback rendering. Run
+`node tests/rush-tv.cjs http://localhost:8787` on a local Worker to check
+a TV and two controllers sharing the same event.
 Run `node --test tests/rush.test.mjs` for mechanics and timing checks.
 Run `node tests/rush.cjs http://localhost:8787 --full` on a local Worker and
 append `--encore` for the second cup. Fixed inputs and emulated screens

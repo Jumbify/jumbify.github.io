@@ -117,6 +117,7 @@ export function stations(w, kit) {
   function track(p, y, color) {
     const road = add(new T.Group(), 0, -y, 0, stage);
     road.rotation.x = 0.16;
+    if (me === p.id) road.scale.set(1.14, 2.8, 1.5);
     box(0, 0, -12, 452, 44, 16, p.id === me ? "#625ba2" : "#343859", 5, road);
     box(0, 14, -3, 448, 10, 2, gold, 1, road);
     const marks = Array.from({ length: 9 }, () =>
@@ -131,6 +132,21 @@ export function stations(w, kit) {
     box(3, 0, 6, 12, 12, 6, navy, 3, car);
     for (const dx of [-9, 9])
       for (const dy of [-8, 8]) box(dx, dy, 0, 8, 5, 6, navy, 2, car);
+    if (p.id === me) {
+      car.scale.set(1.55, 0.64, 1);
+      // Roadside markers pass at the same speed as the barriers.
+      const shrubs = Array.from({ length: 8 }, (_, i) => {
+        const tree = add(new T.Group(), 0, (i % 2 ? 1 : -1) * 51, -12, road);
+        ball(0, 0, 0, 23, 10, 17, i % 3 ? "#56bb65" : "#99dc63", tree);
+        ball(-5, 3, 10, 12, 5, 10, "#a3df65", tree);
+        return tree;
+      });
+      updates.push(() =>
+        shrubs.forEach(
+          (o, i) => (o.position.x = 280 - ((p.x * 23 + i * 70) % 560)),
+        ),
+      );
+    }
     const trail = box(-29, 0, 0, 25, 6, 5, gold, 2, car, true);
     updates.push((t) => {
       car.visible = p.alive;
@@ -213,27 +229,42 @@ export function stations(w, kit) {
       guide.scale.x = block.scale.x = w.field[b] > 0 ? w.field[b] / 48 : 1;
     });
   }
+  // Phones frame their own station. The TV keeps every seat in view.
+  const personal = !!w.bodies[me];
   const seats = w.bodies.map((p) => {
+    if (personal && p.id !== me) return null;
     const i = p.id,
       color = palette[i];
     if (game === 16) {
-      const y = 23 + (i - (n - 1) / 2) * Math.min(91, 368 / n);
+      const y = personal ? 0 : 23 + (i - (n - 1) / 2) * Math.min(91, 368 / n);
       track(p, y, color);
       return { p, y, color };
     }
     const cols = Math.min(n, 4),
       row = Math.floor(i / 4),
       width = Math.min(cols, n - row * 4);
-    const x = ((i % 4) - (width - 1) / 2) * 140,
-      y = n > 4 ? -48 + row * 192 : 35;
+    const x = personal ? 0 : ((i % 4) - (width - 1) / 2) * 140,
+      y = personal ? 36 : n > 4 ? -48 + row * 192 : 35;
     const g = add(new T.Group(), x, -y, 0, stage);
-    box(x, -y - 62, -12, 131, 42, 38, i === me ? gold : navy, 11, stage);
+    const scale = personal ? { 11: 2.23, 12: 2.1, 13: 2.42 }[game] : 1;
+    g.scale.setScalar(scale);
+    box(
+      x,
+      -y - 62 * scale,
+      -12,
+      131 * scale,
+      42 * scale,
+      38,
+      i === me ? gold : navy,
+      11,
+      stage,
+    );
     if (game === 12) drum(0, -13, 0, 53, 15, color, 32, g);
     if (game === 11) box(0, -43, 0, 49, 17, 26, "#b26c40", 5, g);
     if (game === 13) box(0, 4, -27, 130, 146, 14, "#c27b66", 9, g);
     ({ 11: balloon, 12: reaction, 13: tower })[game](g, p, color);
     updates.push(() => (g.visible = p.alive));
-    return { p, x, y, color };
+    return { p, x, y, color, scale };
   });
   function labels(text, t) {
     const title = {
@@ -255,21 +286,34 @@ export function stations(w, kit) {
         24,
         white,
       );
-    for (const { p, x, y, color } of seats) {
+    for (const { p, x, y, color, scale } of seats.filter(Boolean)) {
       const name = p.id === me ? "YOU" : "#" + (p.id + 1);
       if (game === 16) {
-        text(name, -267, y, 21, color);
+        text(
+          name,
+          personal ? -200 : -267,
+          personal ? y - 107 : y,
+          personal ? 32 : 21,
+          color,
+        );
         text(
           !p.alive ? "Away" : p.points >= 100 ? "FIN" : p.flag ? "!" : p.points,
-          262,
-          y,
-          22,
+          personal ? 200 : 262,
+          personal ? y - 107 : y,
+          personal ? 32 : 22,
           color,
           74,
         );
         continue;
       }
-      text(name + " · " + p.points, x, y + 63, 24, color, 121);
+      text(
+        name + " · " + p.points,
+        x,
+        y + 63 * scale,
+        personal ? 36 : 24,
+        color,
+        121 * scale,
+      );
       if (!p.alive) text("Away", x, y, 24, white);
       else if (game === 11)
         text(
@@ -279,18 +323,18 @@ export function stations(w, kit) {
               ? "SAFE"
               : "+" + Math.round((p.flag * (p.flag + 1)) / 4),
           x,
-          y - 12,
-          25,
+          y - 12 * scale,
+          personal ? 41 : 25,
           white,
         );
       else if (game === 12)
         text(
           p.flag < 0 ? "Early" : p.flag > 0 ? p.flag + "ms" : "…",
           x,
-          y + 24,
-          23,
+          y + 24 * scale,
+          personal ? 37 : 23,
           white,
-          119,
+          119 * scale,
         );
     }
   }
