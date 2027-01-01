@@ -11,7 +11,7 @@ export const thinking = 16; // Seconds to pick a duck.
 export const suspense = 1.7; // From naming a duck to finding out.
 const verdict = 2.6;
 // Task kinds. Each comes with a number: which toy, or which corner.
-export const chores = ["rest", "lap", "corner", "spin", "tail"];
+export const chores = ["rest", "lap", "corner", "spin", "tail", "return", "twirl"];
 export const phases = { swim: 0, guess: 1, reveal: 2 };
 const pace = 74,
   turning = 7,
@@ -34,12 +34,19 @@ const shuffle = (list, random) => {
 
 const begin = (kind, random, what) => ({
   kind,
-  what: what ?? (kind < 2 ? Math.floor(random() * toys.length) : kind === 2 ? Math.floor(random() * 4) : 0),
+  what: what ?? (kind < 2 || kind >= 5 ? Math.floor(random() * toys.length) : kind === 2 ? Math.floor(random() * 4) : 0),
   amount: 0, // Complete at 1.
   angle: null,
   way: random() < 0.5 ? -1 : 1,
   pace: 3.5 + random() * 2.5,
 });
+
+// Start with a simple action. Save the two-part missions for later freezes.
+function missions(random) {
+  const first = Math.floor(random() * 3);
+  const second = shuffle([0, 1, 2, 3, 4].filter((kind) => kind !== first), random)[0];
+  return [first, second, random() < 0.5 ? 5 : 6].map((kind) => begin(kind, random));
+}
 
 export function pond(players, small, random = Math.random) {
   const { width, height, ducks: count } = size(players, small);
@@ -97,7 +104,7 @@ export function pond(players, small, random = Math.random) {
     // Private. Which duck each player steers, their tasks and their guesses.
     seats: Array.from({ length: players }, (_, i) => ({
       duck: order[i],
-      list: shuffle(chores.map((_, kind) => kind), random).slice(0, looks).map((kind) => begin(kind, random)),
+      list: missions(random),
       finished: 0,
       ready: false, // Finished this look's task.
       found: false,
@@ -121,11 +128,11 @@ export function wanted(world) {
   const all = world.seats.filter((s) => !s.found).map(({ list }) => [list[world.look].kind, list[world.look].what]);
   return all.filter((a, i) => all.findIndex((b) => b.join() === a.join()) === i).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
-// Most of the crowd's tasks are ones players have too, so each has company.
+// Mix credible cover with unrelated activity so the crowd never all converges.
 function borrow(world) {
   const { random } = world,
     all = wanted(world);
-  if (!all.length || random() < 0.9) return begin(Math.floor(random() * chores.length), random);
+  if (!all.length || random() < 0.55) return begin(Math.floor(random() * chores.length), random);
   const [kind, what] = all[Math.floor(random() * all.length)];
   return begin(kind, random, what);
 }
@@ -178,7 +185,23 @@ function swim(world, duck, heading, dt) {
 // Moves one duck's task along. Players and the crowd are judged alike.
 function work(world, duck, job, dt) {
   const { kind, what } = job;
-  if (kind < 2) {
+  if (kind >= 5) {
+    const toy = world.toys[what];
+    const distance = Math.hypot(duck.x - toy.x, duck.y - toy.y);
+    if (kind === 5) {
+      // Three distinct crossings. Hovering on the touch radius never counts twice.
+      if (!job.amount && distance < touch) job.amount = 0.3;
+      else if (job.amount === 0.3 && distance > 130) job.amount = 0.7;
+      else if (job.amount === 0.7 && distance < touch) job.amount = 1;
+    } else if (distance > 95) {
+      job.angle = null;
+      job.sum = job.amount = 0;
+    } else {
+      if (job.angle !== null) job.sum = (job.sum || 0) + between(duck.face, job.angle);
+      job.angle = duck.face;
+      job.amount = Math.abs(job.sum || 0) / (Math.PI * 1.9);
+    }
+  } else if (kind < 2) {
     const toy = world.toys[what],
       dx = duck.x - toy.x,
       dy = duck.y - toy.y,
@@ -256,6 +279,16 @@ function wander(world, duck, dt) {
 function chase(world, duck) {
   const { job } = duck,
     { random } = world;
+  if (job.kind >= 5) {
+    const toy = world.toys[job.what];
+    const dx = toy.x - duck.x, dy = toy.y - duck.y;
+    if (job.kind === 6 && Math.hypot(dx, dy) < 57) return duck.face + job.way;
+    if (job.kind === 5 && job.amount === 0.3) {
+      // Head toward open water even when the toy sits near a wall.
+      return Math.atan2(world.height / 2 - toy.y, world.width / 2 - toy.x);
+    }
+    return Math.atan2(dy, dx);
+  }
   if (job.kind === 3) return duck.face + job.way * job.pace * 0.02;
   if (job.kind === 1) {
     const toy = world.toys[job.what],
@@ -315,15 +348,13 @@ export function step(world, inputs, dt, fx = () => {}) {
     world.picks.forEach((pick, i) => {
       if (pick !== null && pick >= 0) named.set(pick, (named.get(pick) || 0) | (1 << i));
     });
-    // Real players come last, to keep the best for the end.
-    world.trials = [...named].sort(([a], [b]) => real(world, a) - real(world, b));
+    // Order must never give away whether the next duck is a player.
+    world.trials = shuffle([...named], world.random);
     world.phase = phases.reveal;
     world.accused = [-1, time, 0];
     world.until = time + (named.size ? 0.6 : 2);
   } else if (phase === phases.reveal) judge(world, fx);
 }
-
-const real = (world, id) => (world.seats.some((s) => s.duck === id) ? 1 : 0);
 
 function judge(world, fx) {
   const { ducks, seats, time } = world;

@@ -124,14 +124,16 @@ async function release(phone) {
     assert.match(await a.innerText("#accuse"), new RegExp("You picked " + (+ids[1] + 1) + "$"));
     await pick(c, other);
     await b.click("#skip");
-    await tv.waitForTimeout(1700);
+    await tv.waitForSelector(".od-call:not(:empty)");
+    await tv.waitForTimeout(850);
     await shot(tv, "accuse");
     await tv.waitForTimeout(1300);
-    await shot(tv, "innocent");
+    await shot(tv, "verdict");
     await tv.waitForSelector(".od-names .out");
     assert.match(await tv.innerText(".od-names .out"), /Sky/);
     await tv.waitForTimeout(700);
     await shot(tv, "found");
+    assert.equal(await tv.locator(".od-call").first().innerText(), "+2");
     await b.waitForSelector(".od-found");
     console.log("Freeze, guess and reveal");
 

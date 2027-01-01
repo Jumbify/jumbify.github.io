@@ -56,10 +56,13 @@ const typeOf = (id) => card(id).querySelector(".kind").dataset.type;
 // Each device filters for itself. `items` maps game ids to what to show or hide.
 let chosen = "";
 export function filterGames(group, items) {
-  // Move cards once, keeping the original order within each release group.
-  const cards = [...items.values()];
-  const released = cards.filter((item) => !item.querySelector(".alpha-tag"));
-  cards[0]?.parentElement.prepend(...released);
+  // Both pickers feature released games in catalog order, independent of
+  // the order the server lists player limits in.
+  const released = [...document.querySelectorAll("#library article[data-game]")]
+    .filter((item) => !item.querySelector(".alpha-tag"))
+    .map((item) => items.get(item.dataset.game))
+    .filter(Boolean);
+  released[0]?.parentElement.prepend(...released);
 
   group.className = "types";
   group.setAttribute("role", "group");

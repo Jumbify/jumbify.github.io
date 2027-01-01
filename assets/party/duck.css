@@ -244,6 +244,13 @@ body.odd[data-phase] #room .od-clock.od-late {
   min-width: 0;
   font-weight: 800;
 }
+.od-call:not(:empty) {
+  margin-left: auto;
+  background: #4a2c05;
+  color: #fff27a;
+  border-radius: 1em;
+  padding: 0.1em 0.45em;
+}
 .od-names span {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -23,6 +23,8 @@ export const taskText = (kind, what) =>
     `Touch the ${corners[what]} corner`,
     "Spin in circles",
     "Follow another duck",
+    `Visit the ${toys[what]} twice`,
+    `Spin beside the ${toys[what]}`,
   ][kind];
 // Pushes labels apart until none overlap.
 function spread(points, gap) {
@@ -52,6 +54,11 @@ function painter(canvas, world, players) {
   canvas.width = width * 2;
   canvas.height = height * 2;
   const c = canvas.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  // Keep only five seconds of public positions on this screen. Nothing is
+  // recorded on the server or added to the host's session checkpoint.
+  const trails = world.ducks.map(() => []);
+  let sample = -Infinity, lastLook = -1;
   const plain = sprite(duck(yellow));
   const mine = colors.map((color) => sprite(duck(color)));
   const things = toys.map((name) => sprite(toyArt[name]));
@@ -215,6 +222,18 @@ function painter(canvas, world, players) {
     if (done) return text("Here’s who was who", width / 2, height * 0.09, width / 16, "#fff27a");
     if (t < 0) return text(t < -3 ? "Which one is you?" : Math.ceil(-t), width / 2, height / 2, t < -3 ? width / 11 : width / 5, "#fff27a");
     if (world.phase === phases.swim) {
+      if (lastLook !== world.look) {
+        lastLook = world.look;
+        for (const trail of trails) trail.length = 0;
+      }
+      if (t - sample >= 0.08) {
+        sample = t;
+        for (const d of world.ducks) {
+          const trail = trails[d.id];
+          trail.push([d.x, d.y, t]);
+          while (trail[0][2] < t - 5) trail.shift();
+        }
+      }
       const [kind, , at] = world.news;
       if (kind === news.task && t - at < 2) text("Someone completed their task!", width / 2, height * 0.09, width / 18, "#fff27a");
       else if (!world.look && t < 1.4) text("Find your duck!", width / 2, height / 2, width / 11, "#fff27a");
@@ -238,7 +257,7 @@ function painter(canvas, world, players) {
       [x, y] = place(target.x, target.y, 15),
       known = target.sunk > -9;
     // A spotlight that closes in while everyone waits to find out.
-    const wait = Math.min(1, (t - since) / suspense);
+    const wait = reduced.matches ? 1 : Math.max(0, Math.min(1, (t - since) / suspense));
     c.fillStyle = `rgba(6, 34, 52, ${known ? 0.35 : 0.3 + wait * 0.4})`;
     c.save();
     c.beginPath();
@@ -258,15 +277,63 @@ function painter(canvas, world, players) {
     c.fill("evenodd");
     c.restore();
     const low = y < height * 0.4 ? 0.72 : 0.2;
+    const who = players.flatMap((_, i) => (by & (1 << i) ? [names[i]] : []));
+    const callers = who.length < 3 ? who.join(" and ") : who.length + " players";
     if (!known) {
-      const who = players.flatMap((_, i) => (by & (1 << i) ? [names[i]] : []));
-      text(who.length < 3 ? who.join(" and ") : who.length + " players", width / 2, height * low, width / 16);
+      const trail = trails[accused];
+      if (trail.length > 1) {
+        const end = Math.floor((trail.length - 1) * wait);
+        c.save();
+        c.lineCap = "round";
+        c.beginPath();
+        for (let i = 0; i <= end; i++) {
+          const [u, v] = trail[i];
+          c.lineTo(...place(u, v, 10));
+        }
+        c.strokeStyle = "#07314d";
+        c.lineWidth = 10;
+        c.stroke();
+        c.strokeStyle = "#fff27a";
+        c.lineWidth = 5;
+        c.setLineDash([4, 11]);
+        c.stroke();
+        c.restore();
+        const [u, v] = trail[end];
+        c.beginPath();
+        c.arc(...place(u, v, 10), 9, 0, 2 * Math.PI);
+        c.fillStyle = "#fff27a";
+        c.fill();
+        c.strokeStyle = "#07314d";
+        c.lineWidth = 4;
+        c.stroke();
+      }
+      text(callers, width / 2, height * low, width / 16);
       text(`${who.length > 1 ? "say" : "says"} ${accused + 1} is real…`, width / 2, height * low + width / 14, width / 16, "#fff27a");
       badge(accused + 1, x, Math.max(24, y - 62), 24);
-    } else if (target.who >= 0) {
-      const grow = 1 + 0.35 * Math.max(0, 1 - (t - target.sunk) / 0.25);
-      text(`It’s ${players[target.who].name}!`.toUpperCase(), width / 2, height * low + 20, (width / 8) * grow, colors[target.who]);
-    } else text("Just a duck!", width / 2, height * low + 20, width / 9);
+    } else {
+      const caught = target.who >= 0;
+      const age = Math.max(0, t - target.sunk);
+      if (!reduced.matches && age < 0.9) {
+        rings(x, y, age, 1.5);
+        if (caught) {
+          for (let i = 0; i < 18; i++) {
+            const angle = (i / 18) * Math.PI * 2;
+            const distance = 40 + age * (130 + (i % 3) * 80);
+            c.save();
+            c.translate(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance + 180 * age ** 2);
+            c.rotate(angle + age * 8);
+            c.globalAlpha = 1 - age / 0.9;
+            c.fillStyle = [colors[target.who], "#fff27a", "#fff"][i % 3];
+            c.fillRect(-5, -10, 10, 20);
+            c.restore();
+          }
+        }
+      }
+      const grow = reduced.matches ? 1 : 1 + 0.25 * Math.max(0, 1 - age / 0.25);
+      const title = caught ? `It’s ${players[target.who].name}!`.toUpperCase() : "Just a duck!";
+      text(title, width / 2, height * low, (width / 9) * grow, caught ? colors[target.who] : "#fff");
+      text(`${callers}  ${caught ? "+2" : "−1"}${who.length > 1 ? " each" : ""}`, width / 2, height * low + width / 10, width / 19, "#fff27a");
+    }
   };
 }
 
@@ -404,11 +471,11 @@ export function renderDuck(room, g, send, escape) {
   const reset = '<button class="quiet" id="reset">Back to lobby</button>';
   if (host) {
     room.innerHTML = `<section class="od-stage"><div class="od-view"><canvas aria-label="Pool full of ducks"></canvas></div><aside>
-      <small>Odd Duck · Round ${round} of ${rounds}</small>
+      <small>Round ${round} of ${rounds} · <span class="od-look"></span></small>
       <h2 class="od-clock"></h2>
       <p id="tip" role="status">Move your stick and watch for a duck that copies you.</p>
-      <div class="od-wanted"><p>Real ducks were told to:</p><ul></ul></div>
-      <div class="od-names">${players.map((p, i) => `<div>${picture(duck(colors[i]), "od-mini")}<span>${escape(p.name)}</span></div>`).join("")}</div>
+      <div class="od-wanted"><p>Watch for these tasks</p><ul></ul></div>
+      <div class="od-names">${players.map((p, i) => `<div>${picture(duck(colors[i]), "od-mini")}<span>${escape(p.name)}</span><b class="od-call"></b></div>`).join("")}</div>
       <button class="quiet" id="sound"></button>${reset}</aside></section>`;
     status = room.querySelector("#tip");
   } else {
@@ -438,22 +505,24 @@ export function renderDuck(room, g, send, escape) {
       task.querySelector("i").style.width = amount * 10 + "%";
       if (amount === 10 && was[4] < 10) navigator.vibrate?.(60);
       if (found && was[5] === 0) navigator.vibrate?.([120, 60, 120, 60, 300]);
+      if (kind === 5 && amount < 10 && was[4] !== amount && amount > 0) navigator.vibrate?.(35);
       was = next;
       sheet.hidden = stage !== 2;
-      line.textContent =
-        stage === 0
-          ? `You start in the ${corners[zone]}. Watch for a wiggle.`
-          : stage === 2
-            ? ""
-            : stage === 3
-              ? g.phonesOnly ? "Let’s see who’s real…" : "Watch the TV…"
-              : found
-                ? "You’ve been found! Keep watching. You can still find the others."
-                : amount === 10
-                  ? "Task done! Keep acting like a duck."
-                  : look
-                    ? "Do your task and blend in."
-                    : `Look ${corners[zone]}. Wiggle your stick to find your duck.`;
+      line.textContent = instruction();
+      function instruction() {
+        if (stage === 0) return `You start in the ${corners[zone]}. Watch for a wiggle.`;
+        if (stage === 2) return "";
+        if (stage === 3) return g.phonesOnly ? "Friend or decoy?" : "Watch the TV…";
+        if (found) return "You’re spotted! Keep swimming and guess at the next freeze.";
+        if (amount === 10) return "+1 task point! Keep acting like a duck.";
+        if (!look) return `Look ${corners[zone]}. Wiggle your stick to find your duck.`;
+        if (kind === 5) {
+          if (amount >= 7) return `Go back to the ${toys[what]}!`;
+          return amount >= 3 ? "Swim farther away from the toy." : "Touch the toy, swim away, then return.";
+        }
+        if (kind === 6) return "Get close, then circle your stick once.";
+        return "Do your task and blend in.";
+      }
     };
     current.ask = (all) => {
       const [own, pick, count] = all;
@@ -465,7 +534,7 @@ export function renderDuck(room, g, send, escape) {
       spread(ducks, width / 17);
       const r = width / 32;
       sheet.innerHTML = `<h2>Who’s a real player?</h2>
-        <p>Real ducks were told to: ${jobs.map(([kind, what]) => taskText(kind, what).toLowerCase()).join(" · ")}</p>
+        <p>Watch for these tasks · ${jobs.map(([kind, what]) => taskText(kind, what).toLowerCase()).join(" · ")}</p>
         <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Map of the pool">${things.map(([name, x, y]) => `<g transform="translate(${x} ${y}) scale(${width / 800})" opacity=".55">${toyArt[name]}</g>`).join("")}
         ${ducks.map(({ id, x, y, who }) => `<g data-duck="${id}"${id === own ? " data-own" : ""}${who >= 0 ? ` data-who="${who}"` : ""} transform="translate(${x} ${y})"><circle r="${r}"${who >= 0 ? ` style="fill:${colors[who]}"` : ""}/><text font-size="${id === own ? r * 0.85 : r * 1.15}" y="${r * 0.38}" text-anchor="middle">${id === own ? "You" : who >= 0 ? "" : id + 1}</text></g>`).join("")}</svg>
         <div class="od-choose"><button id="accuse" disabled>Tap a duck</button><button id="skip" class="quiet">Skip</button></div>
@@ -537,17 +606,27 @@ export function renderDuck(room, g, send, escape) {
       clock.classList.toggle("od-late", left >= 0 && left <= 5);
     }
     if (!host) return;
-    const state = [world.finished, world.news[2], phase, look, world.time > 0, world.picks.filter((p) => p !== null).length].join();
+    const state = [world.finished, world.news[2], world.accused[0], phase, look, world.time > 0, !!world.done, world.picks.filter((p) => p !== null).length].join();
     if (heard === state) return;
     heard = state;
-    status.textContent =
-      phase === phases.guess
-        ? `Pick a duck on your phone, or skip. ${world.picks.filter((p) => p !== null).length} of ${players.length} ready.`
-        : phase === phases.reveal
-          ? "Let’s see who’s real."
-          : look
-            ? "Do your task. Act like a duck."
-            : "Move your stick and watch for a duck that copies you.";
+    room.querySelector(".od-look").textContent = `Swim ${look + 1} of ${looks}`;
+    const [id, , by] = world.accused;
+    const target = world.ducks[id];
+    const verdict = target && target.sunk > -9;
+    for (const [i, label] of room.querySelectorAll(".od-call").entries()) {
+      label.textContent = !(by & (1 << i)) ? "" : verdict ? (target.who < 0 ? "−1" : "+2") : `#${id + 1}`;
+    }
+    if (world.done) status.textContent = "Every duck shows its true colors.";
+    else if (phase === phases.guess) {
+      const ready = world.picks.filter((p) => p !== null).length;
+      status.textContent = `Pick a duck on your phone, or skip. ${ready} of ${players.length} ready.`;
+    } else if (phase === phases.reveal) {
+      if (!target) status.textContent = "Guesses locked.";
+      else if (!verdict) status.textContent = "Follow the trail. Friend or decoy?";
+      else status.textContent = target.who < 0 ? "The decoy fooled you!" : `${players[target.who].name} got caught!`;
+    } else {
+      status.textContent = look ? "Do your task. Watch for copycats." : "Move your stick and watch for a duck that copies you.";
+    }
     room.querySelector(".od-wanted ul").innerHTML = wanted(world).map(([kind, what]) => `<li>${taskText(kind, what)}</li>`).join("");
     for (const d of world.ducks)
       if (d.who >= 0 && d.sunk > -9) room.querySelectorAll(".od-names > div")[d.who].classList.add("out");
@@ -569,7 +648,10 @@ export function renderDuck(room, g, send, escape) {
     if (type === "go") tone(440, 880, 0.3);
     // A drum roll of sorts, up to the answer.
     if (type === "accuse") for (let i = 0; i < 12; i++) tone(150 + i * 9, 120, 0.09, i * (suspense / 12));
-    if (type === "duck") tone(420, 140, 0.35);
+    if (type === "duck") {
+      tone(680, 370, 0.12);
+      tone(570, 185, 0.28, 0.15);
+    }
     if (type === "player") {
       for (const [i, hz] of [523, 659, 784, 1047, 1047].entries()) for (const part of [1, 1.5]) tone(hz * part, hz * part, 0.26, i * 0.12);
       say(`It’s ${players[who].name}!`);

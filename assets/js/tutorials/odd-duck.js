@@ -65,7 +65,7 @@ export default [
   },
   {
     title: "Do your secret task",
-    text: "Your phone gives you one. The other ducks do them too, so act like a duck.",
+    text: "Earn 1 point for your task. Decoys copy tasks too. Stay hidden all round for 2 more.",
     art: task,
   },
   {

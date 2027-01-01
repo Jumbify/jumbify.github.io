@@ -99,7 +99,8 @@ test("players and the crowd can do every kind of task, judged the same way", () 
         return { x: Math.cos(a), y: Math.sin(a) };
       }
       if (kind === 2) return { x: -1, y: -1 };
-      if (kind === 3) return { x: Math.cos((turn += 0.04)), y: Math.sin(turn) };
+      if (kind === 5) return { x: seat.list[0].amount >= 0.7 ? -1 : 1, y: 0 };
+      if (kind === 3 || kind === 6) return { x: Math.cos((turn += 0.04)), y: Math.sin(turn) };
       Object.assign(friend, { x: me.x + 30, y: me.y, face: me.face, goal: { x: 9e3, y: me.y }, left: 99, wait: 0, job: null });
       return { x: 1, y: 0 };
     });
@@ -151,9 +152,10 @@ test("right guesses reveal a player who can keep guessing, wrong ones cost the g
   guess(w, 1, innocent);
   const heard = [];
   step(w, idle, dt);
-  assert.deepEqual(w.trials.map(([id]) => id), [innocent, w.seats[1].duck], "players come last");
+  assert.deepEqual(new Map(w.trials), new Map([[innocent, 2], [w.seats[1].duck, 5]]));
+  const order = w.trials.flatMap(([id]) => ["accuse", id === innocent ? "duck" : "player"]);
   run(w, 14, idle, (kind) => heard.push(kind));
-  assert.deepEqual(heard.filter((k) => ["accuse", "duck", "player"].includes(k)), ["accuse", "duck", "accuse", "player"]);
+  assert.deepEqual(heard.filter((k) => ["accuse", "duck", "player"].includes(k)), order);
   assert.deepEqual(w.seats.map((s) => s.hits), [[1], [], [1]]);
   assert.deepEqual(w.seats.map((s) => s.wrong), [0, 1, 0]);
   assert.equal(mine(w, 1).who, 1);
@@ -262,4 +264,65 @@ test("an absent duck keeps completed tasks but gets no hiding bonus", () => {
   s.players[0].away = true;
   assert(matchAction(s, { type: "finish", turn: s.turn, tasks: [1, 0, 0], hits: [[], [], []], wrong: [0, 0, 0] }));
   assert.deepEqual(s.players.map(p => p.score), [1, 2, 2]);
+});
+
+test("missions progress without repeats and both finales work on each pool size", () => {
+  for (const small of [false, true]) {
+    const finales = new Set();
+    for (let seed = 1; seed <= 10; seed++) {
+      const w = pond(8, small, seeded(seed));
+      for (const { list } of w.seats) {
+        assert.equal(new Set(list.map((job) => job.kind)).size, looks);
+        assert(list[0].kind <= 2 && list[1].kind <= 4);
+        assert(toys[list[2].what]);
+        finales.add(chores[list[2].kind]);
+      }
+    }
+    assert.deepEqual(finales, new Set(["return", "twirl"]));
+  }
+});
+
+test("a second visit requires leaving the toy and spinning requires staying close", () => {
+  const w = pond(2, true, seeded());
+  w.time = 0;
+  w.look = 2;
+  const d = mine(w, 0);
+  const job = w.seats[0].list[2];
+  const toy = w.toys[0];
+  Object.assign(job, { kind: 5, what: 0 });
+  function place(distance) {
+    Object.assign(d, { x: toy.x + distance, y: toy.y });
+    step(w, idle, dt);
+    return tell(w, 0)[4];
+  }
+  assert.equal(place(45), 3);
+  assert.equal(place(70), 3);
+  assert.equal(place(45), 3);
+  assert.equal(place(135), 7);
+  assert.equal(place(45), 10);
+
+  const spin = w.seats[1].list[2];
+  Object.assign(spin, { kind: 6, what: 0 });
+  const other = mine(w, 1);
+  Object.assign(other, toy);
+  run(w, 0.5, () => ({ x: Math.cos(w.time * 6), y: Math.sin(w.time * 6) }));
+  assert(spin.amount > 0 && spin.amount < 1);
+  Object.assign(other, { x: toy.x + 120, y: toy.y });
+  step(w, idle, dt);
+  assert.equal(spin.amount, 0);
+  assert.equal(spin.angle, null);
+});
+
+test("a player or a decoy can be revealed first for identical guesses", () => {
+  const first = new Set();
+  for (const roll of [0, 0.99]) {
+    const w = pond(2, false, seeded());
+    freeze(w);
+    guess(w, 0, w.seats[1].duck);
+    guess(w, 1, crowd(w));
+    w.random = () => roll;
+    step(w, idle, dt);
+    first.add(w.trials[0][0] === w.seats[1].duck);
+  }
+  assert.equal(first.size, 2);
 });
