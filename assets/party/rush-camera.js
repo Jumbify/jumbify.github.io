@@ -1,4 +1,4 @@
-import { level, gates, trace } from "./levels.js";
+import { level, trace } from "./levels.js";
 import { spots, pins, truck } from "./rush.js";
 
 // Framing is device-local. Never put the camera into the host checkpoint.
@@ -11,7 +11,6 @@ const shots = {
   5: [0.8, 1.28, 0.21],
   6: [0.77, 1.44, 0.13],
   7: [0.91],
-  8: [0.84, 1.52, 0.33],
   9: [0.84],
   10: [0.87, 1.17, 0.18],
   11: [0.76],
@@ -19,7 +18,6 @@ const shots = {
   13: [0.86],
   14: [0.82],
   15: [0.79, 1.29, 0.12],
-  16: [0.94],
 };
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 export function createView(w, me, reduced = false, flat = false) {
@@ -101,8 +99,6 @@ function objective(w, p) {
           ready: w.field[i * 3 + 2],
         })).filter((q) => q.ready <= t),
       );
-    case 8:
-      return gates[p.points % 6];
     case 6:
     case 15:
       return w.bodies[w.holder] ?? { x: 0, y: 0 };

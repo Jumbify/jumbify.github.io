@@ -1,8 +1,5 @@
-import {
-  level,
-  gates as checkpoints,
-  constrain,
-} from "../assets/party/levels.js";
+import { road, courses, racing, raceRank } from "../assets/party/racing.js";
+import { level, constrain } from "../assets/party/levels.js";
 import { createView } from "../assets/party/rush-camera.js";
 import {
   crests,
@@ -24,6 +21,7 @@ import {
 } from "../assets/party/rush.js";
 
 function inside(w, p) {
+  if (racing(w.round)) return p.x >= 0 && p.x <= 100 && Math.abs(p.y) <= 35;
   const map = level(w.round, w.bodies.length);
   if (!map) return Math.hypot(p.x, p.y) < 236;
   return (
@@ -105,7 +103,7 @@ test("moving zones, paint theft and laser immunity", () => {
   assert.equal(laser.bodies[0].points, 5);
 });
 
-test("delivery, crown transfer, remembered pad and ordered gates", () => {
+test("delivery, crown transfer and remembered pad", () => {
   const mail = place(5, 70, 0);
   advance(mail);
   assert.equal(mail.bodies[0].flag, 1);
@@ -124,12 +122,6 @@ test("delivery, crown transfer, remembered pad and ordered gates", () => {
   memory.field[0] = 0;
   advance(memory);
   assert.equal(memory.bodies[0].points, 1);
-  const gates = place(8, -167, 0);
-  advance(gates);
-  assert.equal(gates.bodies[0].points, 0);
-  Object.assign(gates.bodies[0], checkpoints[0]);
-  advance(gates);
-  assert.equal(gates.bodies[0].points, 1);
 });
 
 test("host relay, score validation, shared wins and final podium", () => {
@@ -159,19 +151,15 @@ test("host relay, score validation, shared wins and final podium", () => {
   assert(!finish([2, 2]));
 });
 
-test("every seat starts clear of hazards and equally far from the first race target", () => {
+test("every seat starts clear of lasers and parcels", () => {
   for (let n = 2; n <= 8; n++) {
-    for (const round of [4, 5, 8]) {
+    for (const round of [4, 5]) {
       const w = rush(n, round);
       while (w.time < 0.5) advance(w);
       for (const p of w.bodies) {
         assert.equal(p.points, round === 4 ? 6 : 0);
         assert.equal(p.flag, 0);
         assert(inside(w, p));
-        if (round === 8) {
-          const target = checkpoints[0].x;
-          assert(Math.abs(Math.hypot(p.x - target, p.y) - 195) < 1e-6);
-        }
       }
     }
   }
@@ -602,7 +590,8 @@ test("tower trims missed edges, sprint advances and a fuse blast costs its holde
   const w = place(13, 0, 0, 0.15);
   advance(w, tap);
   assert(w.bodies[0].width < 48 && w.bodies[0].points === 1);
-  const race = place(16, 0, 0);
+  const race = rush(2, 16);
+  race.time = 0;
   advance(race, tap);
   assert(race.bodies[0].x > race.bodies[1].x);
   const fuse = place(15, 130, 0, 3);
@@ -753,7 +742,7 @@ test("square corners are playable, polygon banks rebound and hedges block dashes
 });
 
 test("TV frames the whole floor, phones follow independently without changing state", () => {
-  for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15]) {
+  for (const id of [1, 2, 3, 4, 5, 6, 7, 9, 10, 14, 15]) {
     const w = rush(8, id);
     w.time = 4;
     Object.assign(w.bodies[0], { x: 196, y: 45 });
@@ -766,7 +755,7 @@ test("TV frames the whole floor, phones follow independently without changing st
       const [u, v] = tv.screen(x, y * tv.tilt);
       assert(Math.abs(u) <= 292 && Math.abs(v) <= 237);
     }
-    if ([1, 5, 6, 8, 10, 15].includes(id)) {
+    if ([1, 5, 6, 10, 15].includes(id)) {
       assert(a.x > b.x && a.zoom > tv.zoom);
       assert(Math.abs(a.screen(196, 45 * a.tilt)[0]) <= 213);
     } else assert.equal(a.x, b.x);
@@ -781,7 +770,7 @@ test("paint is scored in rectangular corners and clipped beyond the canvas", () 
   assert.equal(mask.owner[(130 + 107) * 261 + 245], 0);
 });
 
-test("every player count starts clear of walls and can reach every checkpoint", () => {
+test("every player count starts clear of walls", () => {
   for (let n = 2; n <= 8; n++) {
     for (let round = 1; round <= 16; round++) {
       const w = rush(n, round);
@@ -789,21 +778,98 @@ test("every player count starts clear of walls and can reach every checkpoint", 
       if (!map) continue;
       for (const p of w.bodies)
         assert(inside(w, p), "start " + round + " with " + n);
-      if (round !== 8) continue;
-      // Follow the entire circuit with ordinary steering and real contacts.
-      w.bodies.slice(1).forEach((p) => (p.alive = false));
-      w.time = 0;
-      const player = w.bodies[0];
-      while (player.points < 6 && w.time < 20) {
-        const goal = checkpoints[player.points];
-        const angle = Math.atan2(goal.y - player.y, goal.x - player.x);
-        advance(w, () => ({
-          x: Math.cos(angle),
-          y: Math.sin(angle),
-          pressed: false,
-        }));
-      }
-      assert(player.points >= 6);
     }
+  }
+});
+
+test("kart courses bank on bends, close the loop and descend through the forest", () => {
+  for (const k of ["x", "z", "h", "dx", "dz"])
+    assert(Math.abs(road(8, 0)[k] - road(8, 100)[k]) < 0.001);
+  assert(Math.abs(road(8, 12).bank) > 0.1);
+  assert(road(8, 12).h - road(8, 38).h > 25);
+  for (let i = 0; i < 100; i++) assert(road(16, i).h > road(16, i + 1).h);
+});
+
+test("all grids start level and steering with boosts can finish both courses in time", () => {
+  for (const id of [8, 16])
+    for (let n = 2; n <= 8; n++) {
+      const w = rush(n, id);
+      w.time = 0;
+      assert(w.bodies.every((p) => p.x === 0));
+      assert.equal(new Set(w.bodies.map((p) => p.y)).size, n);
+      while (w.winner === null) {
+        advance(w, (i) => ({
+          x: road(id, w.bodies[i].x).turn * 0.38,
+          pressed: true,
+        }));
+        assert(w.bodies.every((p) => inside(w, p)));
+      }
+      assert(w.bodies.some((p) => p.points === 120));
+      const guest = rush(n, id);
+      readRush(guest, rushFrame(w));
+      assert.deepEqual(rushFrame(guest), rushFrame(w));
+    }
+});
+
+test("a held turn charges a drift, releasing boosts, logs slow and pads accelerate", () => {
+  const w = rush(2, 8);
+  w.time = 0;
+  const p = w.bodies[0];
+  Object.assign(p, { x: 10, y: 8 });
+  w.bodies[1].alive = false;
+  for (let j = 0; j < 45; j++) advance(w, () => ({ x: -0.8, pressed: false }));
+  assert.equal(p.flag, 1);
+  advance(w);
+  assert.equal(p.flag, 2);
+  const sprint = rush(2, 16);
+  sprint.time = 0;
+  const q = sprint.bodies[0];
+  sprint.bodies[1].alive = false;
+  for (const [key, flag] of [
+    ["pads", 2],
+    ["logs", -1],
+  ]) {
+    const [x, y] = courses[16][key][0];
+    Object.assign(q, { x: x - 0.01, y });
+    advance(sprint);
+    advance(sprint);
+    assert.equal(q.flag, flag);
+    assert(flag === 2 ? q.vx > 7 : q.vx < 2);
+  }
+});
+
+test("photo finishes sort by line crossing and true ties share a place", () => {
+  for (const tie of [false, true]) {
+    const w = rush(3, 8);
+    w.time = 17;
+    const [a, b, c] = w.bodies;
+    Object.assign(a, { x: 99.97, y: -16 });
+    Object.assign(b, { x: tie ? 99.97 : 99.99, y: 16 });
+    c.alive = false;
+    advance(w);
+    assert.equal(b.points, 120);
+    assert.equal(a.points, tie ? 120 : 119);
+    assert.equal(raceRank(w, a), tie ? 1 : 2);
+    assert.equal(c.x, 0);
+    const time = a.finish;
+    advance(w);
+    assert.equal(a.finish, time);
+  }
+});
+
+test("side-by-side karts bump and a disconnected kart stops moving", () => {
+  for (const id of [8, 16]) {
+    const w = rush(2, id);
+    w.time = 0;
+    const [a, b] = w.bodies;
+    Object.assign(a, { y: -3, vy: 40 });
+    Object.assign(b, { y: 3, vy: -40 });
+    advance(w);
+    assert(a.vy < 0 && b.vy > 0);
+    assert(b.y - a.y >= 8.49);
+    syncRushPlayers(w, [{ online: true }, { online: false }]);
+    const before = b.x;
+    advance(w);
+    assert.equal(b.x, before);
   }
 });
