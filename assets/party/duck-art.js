@@ -28,6 +28,8 @@ export const taskArt = (kind, what) =>
     () => `<rect x="-29" y="-24" width="58" height="48" rx="8" fill="#43bdee" stroke="${ink}" stroke-width="3"/><circle cx="${what % 2 ? 18 : -18}" cy="${what > 1 ? 13 : -13}" r="8" fill="#ff5f7e" stroke="${ink}" stroke-width="3"/>`,
     () => shrink(duck()) + round,
     () => shrink(duck(), 14, -9, 0.6) + shrink(duck(), -14, 13, 0.6),
+    () => shrink(toyList[what], 0, 0, 0.65) + `<path fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round" d="M-26 18v-37l-7 8m7-8 7 8M26-19v37l-7-8m7 8 7-8"/>`,
+    () => shrink(toyList[what], -9, 5, 0.5) + shrink(duck(), 10, -7, 0.48) + round,
   ][kind]();
 
 export const picture = (art, name = "") =>

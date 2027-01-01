@@ -185,7 +185,7 @@ scores and settings. The original two-hour room expiry still applies.
 Players can filter by **Social** or **Action** on the main page and while browsing. When adding a
 game, set its label and type in the card's `.kind` element in `partygames.html`. The filters and
 their counts follow from there. Both lists show games without an `.alpha-tag` first,
-keeping the existing order within each group.
+using catalog order for Doodle Dash, Pinpoint and Odd Duck.
 
 The screens before a game is picked live in `assets/party/lobby.js` and `lobby.css`. They are
 built once and updated in place, so people joining or voting never interrupt a tap.
@@ -340,7 +340,12 @@ drawings, which the tutorial shares.
   Keep it that way, or a player stands out.
 - A round alternates between swimming and guessing, so nobody does both at once.
   Tasks use one tracker, `work`, for players and crowd. `borrow` sets how often the
-  crowd copies players' tasks, which is the main difficulty setting.
+  crowd copies players' tasks. The first swim starts with a toy or corner.
+  The last asks for two visits to one toy or a tight spin next to it.
+- After guesses lock, each display traces the accused duck’s last five seconds
+  from public positions held locally. Reloading clears the trail. Reduced motion
+  shows the path at once. The order of reveals is independent of identity.
+  Each caller gets +2 for a player or −1 for a decoy, even on a shared pick.
 - The host sends each phone a private `tell` (phase, task, progress, starting corner)
   and, at each freeze, an `ask` with the map and that player's own duck. Phones send
   back a `guess`. Pool snapshots for Phones only never say who steers which duck. The
