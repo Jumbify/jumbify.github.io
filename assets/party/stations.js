@@ -1,5 +1,5 @@
 import * as T from "../vendor/three.min.js";
-import { slider, lane } from "./festival.js";
+import { slider } from "./festival.js";
 
 // Face the stations towards the camera. A unit of horizontal travel is
 // exactly one simulation unit, even at the ends of a row of eight seats.
@@ -102,71 +102,9 @@ export function stations(w, kit) {
         box(194 * s, 201, -87, 237, 19, 20, gold, 2, stage);
         box(260 * s, 218, -80, 44, 33, 34, navy, 5, stage);
       }
-    } else {
-      scene.background.set("#328f79");
-      for (const s of [-1, 1])
-        for (let i = -4; i <= 4; i++) {
-          const x = i * 78,
-            y = s * 257;
-          ball(x, y, -80, 49, 46, 43, i % 2 ? "#4eb76f" : "#69c86c", stage);
-          ball(x - 11, y + 14, -49, 23, 19, 22, "#96da6a", stage);
-        }
     }
   }
   backdrop();
-  function track(p, y, color) {
-    const road = add(new T.Group(), 0, -y, 0, stage);
-    road.rotation.x = 0.16;
-    if (me === p.id) road.scale.set(1.14, 2.8, 1.5);
-    box(0, 0, -12, 452, 44, 16, p.id === me ? "#625ba2" : "#343859", 5, road);
-    box(0, 14, -3, 448, 10, 2, gold, 1, road);
-    const marks = Array.from({ length: 9 }, () =>
-      box(0, -4, -2, 21, 2, 2, white, 1, road),
-    );
-    const barriers = [0, 1, 2].map(() =>
-      box(0, 0, 3, 11, 16, 10, red, 3, road),
-    );
-    const finish = box(0, 0, 3, 8, 41, 8, white, 2, road);
-    const car = add(new T.Group(), -155, 0, 10, road);
-    box(0, 0, 0, 32, 15, 11, color, 5, car);
-    box(3, 0, 6, 12, 12, 6, navy, 3, car);
-    for (const dx of [-9, 9])
-      for (const dy of [-8, 8]) box(dx, dy, 0, 8, 5, 6, navy, 2, car);
-    if (p.id === me) {
-      car.scale.set(1.55, 0.64, 1);
-      // Roadside markers pass at the same speed as the barriers.
-      const shrubs = Array.from({ length: 8 }, (_, i) => {
-        const tree = add(new T.Group(), 0, (i % 2 ? 1 : -1) * 51, -12, road);
-        ball(0, 0, 0, 23, 10, 17, i % 3 ? "#56bb65" : "#99dc63", tree);
-        ball(-5, 3, 10, 12, 5, 10, "#a3df65", tree);
-        return tree;
-      });
-      updates.push(() =>
-        shrubs.forEach(
-          (o, i) => (o.position.x = 280 - ((p.x * 23 + i * 70) % 560)),
-        ),
-      );
-    }
-    const trail = box(-29, 0, 0, 25, 6, 5, gold, 2, car, true);
-    updates.push((t) => {
-      car.visible = p.alive;
-      car.position.y = -14 * p.y;
-      car.rotation.z = p.flag ? 0.5 : 0;
-      trail.visible = p.cool - t > 1.2;
-      marks.forEach(
-        (m, j) => (m.position.x = -200 + j * 50 - ((p.x * 23) % 50) + 25),
-      );
-      const start = Math.floor(p.x / 10) - 1;
-      barriers.forEach((o, i) => {
-        const j = start + i,
-          x = -155 + ((j + 1) * 10 - p.x) * 23;
-        o.visible = j >= 0 && j < 9 && x > -220 && x < 220;
-        o.position.set(x, (1 - lane(t, j)) * 14, 3);
-      });
-      finish.position.x = -155 + (100 - p.x) * 23;
-      finish.visible = finish.position.x < 220;
-    });
-  }
   function balloon(g, p, color) {
     const b = ball(0, 12, 0, 1, 1, 1, color, g);
     const shine = ball(0, 0, 0, 6, 9, 3, white, g, true);
@@ -235,11 +173,6 @@ export function stations(w, kit) {
     if (personal && p.id !== me) return null;
     const i = p.id,
       color = palette[i];
-    if (game === 16) {
-      const y = personal ? 0 : 23 + (i - (n - 1) / 2) * Math.min(91, 368 / n);
-      track(p, y, color);
-      return { p, y, color };
-    }
     const cols = Math.min(n, 4),
       row = Math.floor(i / 4),
       width = Math.min(cols, n - row * 4);
@@ -271,7 +204,6 @@ export function stations(w, kit) {
       11: "Pump · pause to bank",
       12: ["WAIT", "STOP!", "GO!"][signal()],
       13: "Land on the stack",
-      16: "↑ Fast lane · dodge red",
     }[game];
     text(title, 0, -213, 35, game === 12 ? bulbs[signal()] : gold);
     if (game === 11 || game === 12)
@@ -288,24 +220,6 @@ export function stations(w, kit) {
       );
     for (const { p, x, y, color, scale } of seats.filter(Boolean)) {
       const name = p.id === me ? "YOU" : "#" + (p.id + 1);
-      if (game === 16) {
-        text(
-          name,
-          personal ? -200 : -267,
-          personal ? y - 107 : y,
-          personal ? 32 : 21,
-          color,
-        );
-        text(
-          !p.alive ? "Away" : p.points >= 100 ? "FIN" : p.flag ? "!" : p.points,
-          personal ? 200 : 262,
-          personal ? y - 107 : y,
-          personal ? 32 : 22,
-          color,
-          74,
-        );
-        continue;
-      }
       text(
         name + " · " + p.points,
         x,

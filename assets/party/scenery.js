@@ -1,4 +1,3 @@
-import { gates } from "./levels.js";
 import * as T from "../vendor/three.min.js";
 import {
   spots,
@@ -322,113 +321,41 @@ export function scenery(w, kit) {
       },
     };
   }
-  function course(memoryGame) {
-    const targets = memoryGame ? pads : gates;
-    const fill = memoryGame
-      ? base("#fca3c4", "#8354ad")
-      : base("#73c459", "#499868");
-    if (memoryGame) {
-      corners((x, z, s) => {
-        drum(x, 1, z, 5, 86, white);
-        ball(x, 50, z, 35, 35, 16, s > 0 ? "#64e5df" : red);
-        ball(x - 10, 61, z + 12, 7, 8, 4, white);
-      });
-    } else {
-      corners((x, z) => {
-        drum(x, 8, z, 4, 110, navy);
-        for (let i = 0; i < 3; i++)
-          for (let j = 0; j < 2; j++)
-            box(
-              x + 8 + i * 14,
-              56 - j * 14,
-              z,
-              14,
-              14,
-              3,
-              (i + j) % 2 ? navy : white,
-            );
-      });
-    }
-    targets.forEach(({ x, y }, i) => {
-      if (memoryGame)
-        ring(
-          x,
-          1,
-          y,
-          66,
-          4,
-          ["#ff92b3", "#77dffa", gold, "#8ef0b9", "#eaacff", "#ffad7c"][i],
-        );
-      else
-        for (const s of [-1, 1]) {
-          const a = (i * Math.PI) / 3;
-          drum(
-            x + s * 46 * Math.cos(a),
-            12,
-            y + s * 46 * Math.sin(a),
-            6,
-            24,
-            white,
-            12,
-          );
-        }
+  function memoryFloor() {
+    const fill = base("#fca3c4", "#8354ad");
+    corners((x, z, s) => {
+      drum(x, 1, z, 5, 86, white);
+      ball(x, 50, z, 35, 35, 16, s > 0 ? "#64e5df" : red);
+      ball(x - 10, 61, z + 12, 7, 8, 4, white);
+    });
+    pads.forEach(({ x, y }, i) => {
+      ring(
+        x,
+        1,
+        y,
+        66,
+        4,
+        ["#ff92b3", "#77dffa", gold, "#8ef0b9", "#eaacff", "#ffad7c"][i],
+      );
     });
     return {
       paint(d, t) {
         fill(d);
-        if (!memoryGame) {
-          d.beginPath();
-          d.moveTo(300, 0);
-          d.bezierCurveTo(300, 310, 30, 184, -165, 148);
-          d.bezierCurveTo(-410, 136, -350, -176, -140, -195);
-          d.bezierCurveTo(56, -217, 300, -218, 300, 0);
-          d.strokeStyle = "#555977";
-          d.lineWidth = 132;
-          d.stroke();
-          d.setLineDash([18, 12]);
-          d.strokeStyle = white;
-          d.lineWidth = 3;
-          d.stroke();
-          d.setLineDash([]);
-        }
         const m = memory(Math.min(19.999, t));
-        targets.forEach(({ x, y }, i) => {
-          const active = memoryGame
-            ? w.time >= 0 && m.watch && m.left > 0.15 && i === w.field[m.slot]
-            : w.bodies[me]?.points % 6 === i;
-          const r = memoryGame ? 65 : 46;
-          circle(
-            d,
-            x,
-            y,
-            r,
-            active ? gold : memoryGame ? "#57417c" : "#238b82",
-          );
-          circle(
-            d,
-            x,
-            y,
-            r - 4,
-            active ? white : memoryGame ? "#b9a1e3" : "#96ffce",
-            active ? 7 : 3,
-          );
-          if (memoryGame && w.field[7] > t && w.field[6] === i)
+        pads.forEach(({ x, y }, i) => {
+          const active =
+            w.time >= 0 && m.watch && m.left > 0.15 && i === w.field[m.slot];
+          const r = 65;
+          circle(d, x, y, r, active ? gold : "#57417c");
+          circle(d, x, y, r - 4, active ? white : "#b9a1e3", active ? 7 : 3);
+          if (w.field[7] > t && w.field[6] === i)
             circle(d, x, y, 56, "#83ff91", 9);
-          if (memoryGame && w.bodies[me]?.flag === i + 1)
-            circle(d, x, y, 50, white, 5);
+          if (w.bodies[me]?.flag === i + 1) circle(d, x, y, 50, white, 5);
         });
       },
       labels(text, t, hud) {
-        targets.forEach((q, i) =>
-          text(
-            memoryGame ? symbols[i] : i + 1,
-            q.x,
-            q.y * tilt,
-            memoryGame ? 39 : 31,
-            white,
-          ),
-        );
-        if (memoryGame && w.time >= 0) {
+        pads.forEach((q, i) => text(symbols[i], q.x, q.y * tilt, 39, white));
+        if (w.time >= 0) {
           const m = memory(Math.min(19.999, t));
           hud(
             (m.watch ? "Watch " : "Go ") + (m.index + 1) + "/" + m.size,
@@ -440,8 +367,7 @@ export function scenery(w, kit) {
           if (!m.watch) hud(Math.ceil(m.left), 132, -282, 37, white);
         }
       },
-      mark: (p) =>
-        memoryGame ? (p.flag ? " ✓" : "") : " →" + ((p.points % 6) + 1),
+      mark: (p) => (p.flag ? " ✓" : ""),
     };
   }
   function bowling() {
@@ -546,8 +472,7 @@ export function scenery(w, kit) {
     2: disco,
     4: reactor,
     5: parcels,
-    7: () => course(true),
-    8: () => course(false),
+    7: memoryFloor,
     10: bowling,
     14: summit,
     15: volcano,

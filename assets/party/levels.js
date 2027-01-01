@@ -1,14 +1,6 @@
 // All coordinates are in simulation units. The outline winds clockwise in
 // screen space, so each edge has an inward normal (-dy, dx).
 const cache = new Map();
-export const gates = [
-  [300, 0],
-  [144, 199],
-  [-165, 148],
-  [-316, -10],
-  [-140, -195],
-  [140, -153],
-].map(([x, y]) => ({ x, y }));
 export const inkWidth = 260,
   inkDepth = 213;
 const rectangle = (x, y, c = 0) =>
@@ -82,18 +74,6 @@ export function level(id, n) {
       break;
     case 7:
       outline = regular(6, 274);
-      break;
-    case 8:
-      outline = rectangle(409, 276, 137);
-      walls = [
-        [0, 0, 66, 74],
-        [-151, -22, 85, 43],
-      ];
-      ramps = [
-        [0, 190],
-        [0, -182],
-        [-302, -111],
-      ];
       break;
     case 10:
       outline = rectangle(322 + extra, 204, 20);

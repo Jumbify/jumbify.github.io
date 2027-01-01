@@ -1,3 +1,5 @@
+import { racing, raceScore } from "./racing.js";
+import { kartScene } from "./karts.js";
 import { createView, guide } from "./rush-camera.js";
 import { trace, onRamp } from "./levels.js";
 import * as T from "../vendor/three.min.js";
@@ -172,6 +174,7 @@ export function splash(canvas, world, palette, me) {
     player,
     actors,
   };
+  const race = racing(world.round) ? kartScene(world, kit) : null;
   const crown = add(new T.Group(), 0, 0, 0);
   crown.scale.setScalar(38);
   drum(0, 0.08, 0, 0.46, 0.23, "#ffac10", 32, crown);
@@ -190,14 +193,14 @@ export function splash(canvas, world, palette, me) {
     ball(x * 1.24, 0.59, z * 1.24, 0.073, 0.073, 0.073, "#ffdf49", crown);
   });
   ball(0, 0.12, 0.473, 0.09, 0.1, 0.045, "#ff5257", crown);
-  add(new T.DirectionalLight("#fff0d8", 2.4), -6, 12, 6);
-  scene.add(new T.HemisphereLight("#fffaff", "#ffc0ab", 1.85));
-  scene.background = new T.Color("#35cfdf");
+  if (!race) add(new T.DirectionalLight("#fff0d8", 2.4), -6, 12, 6);
+  if (!race) scene.add(new T.HemisphereLight("#fffaff", "#ffc0ab", 1.85));
+  if (!race) scene.background = new T.Color("#35cfdf");
   const station = board && stations(world, kit);
   const ink = world.round === 3,
     tide = world.round === 9;
   crown.visible = world.round === 6;
-  if (!board) for (const p of world.bodies) player(p.x, p.y, p.id);
+  if (!board && !race) for (const p of world.bodies) player(p.x, p.y, p.id);
 
   const raft = add(new T.Group(), 0, 0, 0);
   const water = add(new T.Group(), 0, -40, 0);
@@ -205,7 +208,7 @@ export function splash(canvas, world, palette, me) {
   if (ink) studio();
   else if (tide) dock();
   else if (world.round === 6) garden();
-  else if (!board) stage = scenery(world, kit);
+  else if (!board && !race) stage = scenery(world, kit);
 
   if (level) {
     const trim = {
@@ -445,7 +448,7 @@ export function splash(canvas, world, palette, me) {
     0,
     0,
   );
-  floor.visible = !board;
+  floor.visible = !board && !race;
   floor.rotation.x = -Math.PI / 2;
   d.translate(384, 384);
   d.scale(768 / span, 768 / span);
@@ -576,42 +579,46 @@ export function splash(canvas, world, palette, me) {
   function draw(c, text, struck) {
     if (context.isContextLost()) return false;
     const t = Math.max(0, world.time);
-    view.update();
-    camera.left = view.x - 320 / view.zoom;
-    camera.right = view.x + 320 / view.zoom;
-    camera.top = -view.y + 320 / view.zoom;
-    camera.bottom = -view.y - 320 / view.zoom;
-    camera.updateProjectionMatrix();
-    if (board) station.update(t);
-    else deckArt(t);
-    water.position.x = reduced ? 0 : Math.sin(t) * 7;
     const king = world.round === 6 && world.bodies[world.holder];
-    crown.position.set(king?.x ?? 0, king ? 59 : 6, king?.y ?? 0);
-    crown.rotation.y = reduced ? 0 : t * 2;
-    for (const p of world.bodies) {
-      if (board) break;
-      const { base, body, feet } = actors[p.id];
-      base.visible = p.alive && !swimming(world, p);
-      base.position.set(p.x, level && onRamp(p, level) ? 6 : 0, p.y);
-      if (world.round === 4) base.scale.setScalar(p.points ? 34 : 21);
-      const speed = Math.hypot(p.vx, p.vy);
-      const stride = reduced
-        ? 0
-        : Math.min(1, speed / 100) * Math.sin(t * 19 + p.id);
-      const jump =
-        tide && jumping(p) ? Math.sin((Math.PI * (1.6 - p.cool)) / 0.6) : 0;
-      body.position.y = 1.6 * jump + 0.1 * Math.abs(stride);
-      body.rotation.y = Math.cos(p.face) * 0.85;
-      body.rotation.z = reduced
-        ? 0
-        : -Math.max(-0.3, Math.min(0.3, p.vx / 1500));
-      body.scale.y =
-        1 - 0.2 * Math.max(0, 1 - (t - (struck[p.id] ?? -9)) / 0.16);
-      feet.forEach(
-        (foot, k) => (foot.position.z = 0.07 + (k ? 1 : -1) * 0.15 * stride),
-      );
+    let raceLabels;
+    if (race) raceLabels = race.draw(renderer, text);
+    else {
+      view.update();
+      camera.left = view.x - 320 / view.zoom;
+      camera.right = view.x + 320 / view.zoom;
+      camera.top = -view.y + 320 / view.zoom;
+      camera.bottom = -view.y - 320 / view.zoom;
+      camera.updateProjectionMatrix();
+      if (board) station.update(t);
+      else deckArt(t);
+      water.position.x = reduced ? 0 : Math.sin(t) * 7;
+      crown.position.set(king?.x ?? 0, king ? 59 : 6, king?.y ?? 0);
+      crown.rotation.y = reduced ? 0 : t * 2;
+      for (const p of world.bodies) {
+        if (board) break;
+        const { base, body, feet } = actors[p.id];
+        base.visible = p.alive && !swimming(world, p);
+        base.position.set(p.x, level && onRamp(p, level) ? 6 : 0, p.y);
+        if (world.round === 4) base.scale.setScalar(p.points ? 34 : 21);
+        const speed = Math.hypot(p.vx, p.vy);
+        const stride = reduced
+          ? 0
+          : Math.min(1, speed / 100) * Math.sin(t * 19 + p.id);
+        const jump =
+          tide && jumping(p) ? Math.sin((Math.PI * (1.6 - p.cool)) / 0.6) : 0;
+        body.position.y = 1.6 * jump + 0.1 * Math.abs(stride);
+        body.rotation.y = Math.cos(p.face) * 0.85;
+        body.rotation.z = reduced
+          ? 0
+          : -Math.max(-0.3, Math.min(0.3, p.vx / 1500));
+        body.scale.y =
+          1 - 0.2 * Math.max(0, 1 - (t - (struck[p.id] ?? -9)) / 0.16);
+        feet.forEach(
+          (foot, k) => (foot.position.z = 0.07 + (k ? 1 : -1) * 0.15 * stride),
+        );
+      }
+      renderer.render(scene, camera);
     }
-    renderer.render(scene, camera);
     c.drawImage(surface, -320, -320, 640, 640);
     const chip = (x, y, w, h, color) => {
       c.fillStyle = color;
@@ -630,6 +637,7 @@ export function splash(canvas, world, palette, me) {
     c.font = "900 32px system-ui";
     c.fillStyle = "white";
     c.fillText(Math.max(0, Math.ceil(20 - t)) + "s", 249, -282);
+    raceLabels?.();
     if (board) {
       station.labels(text, t);
       if (!world.bodies[me]) return true;
@@ -665,7 +673,7 @@ export function splash(canvas, world, palette, me) {
       const y = p.y * tilt + 34;
       if (swimming(world, p)) {
         label("#" + (p.id + 1) + " ↻", p.x, p.y * tilt, 24, color);
-      } else if (!board)
+      } else if (!board && !race)
         label(
           (p.id === me ? "YOU" : p.id + 1) + (stage?.mark(p) ?? ""),
           p.x,
@@ -691,7 +699,12 @@ export function splash(canvas, world, palette, me) {
         c.fillText(p.id + 1, x - gap / 2 + 20, 285);
         c.fillStyle = "white";
         c.font = "900 25px system-ui";
-        c.fillText(ink ? coverage(p.points) : p.points, x + 15, 285, gap - 41);
+        c.fillText(
+          ink ? coverage(p.points) : race ? raceScore(p.points) : p.points,
+          x + 15,
+          285,
+          gap - 41,
+        );
       }
     });
     return true;
@@ -701,6 +714,7 @@ export function splash(canvas, world, palette, me) {
       o.geometry?.dispose();
       o.material?.dispose();
     });
+    race?.dispose();
     bubbles?.dispose();
     map.dispose();
     shadowMap.dispose();

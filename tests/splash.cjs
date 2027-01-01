@@ -98,6 +98,12 @@ const styles = require("node:fs")
           );
           frame();
         };
+        window.finishedRace = () => {
+          w.bodies.forEach((p, i) =>
+            Object.assign(p, { x: 100, points: 120 - i }),
+          );
+          frame();
+        };
         window.soak = (until) => {
           w.field[0] = until;
           frame();
@@ -109,7 +115,7 @@ const styles = require("node:fs")
             w.bodies[0].flag = -1;
             w.bodies[2].flag = -2;
           }
-          if (event === 16) w.bodies[0].x = 98;
+          if (event === 8 || event === 16) w.bodies[0].x = 98;
           frame();
         };
         window.frame = () => packet({ turn, arena: rushFrame(w) });
@@ -147,13 +153,26 @@ const styles = require("node:fs")
         await page
           .locator("canvas")
           .screenshot({ path: process.env.SHOTS + "/" + event + ".png" });
+      if (event === 8 || event === 16)
+        assert.equal(
+          await page
+            .locator("#dash")
+            .innerText()
+            .then((s) => s.toLowerCase()),
+          "boost",
+        );
       if (event !== 9) await page.evaluate(() => lateFrame());
+      if (event === 8 || event === 16) {
+        await page.evaluate(() => finishedRace());
+        assert(await page.isDisabled("#dash"));
+        assert.match(await page.innerText(".ko-phone p"), /Finished #1/);
+      }
       assert.equal(
         await page.locator("canvas").getAttribute("data-splash"),
         String(event),
       );
     }
-    for (const e of [11, 12, 13, 16]) {
+    for (const e of [8, 11, 12, 13, 16]) {
       await page.evaluate((id) => showRound(id, 8, 100 + id, false, 7), e);
       await page.waitForFunction(() => {
         frame();
@@ -215,7 +234,7 @@ const styles = require("node:fs")
     });
     assert.match(await page.innerText(".ko-phone p"), /Storm/);
     assert.equal(await page.locator("canvas[data-splash]").count(), 0);
-    for (const event of [1, 11, 12, 13, 16]) {
+    for (const event of [1, 8, 11, 12, 13, 16]) {
       await page.evaluate((e) => showRound(e, 2, 30 + e), event);
       await page.waitForTimeout(50);
       assert(

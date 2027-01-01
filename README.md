@@ -65,22 +65,28 @@ Main Cup includes all ten events below.
 
 Encore keeps the opener, Balloon Business, Quick Draw and one championship
 event. It adds **Spotlight Showdown** (follow splitting lights, gold pays
-double), **Loop Rally** (race through gates 1–6), **Tower Trouble** (time
+double), **Loop Rally** (one lap over banked turns and bridges), **Tower Trouble** (time
 drops to keep your stack wide), **Slippery Summit** (stay on tilting ice and
 dodge rocks), **Pass the Trouble** (bump to pass a hidden timer before it
-explodes) and **Shortcut Sprint** (steer vertically, boost and dodge barriers
-on the scrolling track, with a faster gold lane).
+explodes) and **Shortcut Sprint** (race downhill through pine trees and dodge logs).
+
+In both kart races the bears accelerate automatically. Steer left or right
+with the stick or arrows. Hold into a bend to drift, then straighten out
+for a burst of speed. Tap Boost or drive over gold chevrons for extra speed.
+Scraping the rail slows you down. Phones follow behind the kart and switch
+to the TV overview at the finish. Finish order wins, with unfinished karts
+ranked by whole percentage of the course completed in 20 seconds.
 
 Each event has its own WebGL 2 layout. The TV shows the whole field.
 Phones follow your bear in Star Scramble, Package Panic, Crown Chase,
-Loop Rally, Pin Pop and Pass the Trouble. The mini-map marks you in white
+Pin Pop and Pass the Trouble. The mini-map marks you in white
 and the current objective in gold. Colored arrows point to other players.
 Orange lightning pads boost you in your direction of travel.
 
 Spotlight Showdown, Ink Rink, Laser Sweep, Flash Floor, High Tide and
 Slippery Summit keep the whole floor visible for timing and area cues.
-Balloon Business, Quick Draw, Tower Trouble and Shortcut Sprint enlarge
-your station or lane on your phone. Browsers without WebGL 2 use a flat
+Balloon Business, Quick Draw and Tower Trouble enlarge
+your station on your phone. Browsers without WebGL 2 use a flat
 view with the same controls, collision boundaries and scoring.
 
 Run `node tests/splash.cjs` with Playwright and Chromium installed to check

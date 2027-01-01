@@ -1,4 +1,5 @@
-import { gates, level, trace } from "./levels.js";
+import { racing, raceStep } from "./racing.js";
+import { level, trace } from "./levels.js";
 import { crests, land, stormStart, tideContact } from "./tide.js";
 import { paintFrame, readPaint, paintStep, drawPaint } from "./paint.js";
 import { arena, step, snapshot, restore } from "./arena.js";
@@ -14,7 +15,7 @@ export const events = [
   ["Package Panic", "Bring boxes to the truck. Dash to steal. Big boxes ×3!"],
   ["Crown Chase", "Bump to steal. Long reigns slow you down."],
   ["Flash Floor", "Remember symbols. Stand on each at the beep or Lock early."],
-  ["Loop Rally", "Race through gates 1–6 in order. Repeat!"],
+  ["Loop Rally", "Steer left or right. Drift into bends, release to boost!"],
   ["High Tide", "Jump waves. Shove rivals. Fall in and lose 1 point!"],
   ["Pin Pop", "Dash through pins. Chain hits for up to ×3!"],
   ["Balloon Business", "Tap to pump. Pause to bank before it pops!"],
@@ -22,7 +23,7 @@ export const events = [
   ["Tower Trouble", "Tap to stack. Overhangs break off!"],
   ["Slippery Summit", "Stay on the tilting ice. Dodge rolling rocks!"],
   ["Pass the Trouble", "Bump to pass the fuse. Avoid the blast!"],
-  ["Shortcut Sprint", "Steer up or down. Dodge red. Gold lane is faster!"],
+  ["Shortcut Sprint", "Steer left or right. Hit gold pads and dodge logs!"],
 ];
 const duration = 20;
 const tau = Math.PI * 2;
@@ -142,14 +143,10 @@ export function rush(n, round) {
   for (const [seat, p] of w.bodies.entries()) {
     const slot = p.id;
     p.id = seat;
-    if (round === 8) {
-      // Line up on an arc around the first objective, facing it.
-      const target = gates[0];
-      const angle = Math.PI + (slot / (n - 1) - 0.5) * 2.1;
-      const offset = polar(angle, 195);
-      p.x = target.x + offset.x;
-      p.y = target.y + offset.y;
-      p.face = angle + Math.PI;
+    if (racing(round)) {
+      p.x = 0;
+      p.y = (slot - (n - 1) / 2) * 9.5;
+      p.face = 0;
     } else if (round === 4) {
       // Two arcs clear of the initial beam, with time to start steering.
       const side = slot % 2;
@@ -159,7 +156,6 @@ export function rush(n, round) {
         (Math.floor(slot / 2) - (count - 1) / 2) * 0.42;
       Object.assign(p, polar(angle, 145), { face: angle + Math.PI });
     }
-    if (round === 16) p.x = p.y = 0;
     p.points = round === 4 ? 6 : round === 15 ? 10 : 0;
     p.feat = p.hits = 0;
     p.flag = 0;
@@ -306,9 +302,10 @@ function fuse(w, fx) {
 }
 export function tickRush(w, inputs, dt, fx) {
   if (w.winner !== null) return;
-  if (soloBoard(w.round)) {
+  if (racing(w.round) || soloBoard(w.round)) {
     w.time += dt;
-    if (w.time >= 0) boardStep(w, inputs, fx, dt);
+    if (w.time >= 0)
+      (racing(w.round) ? raceStep : boardStep)(w, inputs, fx, dt);
     if (w.time >= duration) w.winner = -1;
     return;
   }
@@ -413,12 +410,6 @@ export function tickRush(w, inputs, dt, fx) {
           p.flag = 0;
           w.field[6] = target;
           w.field[7] = t + 0.65;
-        }
-        break;
-      case 8:
-        if (range(p, gates[p.points % 6]) < 46) {
-          p.points++;
-          fx("prize", p);
         }
         break;
       case 9:
@@ -564,14 +555,6 @@ export function drawRush(w, c, disk, text, colors, me) {
       }
       break;
     }
-    case 8:
-      gates.forEach((q, i) => {
-        const next = w.bodies[me]?.points % 6 === i;
-        zone(q, 46, next ? gold : "#92ffca");
-        if (next) disk(q.x, q.y, 54, null, "white", 4);
-        label(i + 1, q, 34, next ? gold : "white");
-      });
-      break;
     case 9: {
       c.save();
       disk(0, 0, w.radius, null, null);

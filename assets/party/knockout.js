@@ -1,3 +1,4 @@
+import { racing, drawRaceMap, raceScore } from "./racing.js";
 import { createView, guide } from "./rush-camera.js";
 import { trace } from "./levels.js";
 import { jumping, swimming, protectedLanding, stormStart } from "./tide.js";
@@ -235,6 +236,7 @@ function painter(canvas, world, players, me, colors) {
     }
   }
   function drawFlat(t) {
+    if (racing(world.round)) return drawRaceMap(world, c, text, colors, me);
     const r = world.radius;
     const rim = r < 115 ? "#ff526f" : "#bcff43";
     if (flat.map) {
@@ -465,7 +467,7 @@ export function knockout(room, g, send, escape) {
     function eventResult(i) {
       if (!g.rush || final) return "";
 
-      return `<strong class="rush-score">${event === 3 ? coverage(g.recap.scores[i]) : g.recap.scores[i]}</strong>`;
+      return `<strong class="rush-score">${event === 3 ? coverage(g.recap.scores[i]) : racing(event) ? raceScore(g.recap.scores[i]) : g.recap.scores[i]}</strong>`;
     }
     const rows = seats
       .sort((a, b) => (position(a) || Infinity) - (position(b) || Infinity))
@@ -679,8 +681,14 @@ export function knockout(room, g, send, escape) {
   const updatePad = () => {
     const watching = world.round === 7 && world.time >= 0 && memory(world.time).watch;
     const returning = swimming(world, world.bodies[me]);
-    const cue = !world.bodies[me].alive ? "out" : world.time < 0 || watching || returning ? "ready" : "go";
+    const done = racing(world.round) && world.bodies[me].points >= 100;
+    const cue = !world.bodies[me].alive ? "out" : world.time < 0 || watching || returning || done ? "ready" : "go";
     if (stage.parentElement.dataset.cue !== cue) current.cue(cue);
+    if (done) {
+      const status = room.querySelector(".ko-phone p");
+      const hint = "Finished " + raceScore(world.bodies[me].points) + " · Watching the race";
+      if (status.textContent !== hint) status.textContent = hint;
+    }
     if (world.round === 7 && world.time >= 0) {
       const m = memory(world.time);
       const hint = world.bodies[me].flag
@@ -698,11 +706,6 @@ export function knockout(room, g, send, escape) {
         : world.time >= stormStart
           ? "Storm! Jump the crossing waves."
           : "Stay on the shrinking dock. Three clears earn a bonus!";
-      const status = room.querySelector(".ko-phone p");
-      if (status.textContent !== hint) status.textContent = hint;
-    }
-    if (world.round === 8) {
-      const hint = "Next gate " + ((world.bodies[me].points % 6) + 1) + " · Race 1–6 in order";
       const status = room.querySelector(".ko-phone p");
       if (status.textContent !== hint) status.textContent = hint;
     }
@@ -725,6 +728,11 @@ export function knockout(room, g, send, escape) {
               continue;
             }
             if (p.cool > cool) effect("dash", p);
+            if (racing(event)) {
+              if (p.flag === -1 && flag !== -1) effect("miss", p);
+              if ((p.flag === 2 && flag !== 2 && cool === p.cool) || (p.points >= 100 && score < 100)) effect("prize", p);
+              continue;
+            }
             const gained = p.points > score;
             if (event === 7 && p.flag && !flag) effect("tick", p);
             if ((event === 11 || event === 12) && p.flag === -1 && flag !== -1) effect("miss", p);
@@ -778,7 +786,7 @@ export function knockout(room, g, send, escape) {
       if (p.id === me || host) tone(235, 90, 0.14);
       return;
     }
-    if (!soloBoard(world.round)) art.burst(type, p);
+    if (!soloBoard(world.round) && !racing(world.round)) art.burst(type, p);
     if (!leader && p.id !== me) return;
     if (type === "steal") {
       tone(392, 660, 0.12);
@@ -820,7 +828,7 @@ export function knockout(room, g, send, escape) {
       if (host && g.rush)
         for (const p of world.bodies) {
           const score = labels[p.id].querySelector("span");
-          const value = !p.alive ? "–" : event === 3 ? coverage(p.points) : (event === 4 ? "♥ " : "") + p.points;
+          const value = !p.alive ? "–" : event === 3 ? coverage(p.points) : racing(event) ? raceScore(p.points) : (event === 4 ? "♥ " : "") + p.points;
           if (score.textContent !== value) score.textContent = value;
         }
       if (handheld) {

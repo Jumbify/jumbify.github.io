@@ -3,15 +3,15 @@
 // and future signals stay on the host and survive checkpoint recovery.
 export const actionNames = {
   7: "Lock",
+  8: "Boost",
   9: "Jump",
   11: "Pump",
   12: "Tap",
   13: "Drop",
   16: "Boost",
 };
-export const soloBoard = (id) => [11, 12, 13, 16].includes(id);
+export const soloBoard = (id) => [11, 12, 13].includes(id);
 export const slider = (t, i) => Math.sin(t * 3.4 + i * Math.PI) * 36;
-export const lane = (t, i) => 1 + Math.sin(t * 2.1 + i);
 export function boardStep(w, inputs, fx, dt) {
   const t = w.time,
     game = w.round,
@@ -38,7 +38,7 @@ export function boardStep(w, inputs, fx, dt) {
           : 0;
   for (const p of w.bodies) {
     if (!p.alive) continue;
-    const { pressed, y } = inputs(p.id),
+    const { pressed } = inputs(p.id),
       i = p.id;
     const prize = (n) => {
       p.points += n;
@@ -106,35 +106,6 @@ export function boardStep(w, inputs, fx, dt) {
       }
       p.flag = p.height || 0;
     }
-    if (game === 16) raceStep(p, y, pressed, t, fx, dt);
-  }
-}
-
-// The track scrolls past each runner. A narrow express lane pays extra
-// distance but also puts the runner in the path of the swinging barriers.
-function raceStep(p, y, pressed, t, fx, dt) {
-  if (p.finished) return;
-  p.y = Math.max(-1, Math.min(1, p.y + y * 4.2 * dt));
-  if (pressed && t >= p.cool) {
-    p.boost = t + 0.4;
-    p.cool = t + 1.6;
-  }
-  const segment = Math.floor(p.x / 10);
-  const speed =
-    t < p.stun ? 0 : (p.y < -0.65 ? 6 : 4.5) + (t < p.boost ? 5 : 0);
-  p.x += speed * dt;
-  if (Math.floor(p.x / 10) > segment && p.x < 100) {
-    if (Math.abs(p.y + 1 - lane(t, segment)) < 0.52) {
-      p.stun = t + 0.85;
-      fx("miss", p);
-    } else fx("prize", p);
-  }
-  p.flag = +(t < p.stun);
-  p.points = Math.floor(p.x);
-  if (p.x >= 100) {
-    p.finished = true;
-    p.points = 100 + Math.floor(20 - t);
-    fx("prize", p);
   }
 }
 
@@ -176,9 +147,7 @@ export function drawBoard(w, c, disk, text, colors, me) {
       ? "Pump · pause to bank"
       : game === 12
         ? ["WAIT", "STOP!", "GO!"][Math.max(0, f[0])]
-        : game === 13
-          ? "Land on the stack"
-          : "↑ Fast lane · dodge red";
+        : "Land on the stack";
   say(
     title,
     0,
@@ -201,41 +170,6 @@ export function drawBoard(w, c, disk, text, colors, me) {
   for (const p of w.bodies) {
     const i = p.id,
       color = colors[i];
-    if (game === 16) {
-      const y = 32 + (i - (n - 1) / 2) * Math.min(88, 365 / n);
-      say("#" + (i + 1), -254, y, 22, color);
-      c.save();
-      c.beginPath();
-      c.rect(-225, y - 21, 450, 42);
-      c.clip();
-      c.fillStyle = i === me ? "#62579c" : "#333367";
-      c.fillRect(-225, y - 21, 450, 42);
-      c.fillStyle = "#937035";
-      c.fillRect(-225, y - 21, 450, 10);
-      c.fillStyle = "#ffffff77";
-      for (let x = -240 - ((p.x * 23) % 48); x < 225; x += 48)
-        c.fillRect(x, y + 3, 22, 2);
-      for (let j = 0; j < 10; j++) {
-        const x = -155 + ((j + 1) * 10 - p.x) * 23;
-        c.fillStyle = j === 9 ? white : "#ff426a";
-        c.fillRect(
-          x,
-          y + (j === 9 ? -21 : (lane(t, j) - 1) * 14 - 8),
-          10,
-          j === 9 ? 42 : 16,
-        );
-      }
-      const cy = y + p.y * 14;
-      box(-173, cy - 9, 33, 18, 7, p.flag ? "#ff426a" : color);
-      box(-159, cy - 7, 10, 14, 3, "#171735");
-      for (const dy of [-10, 7])
-        for (const dx of [-170, -150]) box(dx, cy + dy, 8, 4, 1, "#080824");
-      if (p.cool - t > 1.22) box(-202, cy - 4, 31, 8, 4, gold);
-      if (p.flag) say("!", -116, cy, 26, gold);
-      c.restore();
-      say(p.points >= 100 ? "FIN" : p.points, 255, y, 22, color);
-      continue;
-    }
     const cols = Math.min(n, 4),
       x = ((i % cols) - (cols - 1) / 2) * 133,
       y = n > 4 ? -45 + Math.floor(i / 4) * 183 : 48;
