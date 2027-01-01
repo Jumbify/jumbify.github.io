@@ -125,6 +125,11 @@ const assert = require("node:assert/strict");
       for (const page of [host, ...guests]) {
         await page.waitForSelector(".browse");
         assert.equal(await page.locator("#gameChoices button").count(), 12);
+        for (const card of await page.locator("#gameChoices button").all()) {
+          const id = await card.getAttribute("data-pick");
+          const expected = ["pinpoint", "create"].includes(id) ? [] : ["Alpha"];
+          assert.deepEqual(await card.locator("b .alpha-tag").allTextContents(), expected, id);
+        }
         assert(await wide(page));
       }
       // Filtering is personal, and a vote never undoes it.
