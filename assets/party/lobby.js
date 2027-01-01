@@ -56,6 +56,11 @@ const typeOf = (id) => card(id).querySelector(".kind").dataset.type;
 // Each device filters for itself. `items` maps game ids to what to show or hide.
 let chosen = "";
 export function filterGames(group, items) {
+  // Move cards once, keeping the original order within each release group.
+  const cards = [...items.values()];
+  const released = cards.filter((item) => !item.querySelector(".alpha-tag"));
+  cards[0]?.parentElement.prepend(...released);
+
   group.className = "types";
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", "Type of game");
