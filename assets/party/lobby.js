@@ -179,7 +179,10 @@ function browse(room, game, code, send) {
       button.innerHTML =
         card(id).querySelector(".cover").outerHTML +
         "<b></b><small></small><p></p><span class=\"votes\"></span>";
-      button.querySelector("b:not(.cover b)").textContent = title(id);
+      const heading = button.querySelector(":scope > b");
+      heading.textContent = title(id);
+      const tag = card(id).querySelector(".alpha-tag");
+      if (tag) heading.append(" ", tag.cloneNode(true));
       button.querySelector("p").textContent = card(id).querySelector(".details p").textContent;
       button.onclick = () =>
         send({ type: manages ? "selectGame" : "pick", game: id });

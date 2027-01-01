@@ -580,6 +580,17 @@ body:not([data-page]) #library article h2 a::after { inset: 0 0 auto; aspect-rat
   color: inherit;
   margin-bottom: 8px;
 }
+.alpha-tag {
+  display: inline-block;
+  vertical-align: middle;
+  padding: .25em .6em;
+  border-radius: 20px;
+  background: #ffe29a;
+  color: #563400;
+  font: 800 clamp(11px, .5em, 15px)/1.2 system-ui, sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
 #library .kind {
   display: inline-block;
   background: #d6c7ff;

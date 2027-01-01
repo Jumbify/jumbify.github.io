@@ -24,7 +24,7 @@ writeFileSync('dist/partygames.html', catalog.replace('</head>',
 mkdirSync('dist/partygames');
 const links = [
   ...catalog.matchAll(
-    /<h2>\s*<a href="\/partygames\/([a-z-]+)">([^<]+)<\/a>\s*<\/h2>/g,
+    /<h2>\s*<a href="\/partygames\/([a-z-]+)">([^<]+)<\/a>/g,
   ),
 ];
 if (
