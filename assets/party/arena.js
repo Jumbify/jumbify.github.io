@@ -1,3 +1,4 @@
+import { level, constrain, onRamp } from "./levels.js";
 import { dockRadius, swimming, protectedLanding } from "./tide.js";
 export function arena(count, round) {
   const bodies = Array.from({ length: count }, (_, id) => {
@@ -86,16 +87,18 @@ export function step(world, inputs, dt, fx = () => {}) {
     }
   if (world.round === 9) return;
   if (world.round) {
+    const map = level(world.round, world.bodies.length);
     for (const p of live) {
-      const d = Math.hypot(p.x, p.y);
-      if (d <= 235) continue;
-      const x = p.x / d,
-        y = p.y / d;
-      const bounce = 1.5 * Math.max(0, p.vx * x + p.vy * y);
-      p.x = 235 * x;
-      p.y = 235 * y;
-      p.vx -= bounce * x;
-      p.vy -= bounce * y;
+      constrain(p, map);
+      const boost = onRamp(p, map);
+      const speed = Math.hypot(p.vx, p.vy);
+      if (boost && !p.onRamp && speed > 10) {
+        const k = Math.max(1, 440 / speed);
+        p.vx *= k;
+        p.vy *= k;
+        fx("dash", p);
+      }
+      p.onRamp = boost;
     }
     return;
   }

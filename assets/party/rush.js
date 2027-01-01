@@ -1,8 +1,9 @@
+import { gates, level, trace } from "./levels.js";
 import { crests, land, stormStart, tideContact } from "./tide.js";
 import { paintFrame, readPaint, paintStep, drawPaint } from "./paint.js";
 import { arena, step, snapshot, restore } from "./arena.js";
 
-// Each event uses the same stick, dash and banked walls. The host alone
+// Steering events share a stick and bank against their own outline. The host alone
 // scores contacts. Clients derive moving scenery from the simulation clock.
 import { boardStep, drawBoard, soloBoard } from "./festival.js";
 export const events = [
@@ -27,14 +28,19 @@ const duration = 20;
 const tau = Math.PI * 2;
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
 const range = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-export const pads = Array.from({ length: 6 }, (_, i) => polar((i * tau) / 6, 167));
+export const pads = Array.from({ length: 6 }, (_, i) =>
+  polar((i * tau) / 6, 167),
+);
 export const spots = Array.from({ length: 12 }, (_, i) =>
-  polar((i * tau) / 12, i % 2 ? 204 : 103),
+  polar((i * tau) / 12, i % 2 ? (i % 3 === 0 ? 188 : 260) : 103),
 );
 export const pins = (t) =>
-  spots.map((_, i) =>
-    polar((i * tau) / 12 + (i % 2 ? 0.45 : -0.65) * t, i % 2 ? 204 : 103),
-  );
+  spots.map((_, i) => ({
+    x:
+      Math.cos((i * tau) / 12 + t * (i % 2 ? 0.45 : -0.65)) *
+      (i % 2 ? 278 : 103),
+    y: [0, 69, -138, -69, 138, 0][i % 6],
+  }));
 const spotlight = (t) => polar(t * 0.85, 135 * Math.sin(t * 0.52));
 export function lights(t) {
   const r = 82 - t * 1.8,
@@ -50,8 +56,16 @@ export function lights(t) {
         },
       ];
 }
-export const beam = (t) => (t < 2 ? t * t * 0.25 : t < 7 ? t - 1 : 6 - (t - 7) * 1.22);
-export const truck = (t) => polar(t * 0.68, 180);
+export const beam = (t) =>
+  t < 2 ? t * t * 0.25 : t < 7 ? t - 1 : 6 - (t - 7) * 1.22;
+// Rounded delivery route with long straight loading bays.
+export const truck = (t) => {
+  const a = t * 0.68;
+  return {
+    x: 180 * Math.sin((Math.cos(a) * Math.PI) / 2),
+    y: 167 * Math.sin((Math.sin(a) * Math.PI) / 2),
+  };
+};
 export const rock = (t, i) => ({
   x: ((t * 145 + i * 190) % 600) - 300,
   y: Math.sin(i * 2 + t * 0.75) * 158,
@@ -130,7 +144,7 @@ export function rush(n, round) {
     p.id = seat;
     if (round === 8) {
       // Line up on an arc around the first objective, facing it.
-      const target = pads[0];
+      const target = gates[0];
       const angle = Math.PI + (slot / (n - 1) - 0.5) * 2.1;
       const offset = polar(angle, 195);
       p.x = target.x + offset.x;
@@ -402,7 +416,7 @@ export function tickRush(w, inputs, dt, fx) {
         }
         break;
       case 8:
-        if (range(p, pads[p.points % 6]) < 46) {
+        if (range(p, gates[p.points % 6]) < 46) {
           p.points++;
           fx("prize", p);
         }
@@ -470,7 +484,9 @@ export function drawRush(w, c, disk, text, colors, me) {
         label(t < 6 ? "SPLIT!" : "GOLD!", { x: 0, y: -200 });
       break;
     case 3:
-      disk(0, 0, 260, "#fff4db");
+      trace(c, level(3, w.bodies.length));
+      c.fillStyle = "#fff4db";
+      c.fill();
       drawPaint(w, c, colors);
       break;
     case 4:
@@ -480,9 +496,9 @@ export function drawRush(w, c, disk, text, colors, me) {
         c.rotate(beam(t) + (arm * Math.PI) / 2);
         if (arm && t < 14) c.globalAlpha = 0.32;
         c.fillStyle = "#ff356f";
-        c.fillRect(-260, -9, 520, 18);
+        c.fillRect(-270, -9, 540, 18);
         c.fillStyle = "white";
-        c.fillRect(-260, -3, 520, 6);
+        c.fillRect(-270, -3, 540, 6);
         c.restore();
       }
       if ((t >= 5.5 && t < 7) || (t >= 12.5 && t < 14))
@@ -549,7 +565,7 @@ export function drawRush(w, c, disk, text, colors, me) {
       break;
     }
     case 8:
-      pads.forEach((q, i) => {
+      gates.forEach((q, i) => {
         const next = w.bodies[me]?.points % 6 === i;
         zone(q, 46, next ? gold : "#92ffca");
         if (next) disk(q.x, q.y, 54, null, "white", 4);
@@ -590,6 +606,7 @@ export function drawRush(w, c, disk, text, colors, me) {
       c.restore();
       break;
   }
+  if (level(w.round, w.bodies.length)) return;
   text(events[w.round - 1][0], 0, -290, 35, "white");
   text(
     t ? Math.max(0, Math.ceil(duration - t)) + "s" : "Ready?",

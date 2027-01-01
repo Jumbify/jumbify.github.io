@@ -1,3 +1,5 @@
+import { createView, guide } from "./rush-camera.js";
+import { trace } from "./levels.js";
 import { jumping, swimming, protectedLanding, stormStart } from "./tide.js";
 import { coverage } from "./paint.js";
 import { soloBoard, actionNames } from "./festival.js";
@@ -78,6 +80,7 @@ function fling(canvas, p) {
 const rushColors = ["#ff91bc", "#80bcff", "#ffa04c", "#93ff74", "#c79aff", "#e5e7ff", "#fc77ff", "#40ffd1"];
 function painter(canvas, world, players, me, colors) {
   const c = canvas.getContext("2d");
+  const flat = createView(world, me, matchMedia("(prefers-reduced-motion: reduce)").matches, true);
   let club, closed = false;
   function fallback(error) {
     console.warn("Using the 2D arena", error);
@@ -207,36 +210,77 @@ function painter(canvas, world, players, me, colors) {
         fallback(error);
       }
     }
-    if (!rendered) drawFlat(t);
-    drawEffects(t, rendered ? 0.84 : 1);
+    if (!rendered) {
+      flat.update();
+      c.save();
+      c.scale(flat.zoom, flat.zoom);
+      c.translate(-flat.x, -flat.y);
+      drawFlat(t);
+      c.restore();
+      if (flat.map) {
+        text(events[world.round - 1][0], -188, -282, 26, "white", 244);
+        text(Math.ceil(20 - Math.max(t, 0)) + "s", 250, -282, 30, "white");
+        guide(c, flat, world, me, colors);
+      }
+    }
+    const view = rendered ? club.view : flat;
+    c.save();
+    c.scale(view.zoom, view.zoom);
+    c.translate(-view.x, -view.y);
+    drawEffects(t, view.tilt);
+    c.restore();
+    if (t < ([7, 12].includes(world.round) ? 0 : 0.65)) {
+      const count = Math.ceil(-t);
+      text(t < 0 ? count : "GO!", slam(t < 0 ? count + t : t), 6, 190, "#fff65b", 500, display);
+    }
   }
   function drawFlat(t) {
     const r = world.radius;
     const rim = r < 115 ? "#ff526f" : "#bcff43";
-    disk(0, 13, r + 11, "#07081c");
-    disk(0, 0, r + 11, "#121231");
-    c.save();
-    c.beginPath();
-    c.arc(0, 0, r, 0, tau);
-    c.clip();
-    c.fillStyle = "#3a42a0";
-    c.fillRect(-320, -320, 640, 640);
-    c.rotate(-0.23);
-    c.fillStyle = "#2c2f80";
-    c.fillRect(40, -480, 480, 960);
-    // The countdown takes this spot first.
-    if (!world.round && t >= 0.65) {
-      c.font = "190px " + display;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = "#ffffff1f";
-      c.fillText("KO", 0, 8);
+    if (flat.map) {
+      trace(c, flat.map);
+      c.fillStyle = "#3a42a0";
+      c.fill();
+      c.strokeStyle = rim;
+      c.lineWidth = 6;
+      c.stroke();
+      c.save();
+      c.clip();
+      drawRush(world, c, disk, text, colors, me);
+      c.restore();
+      c.fillStyle = "#1a164a";
+      for (const [x, y, a, b] of flat.map.walls) c.fillRect(x - a, y - b, 2 * a, 2 * b);
+      for (const [x, y] of flat.map.ramps) {
+        c.fillStyle = "#ff9d29";
+        c.fillRect(x - 31, y - 25, 62, 50);
+        text("⚡", x, y, 26, "white");
+      }
+    } else {
+      disk(0, 13, r + 11, "#07081c");
+      disk(0, 0, r + 11, "#121231");
+      c.save();
+      c.beginPath();
+      c.arc(0, 0, r, 0, tau);
+      c.clip();
+      c.fillStyle = "#3a42a0";
+      c.fillRect(-320, -320, 640, 640);
+      c.rotate(-0.23);
+      c.fillStyle = "#2c2f80";
+      c.fillRect(40, -480, 480, 960);
+      // The countdown takes this spot first.
+      if (!world.round && t >= 0.65) {
+        c.font = "190px " + display;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillStyle = "#ffffff1f";
+        c.fillText("KO", 0, 8);
+      }
+      c.restore();
+      disk(0, 0, r + 3, null, rim + "44", 16);
+      disk(0, 0, r + 2, null, rim, 6);
+      if (world.round !== 9) c.drawImage(rig, -320, -320, 640, 640);
+      if (world.round) drawRush(world, c, disk, text, colors, me);
     }
-    c.restore();
-    disk(0, 0, r + 3, null, rim + "44", 16);
-    disk(0, 0, r + 2, null, rim, 6);
-    if (world.round !== 9) c.drawImage(rig, -320, -320, 640, 640);
-    if (world.round) drawRush(world, c, disk, text, colors, me);
     for (const p of world.bodies) {
       if (soloBoard(world.round)) break;
       if (!p.alive) continue;
@@ -251,8 +295,7 @@ function painter(canvas, world, players, me, colors) {
       c.translate(p.x, p.y);
       if (world.round === 4 && !p.points) c.globalAlpha = 0.4;
       if (world.round === 9 && world.time > 0 && p.cool > 1) disk(0, 0, 34, "#97fcff50");
-      if (world.round === 15 && world.holder === p.id)
-        disk(0, 0, 36, null, "#ff473a", 4 + 3 * Math.sin(t * 18));
+      if (world.round === 15 && world.holder === p.id) disk(0, 0, 36, null, "#ff473a", 4 + 3 * Math.sin(t * 18));
       if (world.round === 6 && world.holder === p.id) {
         for (let k = 1; k <= 6; k++) disk(-p.vx * k * 0.04, -p.vy * k * 0.04, 17 - k * 2, "#ffdf42aa");
       }
@@ -363,10 +406,6 @@ function painter(canvas, world, players, me, colors) {
     for (const a of calls) {
       const age = t - a.born;
       if (age < 0.8) text(a.label || "KO!", a.x + slam(age), a.y * tilt, 64, a.color, 500, display);
-    }
-    if (t < ([7, 12].includes(world.round) ? 0 : 0.65)) {
-      const count = Math.ceil(-t);
-      text(t < 0 ? count : "GO!", slam(t < 0 ? count + t : t), 6, 190, "#fff65b", 500, display);
     }
   }
   return { draw, burst, close() {
@@ -540,10 +579,11 @@ export function knockout(room, g, send, escape) {
       net.close();
     },
   };
+  const handheld = g.phonesOnly || g.rush;
   if (host) {
     room.innerHTML = `<section class="ko-stage"><canvas width="1280" height="1280" aria-label="${title} arena"></canvas><aside><small>${title}</small><h2>Round ${roundLabel}</h2><p>${g.rush ? "Live event scores" : g.tiebreak ? "Sudden death · tied leaders only" : "First to 3 · Ties after 7 go to sudden death"}</p><div class="ko-scores">${scores}</div><p id="tip" role="status">${goal}</p><button class="quiet" id="sound"></button>${reset}</aside></section>`;
   } else {
-    room.innerHTML = `<section class="ko-phone${g.phonesOnly ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>${g.tiebreak ? "Sudden death" : "Round " + roundLabel} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${g.phonesOnly ? `<canvas width="1280" height="1280" aria-label="${title} arena"></canvas>` : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">${g.rush ? actionNames[event] || "Dash" : "Dash"}</button></div></section>`;
+    room.innerHTML = `<section class="ko-phone${handheld ? " ko-handheld" : ""}" style="--p:${colors[me]}"><div><small>${g.tiebreak ? "Sudden death" : "Round " + roundLabel} · <span id="path">${g.owner ? "Host" : "Relay"}</span></small><h2>${me + 1} · ${escape(players[me].name)}</h2></div>${handheld ? `<canvas width="1280" height="1280" aria-label="${title} arena"></canvas>` : `<div class="ko-me">${bot(colors[me])}</div>`}<p role="status"></p><div class="ko-pad"><div id="stick" aria-label="Drag to steer"><i></i></div><button id="dash">${g.rush ? actionNames[event] || "Dash" : "Dash"}</button></div></section>`;
     if (g.rush && event === 9) room.querySelector("#dash").classList.add("rush-jump");
     if (g.rush && [11, 12, 13].includes(event)) room.querySelector(".ko-pad").classList.add("single-action");
     path = room.querySelector("#path");
@@ -630,7 +670,7 @@ export function knockout(room, g, send, escape) {
     };
     room.querySelector(".ko-pad").addEventListener("pointerdown", unlock, { once: true });
   }
-  if (!host && !g.phonesOnly) return;
+  if (!host && !handheld) return;
   world = g.rush ? rush(players.length, event) : arena(players.length, round);
   if (g.tiebreak) for (const body of world.bodies) body.alive = g.tiebreak.includes(body.id);
   if (leader) saveWorld = checkpoint(world, g);
@@ -783,8 +823,8 @@ export function knockout(room, g, send, escape) {
           const value = !p.alive ? "–" : event === 3 ? coverage(p.points) : (event === 4 ? "♥ " : "") + p.points;
           if (score.textContent !== value) score.textContent = value;
         }
-      if (g.phonesOnly) {
-        updatePad();
+      if (handheld) {
+        if (!host) updatePad();
         // Cap relay traffic independently of the phone's refresh rate.
         if (world.time - published >= 1 / 25) {
           send({ type: "arena", arena: g.rush ? rushFrame(world, published) : snapshot(world), turn });

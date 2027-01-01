@@ -1,5 +1,6 @@
 // Each 1/24 second all brushes stamp simultaneously. Store only the strokes
 // in checkpoints. Rebuild the exact same ownership mask for scoring and art.
+import { inkWidth, inkDepth } from "./levels.js";
 const alphabet =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const rate = 24,
@@ -11,7 +12,7 @@ const paper = new Uint8Array(side * side);
 let area = 0;
 for (let y = -center; y <= center; y++)
   for (let x = -center; x <= center; x++)
-    if (x * x + y * y <= center * center) {
+    if (Math.abs(x * 2) <= inkWidth && Math.abs(y * 2) <= inkDepth) {
       paper[(y + center) * side + x + center] = 1;
       area++;
     }

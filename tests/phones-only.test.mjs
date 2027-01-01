@@ -402,3 +402,19 @@ test("Ink Rink relays a full eight-player canvas through the Worker and ranks co
   assert.deepEqual(guest.view.recap.scores, scores);
   assert.deepEqual(guest.view.recap.winners, [0]);
 });
+
+test("TV Rush sends public snapshots only from the host to seated phones", async () => {
+  const { rush, rushFrame } = await import("../assets/party/rush.js");
+  const { owner, guest, join } = await setup("rush", false);
+  const second = await join("Sam");
+  await owner.act("start");
+  const arena = rushFrame(rush(2, 1));
+  await guest.act("arena", { arena });
+  assert.equal(second.view.arena, undefined);
+  await owner.act("arena", { arena: arena.slice(1) });
+  assert.equal(second.view.arena, undefined);
+  await owner.act("arena", { arena });
+  assert.deepEqual(guest.view.arena, arena);
+  assert.deepEqual(second.view.arena, arena);
+  assert.equal(owner.view.arena, undefined);
+});

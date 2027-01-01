@@ -7,8 +7,8 @@ import { frameLength, looks, tellMost } from "./assets/party/pond.js";
 export function route(s, me, m) {
   if (s.phase !== "playing" || m.turn !== s.turn) return;
   const host = me === -1 || (s.phonesOnly && s.players[me]?.token === s.host);
-  // Only the simulating phone can publish the ring and bot positions.
-  if (host && s.phonesOnly && m.type === "arena") {
+  // Only the simulator can publish arena frames. Rush TV controllers also render their own view.
+  if (host && (s.phonesOnly || s.rush) && m.type === "arena") {
     const event = s.rush && (s.order?.[s.round - 1] ?? s.round);
     const ink = event === 3;
     if (
