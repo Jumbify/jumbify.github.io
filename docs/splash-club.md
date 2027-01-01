@@ -1,8 +1,8 @@
 # Splash Club
 
-Party Rush uses orthographic views for arenas and individual stations. The kart races use perspective chase cameras on phones and an orthographic TV overview. The white crest marks the wave contact line. The foam trails it. Scores, jumps and transfers come from the same clock and snapshots as the 2D arena.
+Party Rush uses orthographic views for arenas and individual stations. Shortcut Sprint uses perspective chase cameras on phones and an orthographic TV overview. The white crest marks the wave contact line. The foam trails it. Scores, jumps and transfers come from the same clock and snapshots as the 2D arena.
 
-Loop Rally and Shortcut Sprint share track coordinates in the existing snapshot. Each kart sends course progress in x and signed distance from the center in y. Every device reconstructs the same banked road from arc-length samples. The host resolves lateral contacts, drift boosts, pad and log crossings, and finish times. Whole percentages score 0–99 until the line. Finishers receive 120 minus the number who crossed earlier, preserving ties within the event score limit.
+Shortcut Sprint uses track coordinates in the arena snapshot. Each kart sends course progress in x and signed distance from the center in y. Every device reconstructs the same banked road from arc-length samples. The host resolves lateral contacts, drift boosts, pad and log crossings, and finish times. Whole percentages score 0–99 until the line. Finishers receive 120 minus the number who crossed earlier, preserving ties within the event score limit.
 
 High Tide shrinks the dock radius from 260 to 170 between seconds 3 and 18. A bear falls when its center crosses the rim. The simulation, WebGL foam and fallback renderer use the same crest coordinates. Two crossing waves arrive 220 ms apart at the center, then the second pair approaches from the opposite sides. Each player can score once per crest. Snapshots carry the dock radius, a bit per resolved wave and each seat’s return time. A fall preserves the player’s connection and disables Jump until they land.
 

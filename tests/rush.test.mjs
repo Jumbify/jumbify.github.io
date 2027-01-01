@@ -1,4 +1,4 @@
-import { road, courses, racing, raceRank } from "../assets/party/racing.js";
+import { road, course, racing, raceRank } from "../assets/party/racing.js";
 import { level, constrain } from "../assets/party/levels.js";
 import { createView } from "../assets/party/rush-camera.js";
 import {
@@ -12,6 +12,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { matchAction, route } from "../arcade.mjs";
 import {
+  eventAt,
   events,
   rush,
   tickRush,
@@ -44,9 +45,9 @@ function place(round, x, y, time = 0) {
   return w;
 }
 
-test("all sixteen events finish, keep eight bots in bounds and restore guest frames", () => {
-  assert.equal(events.length, 16);
-  for (let round = 1; round <= events.length; round++) {
+test("all fifteen events finish, keep eight bots in bounds and restore guest frames", () => {
+  assert.equal(Object.keys(events).length, 15);
+  for (const round of Object.keys(events).map(Number)) {
     const w = rush(8, round);
     for (let i = 0; i < 3010 && w.winner === null; i++)
       advance(w, (id) => ({
@@ -509,6 +510,25 @@ test("an exact crown tie can go to either challenger", (t) => {
 });
 
 const tap = (id) => ({ ...idle(), pressed: id === 0 });
+test("saved Encore orders resolve the retired slot to Pin Pop with its score limit", () => {
+  const s = {
+    rush: true,
+    phase: "playing",
+    turn: 5,
+    round: 3,
+    order: [1, 11, 8, 16, 12, 2, 14, 13, 15, 6],
+    players: [{ score: 0 }, { score: 0 }],
+    highlights: {},
+  };
+  assert.equal(events[eventAt(s, 3)][0], "Pin Pop");
+  assert.equal(events[eventAt(s, 4)][0], "Shortcut Sprint");
+  const finish = (score) =>
+    matchAction(s, { type: "finish", turn: 5, scores: [score, 0] });
+  assert.equal(finish(501), false);
+  assert.equal(finish(125), true);
+  assert.equal(s.players[0].score, 3);
+});
+
 test("both cup orders open with stars, include the selected roster and end in a championship", () => {
   for (const encore of [true, false])
     for (let i = 0; i < 100; i++) {
@@ -516,9 +536,11 @@ test("both cup orders open with stars, include the selected roster and end in a 
       assert(matchAction(s, { type: "start", turn: 1, encore }, () => true));
       assert.equal(s.order[0], 1);
       assert.equal(new Set(s.order).size, 10);
+      assert.equal(s.order.length, 10);
+      assert.equal(s.order.filter(racing).length, encore ? 1 : 0);
       assert([3, 4, 6].includes(s.order.at(-1)));
       for (const id of encore
-        ? [2, 8, 11, 12, 13, 14, 15, 16]
+        ? [2, 10, 11, 12, 13, 14, 15, 16]
         : [3, 4, 5, 6, 7, 9, 10, 11, 12])
         assert(s.order.includes(id));
       assert(
@@ -772,7 +794,7 @@ test("paint is scored in rectangular corners and clipped beyond the canvas", () 
 
 test("every player count starts clear of walls", () => {
   for (let n = 2; n <= 8; n++) {
-    for (let round = 1; round <= 16; round++) {
+    for (const round of Object.keys(events).map(Number)) {
       const w = rush(n, round);
       const map = level(round, n);
       if (!map) continue;
@@ -782,37 +804,33 @@ test("every player count starts clear of walls", () => {
   }
 });
 
-test("kart courses bank on bends, close the loop and descend through the forest", () => {
-  for (const k of ["x", "z", "h", "dx", "dz"])
-    assert(Math.abs(road(8, 0)[k] - road(8, 100)[k]) < 0.001);
-  assert(Math.abs(road(8, 12).bank) > 0.1);
-  assert(road(8, 12).h - road(8, 38).h > 25);
-  for (let i = 0; i < 100; i++) assert(road(16, i).h > road(16, i + 1).h);
+test("Shortcut Sprint banks on bends and descends through the forest", () => {
+  assert(Math.abs(road(12).bank) > 0.01);
+  for (let i = 0; i < 100; i++) assert(road(i).h > road(i + 1).h);
 });
 
-test("all grids start level and steering with boosts can finish both courses in time", () => {
-  for (const id of [8, 16])
-    for (let n = 2; n <= 8; n++) {
-      const w = rush(n, id);
-      w.time = 0;
-      assert(w.bodies.every((p) => p.x === 0));
-      assert.equal(new Set(w.bodies.map((p) => p.y)).size, n);
-      while (w.winner === null) {
-        advance(w, (i) => ({
-          x: road(id, w.bodies[i].x).turn * 0.38,
-          pressed: true,
-        }));
-        assert(w.bodies.every((p) => inside(w, p)));
-      }
-      assert(w.bodies.some((p) => p.points === 120));
-      const guest = rush(n, id);
-      readRush(guest, rushFrame(w));
-      assert.deepEqual(rushFrame(guest), rushFrame(w));
+test("all grids start level and steering with boosts can finish Shortcut Sprint in time", () => {
+  for (let n = 2; n <= 8; n++) {
+    const w = rush(n, 16);
+    w.time = 0;
+    assert(w.bodies.every((p) => p.x === 0));
+    assert.equal(new Set(w.bodies.map((p) => p.y)).size, n);
+    while (w.winner === null) {
+      advance(w, (i) => ({
+        x: road(w.bodies[i].x).turn * 0.38,
+        pressed: true,
+      }));
+      assert(w.bodies.every((p) => inside(w, p)));
     }
+    assert(w.bodies.some((p) => p.points === 120));
+    const guest = rush(n, 16);
+    readRush(guest, rushFrame(w));
+    assert.deepEqual(rushFrame(guest), rushFrame(w));
+  }
 });
 
 test("a held turn charges a drift, releasing boosts, logs slow and pads accelerate", () => {
-  const w = rush(2, 8);
+  const w = rush(2, 16);
   w.time = 0;
   const p = w.bodies[0];
   Object.assign(p, { x: 10, y: 8 });
@@ -829,7 +847,7 @@ test("a held turn charges a drift, releasing boosts, logs slow and pads accelera
     ["pads", 2],
     ["logs", -1],
   ]) {
-    const [x, y] = courses[16][key][0];
+    const [x, y] = course[key][0];
     Object.assign(q, { x: x - 0.01, y });
     advance(sprint);
     advance(sprint);
@@ -840,7 +858,7 @@ test("a held turn charges a drift, releasing boosts, logs slow and pads accelera
 
 test("photo finishes sort by line crossing and true ties share a place", () => {
   for (const tie of [false, true]) {
-    const w = rush(3, 8);
+    const w = rush(3, 16);
     w.time = 17;
     const [a, b, c] = w.bodies;
     Object.assign(a, { x: 99.97, y: -16 });
@@ -858,18 +876,16 @@ test("photo finishes sort by line crossing and true ties share a place", () => {
 });
 
 test("side-by-side karts bump and a disconnected kart stops moving", () => {
-  for (const id of [8, 16]) {
-    const w = rush(2, id);
-    w.time = 0;
-    const [a, b] = w.bodies;
-    Object.assign(a, { y: -3, vy: 40 });
-    Object.assign(b, { y: 3, vy: -40 });
-    advance(w);
-    assert(a.vy < 0 && b.vy > 0);
-    assert(b.y - a.y >= 8.49);
-    syncRushPlayers(w, [{ online: true }, { online: false }]);
-    const before = b.x;
-    advance(w);
-    assert.equal(b.x, before);
-  }
+  const w = rush(2, 16);
+  w.time = 0;
+  const [a, b] = w.bodies;
+  Object.assign(a, { y: -3, vy: 40 });
+  Object.assign(b, { y: 3, vy: -40 });
+  advance(w);
+  assert(a.vy < 0 && b.vy > 0);
+  assert(b.y - a.y >= 8.49);
+  syncRushPlayers(w, [{ online: true }, { online: false }]);
+  const before = b.x;
+  advance(w);
+  assert.equal(b.x, before);
 });

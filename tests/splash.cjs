@@ -115,7 +115,7 @@ const styles = require("node:fs")
             w.bodies[0].flag = -1;
             w.bodies[2].flag = -2;
           }
-          if (event === 8 || event === 16) w.bodies[0].x = 98;
+          if (event === 16) w.bodies[0].x = 98;
           frame();
         };
         window.frame = () => packet({ turn, arena: rushFrame(w) });
@@ -125,7 +125,7 @@ const styles = require("node:fs")
     });
     const { events } = await import("../assets/party/rush.js");
     // Leave the dock up for the crossing-wave and respawn checks below.
-    const rounds = events.map((_, i) => i + 1).filter((id) => id !== 9);
+    const rounds = Object.keys(events).map(Number).filter((id) => id !== 9);
     for (const event of [...rounds, 9]) {
       await page.evaluate((e) => showRound(e, e === 9 ? 4 : 8, e), event);
       await page.waitForFunction(
@@ -153,7 +153,7 @@ const styles = require("node:fs")
         await page
           .locator("canvas")
           .screenshot({ path: process.env.SHOTS + "/" + event + ".png" });
-      if (event === 8 || event === 16)
+      if (event === 16)
         assert.equal(
           await page
             .locator("#dash")
@@ -162,7 +162,7 @@ const styles = require("node:fs")
           "boost",
         );
       if (event !== 9) await page.evaluate(() => lateFrame());
-      if (event === 8 || event === 16) {
+      if (event === 16) {
         await page.evaluate(() => finishedRace());
         assert(await page.isDisabled("#dash"));
         assert.match(await page.innerText(".ko-phone p"), /Finished #1/);
@@ -172,7 +172,7 @@ const styles = require("node:fs")
         String(event),
       );
     }
-    for (const e of [8, 11, 12, 13, 16]) {
+    for (const e of [11, 12, 13, 16]) {
       await page.evaluate((id) => showRound(id, 8, 100 + id, false, 7), e);
       await page.waitForFunction(() => {
         frame();
@@ -234,7 +234,7 @@ const styles = require("node:fs")
     });
     assert.match(await page.innerText(".ko-phone p"), /Storm/);
     assert.equal(await page.locator("canvas[data-splash]").count(), 0);
-    for (const event of [1, 8, 11, 12, 13, 16]) {
+    for (const event of [1, 11, 12, 13, 16]) {
       await page.evaluate((e) => showRound(e, 2, 30 + e), event);
       await page.waitForTimeout(50);
       assert(

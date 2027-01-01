@@ -1,52 +1,32 @@
 // Track coordinates in the regular arena snapshot: x is percent of course,
 // y is lateral distance (positive right), vx/vy are their velocities.
 // Course geometry and drive surfaces are deterministic on every client.
-export const racing = (id) => id === 8 || id === 16;
+export const racing = (id) => id === 16;
 const tau = Math.PI * 2;
 const clamp = (x, r) => Math.max(-r, Math.min(r, x));
 const rail = 35;
-export const courses = {
-  8: {
-    pads: [
-      [8, -17],
-      [20, 18],
-      [34, -20],
-      [48, -10],
-      [61, 21],
-      [76, -19],
-      [90, 13],
-    ],
-    logs: [],
-  },
-  16: {
-    pads: [
-      [6, 18],
-      [18, -19],
-      [30, 22],
-      [44, -20],
-      [58, 21],
-      [72, -17],
-      [87, 18],
-    ],
-    logs: [
-      [13, 9],
-      [25, -19],
-      [38, 18],
-      [52, -14],
-      [65, 11],
-      [79, -20],
-      [94, 0],
-    ],
-  },
+export const course = {
+  pads: [
+    [6, 18],
+    [18, -19],
+    [30, 22],
+    [44, -20],
+    [58, 21],
+    [72, -17],
+    [87, 18],
+  ],
+  logs: [
+    [13, 9],
+    [25, -19],
+    [38, 18],
+    [52, -14],
+    [65, 11],
+    [79, -20],
+    [94, 0],
+  ],
 };
-function spine(id, u) {
+function spine(u) {
   const a = tau * u;
-  if (id === 8)
-    return [
-      258 * Math.sin(a) + 36 * Math.sin(3 * a),
-      32 + 25 * Math.sin(2 * a) + 9 * Math.cos(3 * a),
-      224 * Math.cos(a) + 49 * Math.sin(2 * a),
-    ];
   return [
     158 * Math.sin(1.55 * a) + 42 * Math.sin(3 * a),
     230 - 260 * u + 6 * Math.sin(4 * a),
@@ -54,14 +34,14 @@ function spine(id, u) {
   ];
 }
 // Resample by arc length so speed and steering feel consistent through hairpins.
-const paths = new Map();
-function path(id) {
-  if (paths.has(id)) return paths.get(id);
+let cachedPath;
+function path() {
+  if (cachedPath) return cachedPath;
   const points = [];
   let length = 0,
     prev;
   for (let i = 0; i <= 800; i++) {
-    const [x, h, z] = spine(id, i / 800);
+    const [x, h, z] = spine(i / 800);
     if (prev) length += Math.hypot(x - prev.x, z - prev.z);
     points.push((prev = { x, h, z, length }));
   }
@@ -79,8 +59,7 @@ function path(id) {
       z: a.z + (b.z - a.z) * f,
     });
   }
-  const at = (i) =>
-    track[id === 8 ? (i + 500) % 500 : Math.max(0, Math.min(500, i))];
+  const at = (i) => track[Math.max(0, Math.min(500, i))];
   track.forEach((q, i) => {
     const a = at(i - 2),
       b = at(i + 2),
@@ -94,11 +73,11 @@ function path(id) {
       b = at(i + 7);
     q.turn = clamp((a.dx * b.dz - a.dz * b.dx) * 3, 1);
   });
-  paths.set(id, track);
+  cachedPath = track;
   return track;
 }
-export function road(id, s, offset = 0) {
-  const track = path(id),
+export function road(s, offset = 0) {
+  const track = path(),
     u = Math.max(0, Math.min(500, s * 5)),
     i = Math.min(499, Math.floor(u));
   const a = track[i],
@@ -107,7 +86,7 @@ export function road(id, s, offset = 0) {
   const dx = v("dx"),
     dz = v("dz"),
     turn = v("turn"),
-    bank = -turn * (id === 8 ? 0.18 : 0.09);
+    bank = -turn * 0.09;
   return {
     x: v("x") - dz * offset,
     z: v("z") + dx * offset,
@@ -120,14 +99,14 @@ export function road(id, s, offset = 0) {
   };
 }
 export function raceStep(w, inputs, fx, dt) {
-  const { time: t, round: id } = w;
-  const { pads, logs } = courses[id];
+  const { time: t } = w;
+  const { pads, logs } = course;
   const racers = w.bodies.filter((p) => p.alive && p.x < 100);
   const arrivals = [];
   for (const p of racers) {
     const { x, pressed } = inputs(p.id),
       steer = clamp(x, 1);
-    const turn = road(id, p.x).turn;
+    const turn = road(p.x).turn;
     if (pressed && t >= p.cool) {
       p.cool = t + 1.6;
       p.boost = t + 0.52;
@@ -146,8 +125,7 @@ export function raceStep(w, inputs, fx, dt) {
     p.y = clamp(p.y + p.vy * dt, rail);
     const wall = Math.abs(p.y) >= rail;
     if (wall) p.vy = 0;
-    const speed =
-      (id === 8 ? 5.42 : 5.2 + p.x * 0.005) + (t < p.boost ? 2.45 : 0);
+    const speed = 5.2 + p.x * 0.005 + (t < p.boost ? 2.45 : 0);
     p.vx = (t < p.stun ? 0.33 : wall ? 0.71 : 1) * speed;
     const from = p.x;
     p.x += Math.min(dt, t, Math.max(0, 20 - t + dt)) * p.vx;
@@ -208,18 +186,17 @@ export function raceRank(w, p) {
 
 // Low-power fallback keeps the same road, surfaces and player positions.
 export function drawRaceMap(w, c, text, colors, me) {
-  const loop = w.round === 8;
-  c.fillStyle = loop ? "#69bdcf" : "#45845e";
+  c.fillStyle = "#45845e";
   c.fillRect(-320, -320, 640, 640);
   const point = (s, y = 0) => {
-    const q = road(w.round, s, y);
-    return loop ? [q.x * 0.94, q.z * 0.85] : [q.x * 1.15, q.z * 0.36];
+    const q = road(s, y);
+    return [q.x * 1.15, q.z * 0.36];
   };
   c.beginPath();
   for (let i = 0; i <= 200; i++) c.lineTo(...point(i / 2));
   c.lineJoin = "round";
   c.strokeStyle = "#fff4dc";
-  c.lineWidth = loop ? 80 : 73;
+  c.lineWidth = 73;
   c.stroke();
   c.lineWidth -= 6;
   c.strokeStyle = "#525575";
@@ -228,7 +205,7 @@ export function drawRaceMap(w, c, text, colors, me) {
     ["pads", "#ffcf32"],
     ["logs", "#ff5839"],
   ]) {
-    for (const [s, y] of courses[w.round][key]) {
+    for (const [s, y] of course[key]) {
       const [x, z] = point(s, y);
       c.fillStyle = col;
       c.fillRect(x - 9, z - 7, 18, 14);
@@ -243,7 +220,7 @@ export function drawRaceMap(w, c, text, colors, me) {
         22,
         colors[p.id],
       );
-  text(loop ? "Loop Rally" : "Shortcut Sprint", 0, -283, 32, "white");
+  text("Shortcut Sprint", 0, -283, 32, "white");
   text(
     w.bodies[me]
       ? "#" +
