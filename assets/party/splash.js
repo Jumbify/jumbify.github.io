@@ -1,5 +1,8 @@
 import * as T from "../vendor/three.min.js";
 import { coverage, drawPaint } from "./paint.js";
+import { soloBoard } from "./festival.js";
+import { stations } from "./stations.js";
+import { scenery } from "./scenery.js";
 import { events } from "./rush.js";
 import {
   crests,
@@ -146,6 +149,24 @@ export function splash(canvas, world, palette, me) {
     smile.rotation.z = Math.PI;
     actors.push({ body, base, feet });
   }
+  const board = soloBoard(world.round);
+  const kit = {
+    scene,
+    palette,
+    me,
+    tilt,
+    reduced,
+    add,
+    mesh,
+    ball,
+    box,
+    drum,
+    ring,
+    around,
+    rand,
+    player,
+    actors,
+  };
   const crown = add(new T.Group(), 0, 0, 0);
   crown.scale.setScalar(38);
   drum(0, 0.08, 0, 0.46, 0.23, "#ffac10", 32, crown);
@@ -167,16 +188,19 @@ export function splash(canvas, world, palette, me) {
   add(new T.DirectionalLight("#fff0d8", 2.4), -6, 12, 6);
   scene.add(new T.HemisphereLight("#fffaff", "#ffc0ab", 1.85));
   scene.background = new T.Color("#35cfdf");
+  const station = board && stations(world, kit);
   const ink = world.round === 3,
     tide = world.round === 9;
   crown.visible = world.round === 6;
-  for (const p of world.bodies) player(p.x, p.y, p.id);
+  if (!board) for (const p of world.bodies) player(p.x, p.y, p.id);
 
   const raft = add(new T.Group(), 0, 0, 0);
   const water = add(new T.Group(), 0, -40, 0);
+  let stage;
   if (ink) studio();
   else if (tide) dock();
-  else garden();
+  else if (world.round === 6) garden();
+  else if (!board) stage = scenery(world, kit);
 
   function garden() {
     scene.background = new T.Color("#99ddbc");
@@ -359,6 +383,7 @@ export function splash(canvas, world, palette, me) {
     0,
     0,
   );
+  floor.visible = !board;
   floor.rotation.x = -Math.PI / 2;
   d.translate(384, 384);
   d.scale(768 / 520, 768 / 520);
@@ -376,7 +401,8 @@ export function splash(canvas, world, palette, me) {
       d.arc(0, 0, world.radius, 0, tau);
       d.clip();
     }
-    if (ink) {
+    if (stage) stage.paint(d, t);
+    else if (ink) {
       d.fillStyle = "#fff8dc";
       d.fillRect(-260, -260, 520, 520);
       drawPaint(world, d, palette);
@@ -446,7 +472,7 @@ export function splash(canvas, world, palette, me) {
       if (protectedLanding(world, p)) arc(36, "#75faff", 6, 1);
       if (p.id === me) arc(32, "#162947", 3, 1);
       // The bear faces the camera. A small pointer shows its actual dash heading.
-      if (!tide) {
+      if (!tide && world.round !== 7) {
         d.save();
         d.translate(p.x, p.y);
         d.rotate(p.face);
@@ -472,15 +498,18 @@ export function splash(canvas, world, palette, me) {
   function draw(c, text, struck) {
     if (context.isContextLost()) return false;
     const t = Math.max(0, world.time);
-    deckArt(t);
+    if (board) station.update(t);
+    else deckArt(t);
     water.position.x = reduced ? 0 : Math.sin(t) * 7;
-    const king = world.bodies[world.holder];
+    const king = world.round === 6 && world.bodies[world.holder];
     crown.position.set(king?.x ?? 0, king ? 59 : 6, king?.y ?? 0);
     crown.rotation.y = reduced ? 0 : t * 2;
     for (const p of world.bodies) {
+      if (board) break;
       const { base, body, feet } = actors[p.id];
       base.visible = p.alive && !swimming(world, p);
       base.position.set(p.x, 0, p.y);
+      if (world.round === 4) base.scale.setScalar(p.points ? 34 : 21);
       const speed = Math.hypot(p.vx, p.vy);
       const stride = reduced
         ? 0
@@ -517,6 +546,11 @@ export function splash(canvas, world, palette, me) {
     c.font = "900 32px system-ui";
     c.fillStyle = "white";
     c.fillText(Math.max(0, Math.ceil(20 - t)) + "s", 249, -282);
+    if (board) {
+      station.labels(text, t);
+      return true;
+    }
+    stage?.labels(text, t);
     if (tide && t >= stormStart - 1)
       text(
         t < stormStart ? "Storm incoming!" : "STORM!",
@@ -543,7 +577,7 @@ export function splash(canvas, world, palette, me) {
         text("#" + (p.id + 1) + " ↻", p.x, p.y * tilt, 24, color);
       } else
         text(
-          p.id === me ? "YOU" : p.id + 1,
+          (p.id === me ? "YOU" : p.id + 1) + (stage?.mark(p) ?? ""),
           p.x,
           y,
           21,

@@ -10,8 +10,8 @@ export const actionNames = {
   16: "Boost",
 };
 export const soloBoard = (id) => [11, 12, 13, 16].includes(id);
-const slider = (t, i) => Math.sin(t * 3.4 + i * Math.PI) * 36;
-const lane = (t, i) => 1 + Math.sin(t * 2.1 + i);
+export const slider = (t, i) => Math.sin(t * 3.4 + i * Math.PI) * 36;
+export const lane = (t, i) => 1 + Math.sin(t * 2.1 + i);
 export function boardStep(w, inputs, fx, dt) {
   const t = w.time,
     game = w.round,

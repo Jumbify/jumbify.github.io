@@ -27,16 +27,16 @@ const duration = 20;
 const tau = Math.PI * 2;
 const polar = (a, r) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
 const range = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-const pads = Array.from({ length: 6 }, (_, i) => polar((i * tau) / 6, 167));
-const spots = Array.from({ length: 12 }, (_, i) =>
+export const pads = Array.from({ length: 6 }, (_, i) => polar((i * tau) / 6, 167));
+export const spots = Array.from({ length: 12 }, (_, i) =>
   polar((i * tau) / 12, i % 2 ? 204 : 103),
 );
-const pins = (t) =>
+export const pins = (t) =>
   spots.map((_, i) =>
     polar((i * tau) / 12 + (i % 2 ? 0.45 : -0.65) * t, i % 2 ? 204 : 103),
   );
 const spotlight = (t) => polar(t * 0.85, 135 * Math.sin(t * 0.52));
-function lights(t) {
+export function lights(t) {
   const r = 82 - t * 1.8,
     q = spotlight(t);
   return t < 6
@@ -50,13 +50,13 @@ function lights(t) {
         },
       ];
 }
-const beam = (t) => (t < 2 ? t * t * 0.25 : t < 7 ? t - 1 : 6 - (t - 7) * 1.22);
-const truck = (t) => polar(t * 0.68, 180);
-const rock = (t, i) => ({
+export const beam = (t) => (t < 2 ? t * t * 0.25 : t < 7 ? t - 1 : 6 - (t - 7) * 1.22);
+export const truck = (t) => polar(t * 0.68, 180);
+export const rock = (t, i) => ({
   x: ((t * 145 + i * 190) % 600) - 300,
   y: Math.sin(i * 2 + t * 0.75) * 158,
 });
-const symbols = ["★", "♥", "◆", "☀", "▲", "✿"];
+export const symbols = ["★", "♥", "◆", "☀", "▲", "✿"];
 export function memory(t) {
   const second = t >= 8,
     size = second ? 3 : 2;
@@ -273,7 +273,7 @@ function collect(w, p, fx) {
     fx("prize", p);
   }
 }
-const rainbow = (i, t) => t >= 4 && i === (Math.floor(t / 4) * 5) % 12;
+export const rainbow = (i, t) => t >= 4 && i === (Math.floor(t / 4) * 5) % 12;
 function fuse(w, fx) {
   if (w.holder < 0) {
     w.holder = w.bodies.find((p) => p.alive)?.id ?? -1;
