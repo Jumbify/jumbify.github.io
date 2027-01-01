@@ -125,6 +125,11 @@ const assert = require("node:assert/strict");
       for (const page of [host, ...guests]) {
         await page.waitForSelector(".browse");
         assert.equal(await page.locator("#gameChoices button").count(), 12);
+        for (const selector of ["#library article", "#gameChoices button"]) {
+          const ids = await page.locator(selector).evaluateAll(cards =>
+            cards.map(card => card.dataset.game || card.dataset.pick));
+          assert.deepEqual(ids.slice(0, 2), ["create", "pinpoint"]);
+        }
         for (const card of await page.locator("#gameChoices button").all()) {
           const id = await card.getAttribute("data-pick");
           const expected = ["pinpoint", "create"].includes(id) ? [] : ["Alpha"];

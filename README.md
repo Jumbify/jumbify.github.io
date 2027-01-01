@@ -162,7 +162,8 @@ scores and settings. The original two-hour room expiry still applies.
 
 Players can filter by **Social** or **Action** on the main page and while browsing. When adding a
 game, set its label and type in the card's `.kind` element in `partygames.html`. The filters and
-their counts follow from there.
+their counts follow from there. Both lists show games without an `.alpha-tag` first,
+keeping the existing order within each group.
 
 The screens before a game is picked live in `assets/party/lobby.js` and `lobby.css`. They are
 built once and updated in place, so people joining or voting never interrupt a tap.
