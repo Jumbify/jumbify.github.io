@@ -102,13 +102,26 @@ const styles = require("node:fs")
           w.field[0] = until;
           frame();
         };
+        window.lateFrame = () => {
+          w.time = 15.6;
+          w.bodies[1].alive = false;
+          if (event === 11) {
+            w.bodies[0].flag = -1;
+            w.bodies[2].flag = -2;
+          }
+          if (event === 16) w.bodies[0].x = 98;
+          frame();
+        };
         window.frame = () => packet({ turn, arena: rushFrame(w) });
         frame();
       };
       window.closeRound = dispose;
     });
-    for (const event of [6, 3, 9]) {
-      await page.evaluate((e) => showRound(e, e === 3 ? 8 : 4, e), event);
+    const { events } = await import("../assets/party/rush.js");
+    // Leave the dock up for the crossing-wave and respawn checks below.
+    const rounds = events.map((_, i) => i + 1).filter((id) => id !== 9);
+    for (const event of [...rounds, 9]) {
+      await page.evaluate((e) => showRound(e, e === 9 ? 4 : 8, e), event);
       await page.waitForFunction(
         () => {
           frame();
@@ -120,6 +133,10 @@ const styles = require("node:fs")
       assert.equal(await page.locator("#dash").isEnabled(), true);
       for (const selector of ["canvas", "#stick", "#dash"]) {
         const box = await page.locator(selector).boundingBox();
+        if (selector === "#stick" && [11, 12, 13].includes(event)) {
+          assert.equal(box, null);
+          continue;
+        }
         assert(box.y >= 0 && box.y + box.height <= 845, selector);
       }
       if (process.env.SHOTS)
@@ -130,6 +147,11 @@ const styles = require("node:fs")
         await page
           .locator("canvas")
           .screenshot({ path: process.env.SHOTS + "/" + event + ".png" });
+      if (event !== 9) await page.evaluate(() => lateFrame());
+      assert.equal(
+        await page.locator("canvas").getAttribute("data-splash"),
+        String(event),
+      );
     }
     await page.evaluate(() => storm());
     assert.match(await page.innerText(".ko-phone p"), /Storm/);
@@ -171,6 +193,20 @@ const styles = require("node:fs")
     });
     assert.match(await page.innerText(".ko-phone p"), /Storm/);
     assert.equal(await page.locator("canvas[data-splash]").count(), 0);
+    for (const event of [1, 11, 12, 13, 16]) {
+      await page.evaluate((e) => showRound(e, 2, 30 + e), event);
+      await page.waitForTimeout(50);
+      assert(
+        await page.evaluate(() => {
+          frame();
+          const c = document.querySelector("canvas");
+          return (
+            !c.dataset.splash &&
+            c.getContext("2d").getImageData(640, 640, 1, 1).data[3] === 255
+          );
+        }),
+      );
+    }
     await page.evaluate(() => closeRound());
     assert.deepEqual(errors, []);
   } finally {

@@ -85,7 +85,7 @@ function painter(canvas, world, players, me, colors) {
     club?.dispose();
     club = null;
   }
-  if ([3, 6, 9].includes(world.round)) {
+  if (world.round) {
     import("./splash.js").then(({ splash }) => {
       if (closed) return;
       club = splash(canvas, world, colors, me);
