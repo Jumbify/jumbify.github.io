@@ -39,13 +39,14 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 ### Corporate Coup
 
 Play at /partygames/corporate-coup with 5–10 players. The Chair nominates a
-Director. A majority elects the pair to sign separate, secret spending orders.
-Two Investments earn Trust. Any Diversion earns a Takeover unless a majority
-spends one of two audits before the reveal. Audits expose both signatures and
-turn a split into Trust. Two failed elections in a row earn a Takeover.
+Director. A majority elects the pair. Each silently discards one resolution,
+leaving one to pass. Three failed elections or accepted vetoes pass the top
+card without its power. Terms reset on that deadlock. Players who disconnect
+keep their seats. Play waits for their return instead of choosing for them.
 
-Employees win at four Trust. Infiltrators win at four Takeovers or when
-their Mole directs two Takeovers. The Chair rotates and everyone stays in play.
+Employees need five Trust resolutions or the Mole dismissed. Infiltrators
+need six Takeovers or the Mole elected Director after three Takeovers.
+The starting player count determines team knowledge and executive powers.
 Run `node tests/coup.cjs http://localhost:8787` with Playwright and the local
 Worker running to exercise a shared screen and five phones through replay.
 

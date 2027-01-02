@@ -6,6 +6,7 @@ export function duration(s, ms) {
 
 export function setPace(s, pace) {
   if (
+    s.mode === "coup" ||
     s.fuse ||
     s.arcade ||
     s.phase !== "lobby" ||
@@ -89,7 +90,7 @@ export function hurry(s, me, m, now = Date.now()) {
 }
 
 export function paceView(s, me) {
-  if (s.fuse || s.arcade) return {};
+  if (s.mode === "coup" || s.fuse || s.arcade) return {};
   const w = s.wait;
   return {
     pace: s.pace ?? "medium",

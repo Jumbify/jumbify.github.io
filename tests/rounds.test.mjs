@@ -46,17 +46,17 @@ test("only a host can start, advance and reset a room, and old submissions expir
     assert(!send(-1, "next"));
     assert(!send(0, "reset"));
     assert(!send(0, "submit", { turn: 0, value: 0 }));
-    s.until = Date.now() - 1;
-    assert(!play(0, 0));
-    for (let i = 0; i < (mode === "coup" ? 8 : 4) && s.phase !== "report"; i++) timeout(s);
-    assert.equal(s.phase, "report");
-    assert(!send(0, "next"));
     if (mode === "coup") {
-      assert(!send(-1, "next"));
+      assert.equal(s.until, null);
       assert(send(-1, "reset"));
       assert.equal(s.phase, "lobby");
       continue;
     }
+    s.until = Date.now() - 1;
+    assert(!play(0, 0));
+    for (let i = 0; i < 4 && s.phase !== "report"; i++) timeout(s);
+    assert.equal(s.phase, "report");
+    assert(!send(0, "next"));
     if (mode === "pinpoint") {
       assert(!send(-1, "next"));
       timeout(s);
@@ -537,70 +537,206 @@ test("Bluff Bowl doubles the truth and each successful bluff in round five", () 
   assert.deepEqual(s.players.map(p => p.score), [4, 6, 0]);
 });
 
-test("Corporate Coup keeps roles, pending ballots and unaudited orders private", () => {
-  const { s, send, play, view } = setup("coup", 5);
+function board(n = 5) {
+  const game = setup("coup", n);
+  const { s, send, play, view } = game;
   assert(send(-1, "start"));
-  const { roles, chair } = s.coup;
-  const director = (chair + 1) % 5;
-  assert.equal(view().role, undefined);
-  assert.equal(view().roles, undefined);
-  assert.deepEqual(view(roles.indexOf("Employee")).allies, []);
-  assert.deepEqual(view(roles.indexOf("Mole")).allies, [roles.indexOf("Infiltrator")]);
-  assert(!play(director, chair));
+  const c = s.coup;
+  function elect(director = view(c.chair).targets[0], yes = n) {
+    assert(play(c.chair, director));
+    for (const i of view().pending) assert(play(i, i < yes));
+  }
+  function pass(policy, director) {
+    c.deck.splice(0, 3, "Trust", "Takeover", policy);
+    elect(director);
+    assert(play(c.chair, 0));
+    assert(play(c.director, 0));
+  }
+  return { ...game, c, elect, pass };
+}
+
+test("Corporate Coup uses the starting board and restricts team knowledge", () => {
+  for (const n of [5, 6, 7, 8, 9, 10]) {
+    const { c, view } = board(n);
+    assert.equal(c.deck.length, 17);
+    assert.equal(c.deck.filter(p => p === "Trust").length, 6);
+    const mole = c.roles.indexOf("Mole");
+    assert.equal(c.roles.filter(r => r === "Mole").length, 1);
+    assert.equal(c.roles.filter(r => r === "Infiltrator").length, Math.floor((n - 3) / 2));
+    assert.equal(view(mole).allies?.length, n <= 6 ? 1 : undefined);
+    assert(view(c.roles.indexOf("Infiltrator")).allies.some(a => a.seat === mole && a.role === "Mole"));
+    assert.equal(view(c.roles.indexOf("Employee")).allies, undefined);
+    assert.equal(view().roles, undefined);
+    assert.equal(view().deck, undefined);
+    assert.equal(view().powers.filter(p => p === "inspect").length, n >= 9 ? 2 : n >= 7 ? 1 : 0);
+    assert.equal(view().powers[2], n < 7 ? "peek" : "special");
+  }
+});
+
+test("Corporate Coup keeps ballots sealed and each discard private, even across reconnects", () => {
+  const { s, c, play, view } = board();
+  const chair = c.chair, director = (chair + 1) % 5;
   assert(!play(chair, chair));
-  assert(!play(chair, "1"));
   assert(play(chair, director));
   assert(play(0, true));
   assert(!play(0, false));
-  assert.equal(view(1).votes, undefined);
-  for (let i = 1; i < 5; i++) assert(play(i, i < 3));
-  assert.equal(view().votes[4], false);
-  assert(!play((chair + 2) % 5, true));
-  assert(play(chair, false));
-  assert(play(director, true));
-  assert.equal(view().orders, undefined);
-  assert.equal(view(director).moves, undefined);
-  timeout(s);
-  assert.equal(view().takeover, 1);
-  assert.equal(view().minutes[0].orders, undefined);
-  assert.equal(view().audits, 2);
+  assert.equal(view().minutes.length, 0);
+  s.players[4].away = true;
+  for (let i = 1; i < 4; i++) assert(play(i, true));
+  skipAbsent(s);
+  assert.deepEqual(view().pending, [4]);
+  s.players[4].away = false;
+  const cards = c.deck.slice(0, 3);
+  assert(play(4, false));
+  assert.equal(view().minutes[0].votes[4], false);
+  assert.deepEqual(view(chair).hand, cards);
+  assert.equal(view(director).hand, undefined);
+  assert(!play(director, 0));
+  assert(!play(chair, 3));
+  assert(play(chair, 1));
+  assert.deepEqual(view(director).hand, [cards[0], cards[2]]);
+  assert.equal(view(chair).hand, undefined);
+  assert(!play(director, "veto"));
+  assert(play(director, 0));
+  assert.equal(view().minutes[0].outcome, cards[2]);
+  assert.equal(view().discard, undefined);
+  assert(view(c.chair).targets.includes(chair));
+  assert(!view(c.chair).targets.includes(director));
 });
 
-test("Corporate Coup audits expose both orders, save splits and run out", () => {
-  const { s, send, play, view } = setup("coup", 6);
-  assert(send(-1, "start"));
-  for (let n = 0; n < 3; n++) {
-    const chair = view().chair;
-    const director = (chair + 1) % 6;
-    assert(play(chair, director));
-    for (let i = 0; i < 6; i++) assert(play(i, true));
-    assert(play(chair, false));
-    assert(play(director, n !== 1));
-    if (n < 2) {
-      for (let i = 0; i < 6; i++) assert(play(i, true));
-      assert.deepEqual(view().minutes[0].orders, [false, n !== 1]);
-    }
+test("Corporate Coup ties preserve term limits until chaos clears them and skips powers", () => {
+  const { c, pass, elect, view } = board(8);
+  const chair = c.chair;
+  pass("Trust", (chair + 4) % 8);
+  for (let i = 0; i < 3; i++) {
+    assert(!view(c.chair).targets.includes(chair));
+    assert(!view(c.chair).targets.includes(c.lastDirector));
+    c.takeover = 1;
+    c.deck[0] = "Takeover";
+    elect(undefined, 4);
   }
-  assert.equal(view().trust, 1);
-  assert.equal(view().takeover, 2);
-  assert.equal(view().audits, 0);
   assert.equal(view().phase, "nominate");
+  assert.equal(c.takeover, 2);
+  assert.equal(c.strikes, 0);
+  assert.equal(view(c.chair).targets.length, 7);
 });
 
-test("Corporate Coup ends when the Mole directs two Takeovers", () => {
-  const { s, send, play, view } = setup("coup", 10);
-  assert(send(-1, "start"));
-  const mole = s.coup.roles.indexOf("Mole");
-  for (let n = 0; n < 2; n++) {
-    if (view().chair === mole) timeout(s);
-    assert(play(view().chair, mole));
-    for (let i = 0; i < 10; i++) assert(play(i, true));
-    assert(play(view().chair, true));
-    assert(play(mole, false));
-    timeout(s);
+test("Corporate Coup inspections hide the Mole and special elections resume normal rotation", () => {
+  const { c, pass, view, play, elect } = board(9);
+  c.chair = 0;
+  c.roles = ["Employee", "Employee", "Mole", ...c.roles.slice(3)];
+  pass("Takeover");
+  assert(play(0, 2));
+  assert.equal(view(0).finding, "Infiltrators");
+  assert.equal(view().finding, undefined);
+  assert(play(0, "done"));
+  pass("Takeover");
+  assert(!play(1, 2));
+  assert(play(1, 3));
+  assert(play(1, "done"));
+  pass("Takeover");
+  assert(play(2, 3));
+  assert.equal(c.chair, 3);
+  elect(undefined, 0);
+  assert.equal(c.chair, 3);
+});
+
+test("Corporate Coup peek sees the reshuffled top three unchanged, then dismissal excludes a seat", () => {
+  const { c, pass, view, play } = board();
+  c.takeover = 2;
+  c.discard = c.deck.splice(4);
+  pass("Takeover");
+  assert.equal(c.deck.length, 16);
+  assert.deepEqual(view(c.chair).preview, c.deck.slice(0, 3));
+  assert.equal(view().preview, undefined);
+  const deck = [...c.deck];
+  assert(play(c.chair, "done"));
+  assert.deepEqual(c.deck, deck);
+  const target = view(c.chair).targets.find(i => c.roles[i] !== "Mole");
+  pass("Takeover", target);
+  assert(play(c.chair, target));
+  assert(!view(c.chair).targets.includes(target));
+  assert.equal(view().roles, undefined);
+  assert(play(c.chair, view(c.chair).targets[0]));
+  assert(!play(target, true));
+  assert.equal(view().pending.length, 4);
+});
+
+test("Corporate Coup veto requires both officers, counts toward deadlock and preserves limits", () => {
+  const { c, elect, play, view } = board(7);
+  c.takeover = 5;
+  const director = () => view(c.chair).targets.find(i => c.roles[i] !== "Mole");
+  for (let i = 0; i < 2; i++) {
+    elect(director());
+    assert(play(c.chair, 0));
+    assert(play(c.director, "veto"));
+    assert(play(c.chair, true));
+    assert.equal(c.strikes, i + 1);
+    assert(!view(c.chair).targets.includes(c.lastDirector));
   }
+  c.deck[2] = "Takeover";
+  elect(director());
+  assert(play(c.chair, 0));
+  assert(play(c.director, "veto"));
+  assert(play(c.chair, false));
+  assert(!play(c.director, "veto"));
+  assert(play(c.director, 0));
   assert.equal(view().winner, "Infiltrators");
-  assert.equal(view().roles[mole], "Mole");
-  assert.equal(view().takeover, 2);
-  assert.equal(s.until, null);
+  assert.equal(c.takeover, 6);
+});
+
+test("Corporate Coup ends immediately on the Mole election, dismissal or fifth Trust", () => {
+  for (const path of ["elect", "dismiss", "trust"]) {
+    const { c, pass, elect, view, play } = board();
+    const mole = c.roles.indexOf("Mole");
+    c.chair = (mole + 1) % 5;
+    c.takeover = 3;
+    if (path === "elect") {
+      elect(mole);
+      assert.equal(c.deck.length, 17);
+    } else if (path === "dismiss") {
+      pass("Takeover", (mole + 2) % 5);
+      assert(play(c.chair, mole));
+    } else {
+      c.trust = 4;
+      pass("Trust", (mole + 2) % 5);
+    }
+    assert.equal(view().phase, "report");
+    assert.equal(view().winner, path === "elect" ? "Infiltrators" : "Employees");
+    assert.equal(view().roles[mole], "Mole");
+    assert(!play(c.chair, 0));
+  }
+});
+
+test("Corporate Coup a third strike by veto plays the next card and clears offices", () => {
+  const { c, elect, play, view } = board(6);
+  c.takeover = 5;
+  elect(undefined, 0);
+  elect(undefined, 0);
+  c.deck[3] = "Trust";
+  elect(view(c.chair).targets.find(i => c.roles[i] !== "Mole"));
+  assert(play(c.chair, 2));
+  assert(play(c.director, "veto"));
+  assert(play(c.chair, true));
+  assert.equal(c.trust, 1);
+  assert.equal(c.strikes, 0);
+  assert.equal(c.discard.length, 3);
+  assert.equal(view(c.chair).targets.length, 5);
+  assert.equal(view().minutes[0].outcome, "Deadlock · Trust");
+});
+
+test("Corporate Coup consecutive special and regular Chairs each get one election", () => {
+  const { c, pass, play, view, elect } = board(8);
+  c.chair = 0;
+  c.takeover = 2;
+  pass("Takeover", 3);
+  assert(play(0, 1));
+  assert.equal(c.chair, 1);
+  elect(view(1).targets.find(i => c.roles[i] !== "Mole"));
+  assert(play(1, 0));
+  c.hand[1] = "Trust";
+  assert(play(c.director, 0));
+  assert.equal(c.chair, 1);
+  elect(undefined, 0);
+  assert.equal(c.chair, 2);
 });

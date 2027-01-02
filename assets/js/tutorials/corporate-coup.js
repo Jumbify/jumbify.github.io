@@ -16,7 +16,7 @@ function slide(title, text, left, right, stamp) {
     </g></g></svg>` };
 }
 export default [
-  slide("Read your private role", "Race to 4 points. Infiltrators also win if the Mole directs 2 Takeovers.", "Employees", "Infiltrators", "TRUST vs COUP"),
-  slide("Elect a Director", "The Chair nominates. A majority must approve. Two failures give a Takeover.", "Chair", "Director", "APPROVED 4–1"),
-  slide("Sign in secret", "One Divert gives a Takeover. Vote to audit a split for Trust. Only 2 audits!", "Invest", "Divert", "AUDITED · TRUST"),
+  slide("Read your private role", "Employees need 5 Trust or the Mole dismissed. Infiltrators need 6 Takeovers.", "Employees", "Infiltrators", "TRUST vs COUP"),
+  slide("Elect a Director", "After 3 Takeovers, electing the Mole as Director wins it for Infiltrators.", "Chair", "Director", "APPROVED 4–1"),
+  slide("Discard in secret", "Chair discards 1 of 3. Director discards 1 of 2. The last card passes.", "Trust", "Takeover", "NO SIGNALS"),
 ];

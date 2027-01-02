@@ -27,21 +27,26 @@ const assert = require("node:assert/strict");
     }
     await tv.click("#start");
     await tv.click("#skipTutorial");
-    for (let i = 0; i < 4; i++) {
-      await Promise.all(phones.map(p => p.waitForSelector('[data-phase="nominate"]')));
-      assert.equal(await tv.locator(".cc-role").count(), 0);
-      const chairs = await Promise.all(phones.map(p => p.locator("[data-order]").count()));
-      await phones[chairs.indexOf(4)].locator("[data-order]").first().click();
-      await Promise.all(phones.map(p => p.getByText("Approve", { exact: true }).click()));
-      await Promise.all(phones.map(p => p.waitForSelector('[data-phase="sign"]')));
-      const officers = [];
-      for (const p of phones) if (await p.locator("[data-order]").count()) officers.push(p);
-      assert.equal(officers.length, 2);
-      await officers[0].click('[data-order="true"]');
-      await officers[1].click('[data-order="true"]');
-      if (i < 2) await Promise.all(phones.map(p => p.getByText("Audit", { exact: true }).click()));
+    await tv.waitForSelector('[data-phase="nominate"]');
+    for (let step = 0; step < 55; step++) {
+      const phase = await tv.getAttribute("body", "data-phase");
+      if (phase === "report") break;
+      assert.equal(await tv.locator(".cc-role, [data-order]").count(), 0);
+      await Promise.all(phones.map(p => p.waitForSelector('[data-phase="' + phase + '"]')));
+      const actors = [];
+      for (const p of phones) if (await p.locator("[data-order]").count()) actors.push(p);
+      if (phase === "ballot") {
+        await Promise.all(actors.map(p => p.getByText("Approve", { exact: true }).click()));
+      } else {
+        assert.equal(actors.length, 1, phase);
+        const p = actors[0];
+        if (phase === "dismiss") p.once("dialog", d => d.accept());
+        if (phase === "shortlist") assert.equal(await p.locator("[data-order]").count(), 3);
+        await p.locator("[data-order]").first().click();
+      }
+      await tv.waitForFunction(old => document.body.dataset.phase !== old, phase);
     }
-    await tv.getByText("Employees win!").waitFor();
+    await tv.waitForSelector('[data-phase="report"]');
     await finished(tv, "coup");
     for (const p of phones)
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
