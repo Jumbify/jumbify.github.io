@@ -579,7 +579,13 @@ test("Corporate Coup keeps ballots sealed and each discard private, even across 
   assert(!play(chair, chair));
   assert(play(chair, director));
   assert(play(0, true));
-  assert(!play(0, false));
+  assert.equal(view(0).myVote, true);
+  assert(!play(0, true));
+  assert(play(0, false));
+  assert.equal(view(0).myVote, false);
+  assert.equal(view(1).myVote, undefined);
+  assert.equal(view().myVote, undefined);
+  assert.equal(view().reveal, undefined);
   assert.equal(view().minutes.length, 0);
   s.players[4].away = true;
   for (let i = 1; i < 4; i++) assert(play(i, true));
@@ -589,19 +595,45 @@ test("Corporate Coup keeps ballots sealed and each discard private, even across 
   const cards = c.deck.slice(0, 3);
   assert(play(4, false));
   assert.equal(view().minutes[0].votes[4], false);
+  assert.equal(view().minutes[0].votes[0], false);
+  assert.equal(view().reveal.kind, "election");
+  assert.equal(view(0).myVote, undefined);
+  assert(!play(0, true));
   assert.deepEqual(view(chair).hand, cards);
   assert.equal(view(director).hand, undefined);
   assert(!play(director, 0));
   assert(!play(chair, 3));
   assert(play(chair, 1));
+  assert.equal(view().reveal, undefined);
   assert.deepEqual(view(director).hand, [cards[0], cards[2]]);
   assert.equal(view(chair).hand, undefined);
   assert(!play(director, "veto"));
   assert(play(director, 0));
   assert.equal(view().minutes[0].outcome, cards[2]);
+  assert.equal(view().reveal.kind, "resolution");
+  assert(view().reveal.remaining <= 3300);
+  c.reveal.until = Date.now() - 1;
+  assert.equal(view().reveal, undefined);
   assert.equal(view().discard, undefined);
   assert(view(c.chair).targets.includes(chair));
   assert(!view(c.chair).targets.includes(director));
+});
+
+test("Corporate Coup counts only the last choice and closes revisions on the final vote", () => {
+  const { s, c, play, view, send } = board();
+  assert(play(c.chair, view(c.chair).targets[0]));
+  const turn = s.turn;
+  for (const i of [0, 1, 2, 3]) assert(play(i, i < 3));
+  assert(play(2, false));
+  assert.deepEqual(view().pending, [4]);
+  assert(play(4, false));
+  assert.equal(view().minutes[0].outcome, "Rejected");
+  assert.equal(view().reveal.kind, "election");
+  assert(play(c.chair, view(c.chair).targets[0]));
+  assert(!send(2, "submit", { turn, value: true }));
+  assert.equal(view(2).myVote, undefined);
+  assert.equal(view().pending.length, 5);
+  assert.equal(view().reveal, undefined);
 });
 
 test("Corporate Coup ties preserve term limits until chaos clears them and skips powers", () => {
@@ -635,7 +667,9 @@ test("Corporate Coup inspections hide the Mole and special elections resume norm
   assert(play(1, 3));
   assert(play(1, "done"));
   pass("Takeover");
+  assert.equal(view().nextChair, undefined);
   assert(play(2, 3));
+  assert.equal(view().nextChair, 3);
   assert.equal(c.chair, 3);
   elect(undefined, 0);
   assert.equal(c.chair, 3);
@@ -655,6 +689,8 @@ test("Corporate Coup peek sees the reshuffled top three unchanged, then dismissa
   const target = view(c.chair).targets.find(i => c.roles[i] !== "Mole");
   pass("Takeover", target);
   assert(play(c.chair, target));
+  assert.equal(view().reveal.kind, "dismissal");
+  assert.notEqual(view().nextChair, target);
   assert(!view(c.chair).targets.includes(target));
   assert.equal(view().roles, undefined);
   assert(play(c.chair, view(c.chair).targets[0]));
@@ -681,6 +717,7 @@ test("Corporate Coup veto requires both officers, counts toward deadlock and pre
   assert(play(c.chair, 0));
   assert(play(c.director, "veto"));
   assert(play(c.chair, false));
+  assert.equal(view().reveal.kind, "veto");
   assert.equal(view().minutes[0].veto, "refused");
   assert(!play(c.director, "veto"));
   assert(play(c.director, 0));

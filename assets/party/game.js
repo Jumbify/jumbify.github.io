@@ -824,6 +824,7 @@ function draw() {
           (game.mode === "pinpoint"
             ? "!</h2><p>Everyone takes a turn as the guide. When it’s yours, don’t show anyone your number.</p>"
             : "!</h2><p>Waiting for the host to start.</p>")) +
+      (game.mode === "coup" && (!manages || active < minimum) ? "<p>Keep your screen private.</p>" : "") +
       (manages ? '<button id="changeGame" class="quiet">Change game</button>' : "") +
       "<h3>" +
       active +

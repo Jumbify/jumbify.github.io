@@ -132,7 +132,7 @@ function gather(room, game, code, send, escape) {
             <img class="buddy" src="/assets/party/buddy.svg" alt="">
             <h2>You’re in, ${escape(players[me].name)}!</h2>
             <p class="waiting">${game.online ? "Playing online · Join your friends’ call for discussion." : "Waiting for everyone to join…"}</p>
-            <p>${game.first ? "First up: " + title(game.first) + "." : "You’ll vote on a game next."} Keep this tab open.</p>
+            <p>${game.first ? "First up: " + title(game.first) + "." : "You’ll vote on a game next."} Keep this tab open.${game.first === "coup" ? " Keep your screen private." : ""}</p>
             <p class="guest-code">Room <b>${code}</b></p>
             <p id="count"></p>
             <div class="crew" aria-live="polite"></div>
@@ -149,7 +149,8 @@ function gather(room, game, code, send, escape) {
   if (!manages) return;
   const { first } = game;
   const direct = first && game.seats <= game.limits[first][1];
-  const ready = online >= 2;
+  const minimum = direct ? game.limits[first][0] : 2;
+  const ready = online >= minimum;
   const next = $("browseGames");
   next.disabled = !ready;
   next.textContent = !ready
@@ -159,12 +160,12 @@ function gather(room, game, code, send, escape) {
       : "Pick a game";
   next.onclick = () =>
     send(direct ? { type: "selectGame", game: first } : { type: "browse", open: true });
-  $("allGames").hidden = !ready || !direct;
-  $("nextHint").textContent = players.length >= game.max
+  $("allGames").hidden = online < 2 || !direct;
+  $("nextHint").textContent = ready && players.length >= game.max
     ? "The lobby is full."
     : ready
     ? "Friends can still join until the game starts."
-    : "You need " + plural(2 - online, online ? "more player" : "player") + " to start" + (direct ? " " + title(first) : "") + ".";
+    : "You need " + plural(minimum - online, online ? "more player" : "player") + " to start" + (direct ? " " + title(first) : "") + ".";
 }
 
 function browse(room, game, code, send) {

@@ -92,13 +92,18 @@ export function roster(players, done, escape, guide) {
 export function showRules(mode) {
   const dialog = document.getElementById("roundHelp");
   dialog.querySelector("h2").textContent = games[mode].name;
-  dialog.querySelector("div").replaceChildren(
-    ...games[mode].rules.map((text) => {
-      const p = document.createElement("p");
-      p.textContent = text;
-      return p;
-    }),
-  );
+  const body = dialog.querySelector("div");
+  // Longer rulebooks bring their own headings.
+  if (games[mode].help) body.innerHTML = games[mode].help;
+  else
+    body.replaceChildren(
+      ...games[mode].rules.map((text) => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        return p;
+      }),
+    );
+  dialog.classList.toggle("cc-help", mode === "coup");
   dialog.showModal();
   dialog.scrollTop = 0;
 }
