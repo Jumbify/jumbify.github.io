@@ -100,6 +100,7 @@ export function showRules(mode) {
     }),
   );
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 const questionThemes = {
   Family: "Playful what-ifs for all ages",
