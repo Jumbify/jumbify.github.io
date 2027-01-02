@@ -15,6 +15,7 @@ const assert = require("node:assert/strict");
   try {
     const tv = await open(1280, 720, process.argv[2] + "/partygames/corporate-coup");
     await tv.click('[data-rules="coup"]');
+    assert.equal(await tv.locator("#roundHelp").evaluate(el => el.scrollTop), 0);
     await tv.click("#roundHelp button");
     await host(tv, "coup");
     const phones = [];
@@ -28,6 +29,10 @@ const assert = require("node:assert/strict");
     await tv.click("#start");
     await tv.click("#skipTutorial");
     await tv.waitForSelector('[data-phase="nominate"]');
+    assert.equal(await tv.locator(".cc-path i").count(), 11);
+    await tv.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await tv.locator(".cc-art").evaluate(el =>
+      getComputedStyle(el, "::before").animationName), "none");
     for (let step = 0; step < 55; step++) {
       const phase = await tv.getAttribute("body", "data-phase");
       if (phase === "report") break;
@@ -51,6 +56,8 @@ const assert = require("node:assert/strict");
       await tv.waitForFunction(old => document.body.dataset.phase !== old, phase);
     }
     await tv.waitForSelector('[data-phase="report"]');
+    await tv.waitForSelector(".cc-verdict");
+    assert.match(await tv.innerText(".cc-verdict"), /Player[0-4]/);
     await finished(tv, "coup");
     await tv.click("[data-history]");
     await tv.waitForSelector(".cc-history[open]");
