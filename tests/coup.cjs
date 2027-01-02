@@ -1,5 +1,5 @@
 const { chromium } = require("playwright");
-const { host, finished } = require("./lobby.cjs");
+const { finished } = require("./lobby.cjs");
 const assert = require("node:assert/strict");
 
 (async () => {
@@ -17,15 +17,25 @@ const assert = require("node:assert/strict");
     await tv.click('[data-rules="coup"]');
     assert.equal(await tv.locator("#roundHelp").evaluate(el => el.scrollTop), 0);
     await tv.click("#roundHelp button");
-    await host(tv, "coup");
+    await tv.click("#party");
+    await tv.click("#tvHost");
+    await tv.waitForSelector(".gather #qr canvas");
+    await tv.getByText("You need 5 players to start Corporate Coup.").waitFor();
     const phones = [];
     for (let i = 0; i < 5; i++) {
       const p = await open(320, 568, tv.url());
       await p.fill("#name", "Player" + i);
       await p.click("#join button");
       await p.waitForSelector("#room .person");
+      if (i === 1) {
+        await tv.getByText("You need 3 more players to start Corporate Coup.").waitFor();
+        assert(await tv.isDisabled("#browseGames"));
+        assert(await tv.isVisible("#allGames"));
+      }
       phones.push(p);
     }
+    await tv.click("#browseGames");
+    await phones[0].getByText("Keep your screen private.", { exact: true }).waitFor();
     await tv.click("#start");
     await tv.click("#skipTutorial");
     await tv.waitForSelector('[data-phase="nominate"]');
@@ -33,15 +43,18 @@ const assert = require("node:assert/strict");
     await tv.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await tv.locator(".cc-art").evaluate(el =>
       getComputedStyle(el, "::before").animationName), "none");
+    const clearReveal = p => p.waitForSelector(".cc-reveal", { state: "hidden" });
     for (let step = 0; step < 55; step++) {
       const phase = await tv.getAttribute("body", "data-phase");
+      await clearReveal(tv);
       if (phase === "report") break;
       assert.equal(await tv.locator(".cc-role, [data-order]").count(), 0);
       await Promise.all(phones.map(p => p.waitForSelector('[data-phase="' + phase + '"]')));
+      await Promise.all(phones.map(clearReveal));
       const actors = [];
       for (const p of phones) if (await p.locator("[data-order]").count()) actors.push(p);
       if (phase === "ballot") {
-        await Promise.all(actors.map(p => p.getByText("Approve", { exact: true }).click()));
+        await Promise.all(actors.map(p => p.click('[data-order="true"]')));
       } else {
         assert.equal(actors.length, 1, phase);
         const p = actors[0];
@@ -49,11 +62,15 @@ const assert = require("node:assert/strict");
           assert(!await p.locator("[data-order]").first().isVisible());
           await p.click(".cc-private summary");
         }
-        if (["shortlist", "enact", "dismiss"].includes(phase)) p.once("dialog", d => d.accept());
         if (phase === "shortlist") assert.equal(await p.locator("[data-order]").count(), 3);
         await p.locator("[data-order]").first().click();
+        if (!["peek", "finding", "veto"].includes(phase)) await p.click("[data-confirm]");
       }
       await tv.waitForFunction(old => document.body.dataset.phase !== old, phase);
+      if (["ballot", "enact", "dismiss"].includes(phase)) {
+        await tv.waitForSelector(".cc-reveal");
+        assert(await tv.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
     }
     await tv.waitForSelector('[data-phase="report"]');
     await tv.waitForSelector(".cc-verdict");
@@ -62,8 +79,10 @@ const assert = require("node:assert/strict");
     await tv.click("[data-history]");
     await tv.waitForSelector(".cc-history[open]");
     await tv.click(".cc-history button");
-    for (const p of phones)
+    for (const p of phones) {
+      await p.getByText(/You (won|lost)/i).first().waitFor();
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     await tv.click("#again");
     await tv.waitForSelector("#start");
     assert.deepEqual(errors, []);
