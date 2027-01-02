@@ -155,20 +155,31 @@ $("code").oninput = () => {
     input.setSelectionRange(caret, caret);
   }
 };
+// Keep only the host's recovery credential beyond the current tab.
+function savedHost(id) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("coup-host-" + id));
+    if (saved?.retryUntil > Date.now()) return saved;
+    localStorage.removeItem("coup-host-" + id);
+  } catch { /* Tab recovery still works with persistent storage disabled. */ }
+}
+try {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith("coup-host-")) savedHost(key.slice("coup-host-".length));
+} catch { /* Persistent storage may be disabled. */ }
 $("join").onsubmit = (e) => {
   e.preventDefault();
-  enter(
-    $("code").value.toUpperCase(),
-    crypto.randomUUID(),
-    $("name").value.trim(),
-  );
+  const id = $("code").value.toUpperCase();
+  const name = $("name").value.trim();
+  const host = savedHost(id);
+  enter(id, host?.name.toLowerCase() === name.toLowerCase() ? host.token : crypto.randomUUID(), name);
 };
 let retry;
 function enter(id, token, name) {
   attempt = 0;
   clearTimeout(retry);
   const saved = JSON.parse(sessionStorage.getItem("party-" + id));
-  const retryUntil = saved?.retryUntil ?? Date.now() + 2 * 60 * 60 * 1000;
+  let retryUntil = saved?.retryUntil ?? Date.now() + 2 * 60 * 60 * 1000;
   const known = () =>
     Date.now() < retryUntil && !!sessionStorage.getItem("party-" + id);
   code = id;
@@ -217,7 +228,15 @@ function enter(id, token, name) {
         enterCards("#feed > :first-child");
         return;
       }
-      if (!game) {
+      if (data.mode === "coup" && data.expires) {
+        retryUntil = data.expires;
+        if (data.host || data.owner) {
+          try {
+            localStorage.setItem("coup-host-" + code, JSON.stringify({ token, name, retryUntil }));
+          } catch { /* Fall back to the tab credential. */ }
+        }
+      }
+      if (!game || data.mode === "coup") {
         sessionStorage.setItem(
           "party-" + code,
           JSON.stringify({ token, name, retryUntil }),
@@ -301,7 +320,7 @@ function enter(id, token, name) {
 const initial = new URLSearchParams(location.search).get("room");
 if (/^[A-Z2-9]{5}$/.test(initial)) {
   $("code").value = initial;
-  const saved = JSON.parse(sessionStorage.getItem("party-" + initial));
+  const saved = JSON.parse(sessionStorage.getItem("party-" + initial)) || savedHost(initial);
   if (saved) accessReady.then(() => enter(initial, saved.token, saved.name));
   else {
     $("library").hidden = true;
@@ -402,6 +421,12 @@ function renderWait() {
 }
 
 function tick() {
+  const expiry = $("cc-expiry");
+  if (expiry) {
+    const mins = Math.ceil((game.expires - Date.now()) / 60000);
+    const warning = mins <= 10 ? "Room expires in " + Math.max(1, mins) + " min without activity." : "";
+    if (expiry.textContent !== warning) expiry.textContent = warning;
+  }
   const hurry = $("hurry")?.querySelector("button");
   if (hurry && game?.wait) {
     const left = Math.ceil((voteAt - Date.now()) / 1000);

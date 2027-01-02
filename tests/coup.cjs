@@ -40,7 +40,11 @@ const assert = require("node:assert/strict");
       } else {
         assert.equal(actors.length, 1, phase);
         const p = actors[0];
-        if (phase === "dismiss") p.once("dialog", d => d.accept());
+        if (await p.locator(".cc-private").count()) {
+          assert(!await p.locator("[data-order]").first().isVisible());
+          await p.click(".cc-private summary");
+        }
+        if (["shortlist", "enact", "dismiss"].includes(phase)) p.once("dialog", d => d.accept());
         if (phase === "shortlist") assert.equal(await p.locator("[data-order]").count(), 3);
         await p.locator("[data-order]").first().click();
       }
@@ -48,6 +52,9 @@ const assert = require("node:assert/strict");
     }
     await tv.waitForSelector('[data-phase="report"]');
     await finished(tv, "coup");
+    await tv.click("[data-history]");
+    await tv.waitForSelector(".cc-history[open]");
+    await tv.click(".cc-history button");
     for (const p of phones)
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await tv.click("#again");

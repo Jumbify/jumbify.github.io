@@ -671,6 +671,8 @@ test("Corporate Coup veto requires both officers, counts toward deadlock and pre
     assert(play(c.chair, 0));
     assert(play(c.director, "veto"));
     assert(play(c.chair, true));
+    assert.equal(view().minutes[0].veto, "accepted");
+    assert(view().minutes[0].cleared);
     assert.equal(c.strikes, i + 1);
     assert(!view(c.chair).targets.includes(c.lastDirector));
   }
@@ -679,6 +681,7 @@ test("Corporate Coup veto requires both officers, counts toward deadlock and pre
   assert(play(c.chair, 0));
   assert(play(c.director, "veto"));
   assert(play(c.chair, false));
+  assert.equal(view().minutes[0].veto, "refused");
   assert(!play(c.director, "veto"));
   assert(play(c.director, 0));
   assert.equal(view().winner, "Infiltrators");

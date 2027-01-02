@@ -137,6 +137,18 @@ export class Room extends DurableObject {
       .getWebSockets()
       .some((w) => w.readyState === 1 && w.deserializeAttachment() === token);
   }
+  // A substitute can play the absent creator's seat, never manage the room.
+  seatToken(token) {
+    return token && token === this.s.coup?.substitute ? this.s.host : token;
+  }
+  disconnectSeat(token, reason) {
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket.deserializeAttachment() === token) {
+        socket.serializeAttachment(null);
+        socket.close(4000, reason);
+      }
+    }
+  }
   broadcast(delta) {
     const s = this.s;
     const players = s.players.map(({ name, score, token, stats, pick }) => ({
@@ -144,13 +156,13 @@ export class Room extends DurableObject {
       score,
       stats,
       pick,
-      online: this.connected(token),
+      online: this.connected(token) || (token === s.host && !!s.coup?.substitute && this.connected(s.coup.substitute)),
     }));
     const seats = s.party ? s.players.filter(p => !p.away).length : undefined;
     for (const w of this.ctx.getWebSockets()) {
       const token = w.deserializeAttachment();
       if (!token || w.readyState !== 1) continue;
-      const me = s.players.findIndex((p) => p.token === token);
+      const me = s.players.findIndex((p) => p.token === this.seatToken(token));
       if (me === -1 && (token !== s.host || s.phonesOnly)) continue;
       const role = s.phonesOnly
         ? { phonesOnly: true, online: s.online, owner: token === s.host, host: false }
@@ -198,7 +210,8 @@ export class Room extends DurableObject {
       }
       if (s.fuse || s.signal || s.mode) {
         const view = s.fuse ? fuseView : s.mode ? roundView : signalView;
-        w.send(JSON.stringify({ ...view(s, players, me), ...role }));
+        const timing = s.mode === "coup" ? { expires: s.expires } : {};
+        w.send(JSON.stringify({ ...view(s, players, me), ...role, ...timing }));
         continue;
       }
       w.send(
@@ -376,7 +389,7 @@ export class Room extends DurableObject {
     const token = w.deserializeAttachment();
     w.close(1000);
     if (!this.s) return;
-    const p = this.s.players.find((p) => p.token === token);
+    const p = this.s.players.find((p) => p.token === this.seatToken(token));
     if (p && !this.connected(token)) {
       p.checkAt = Date.now() + 12000;
       await this.save();
@@ -421,12 +434,19 @@ export class Room extends DurableObject {
       const seat = s.players.find(
         (p) => p.name.toLowerCase() === wanted.toLowerCase(),
       );
+      if (m.token === s.host && s.coup?.substitute) {
+        this.disconnectSeat(s.coup.substitute, "Host returned to their seat.");
+        delete s.coup.substitute;
+      }
       if ((s.phonesOnly || m.token !== s.host) &&
-          !s.players.some((p) => p.token === m.token)) {
+          !s.players.some((p) => p.token === this.seatToken(m.token))) {
         // A closed tab loses its token. The same name reclaims an empty seat.
         // The creator's seat is bound to the secret returned at creation.
         if (seat && seat.token !== s.host && m.token !== s.host && !this.connected(seat.token))
           seat.token = m.token;
+        else if (s.coup && !s.coup.winner && seat?.token === s.host &&
+                 !this.connected(s.host) && (!s.coup.substitute || !this.connected(s.coup.substitute)))
+          s.coup.substitute = m.token;
         else if (s.phase !== "lobby")
           return w.close(
             4000,
@@ -442,7 +462,7 @@ export class Room extends DurableObject {
       w.serializeAttachment(m.token);
       if (s.arcade && m.token === s.host) s.hostHidden = false;
       if (s.buyer && this.ctx.getTags(w).includes("paid")) s.premium = true;
-      const returning = s.players.find((p) => p.token === m.token);
+      const returning = s.players.find((p) => p.token === this.seatToken(m.token));
       if (returning) {
         if (s.phase === "lobby") {
           returning.seen = Object.keys(limits).filter(id => Array.isArray(m.seen) && m.seen.includes(id));
@@ -484,6 +504,16 @@ export class Room extends DurableObject {
       if (m.type !== "skipTutorial" || m.turn !== s.turn ||
           (token !== s.host && !s.players.some(p => p.token === token))) return;
       this.finishTutorial();
+    } else if (s.coup && m.type === "releaseSeat") {
+      if (!Number.isInteger(m.seat)) return;
+      const p = s.players[m.seat];
+      if (token !== s.host || m.turn !== s.turn || s.coup.winner ||
+          !p || p.token === s.host ||
+          s.coup.fired.includes(m.seat) || !this.connected(p.token)) return;
+      this.disconnectSeat(p.token, "Seat opened for a substitute. Rejoin with the same nickname.");
+      p.token = crypto.randomUUID();
+      p.away = true;
+      delete p.checkAt;
     } else if (m.type === "pace") {
       if (token !== s.host || !setPace(s, m.pace)) return;
     } else if (m.type === "hurry") {
@@ -510,7 +540,7 @@ export class Room extends DurableObject {
         s.hostHidden = m.hidden;
       } else if (!matchAction(s, m, (t) => this.connected(t))) return;
     } else if (s.fuse || s.signal || s.mode) {
-      const me = s.players.findIndex((p) => p.token === token);
+      const me = s.players.findIndex((p) => p.token === this.seatToken(token));
       if (me === -1 && token !== s.host) return;
       // Only management commands use the engine's host sentinel. The
       // creator submits normal moves and receives secrets as their own seat.
@@ -518,6 +548,8 @@ export class Room extends DurableObject {
         ["start", "settings", "rotation", "reset", "next"].includes(m.type);
       const action = s.fuse ? fuseAction : s.mode ? act : signalAction;
       if (!action(s, manage ? -1 : me, m, (p) => this.connected(p.token))) return;
+      if (s.mode === "coup" && (m.type === "start" || m.type === "submit"))
+        s.expires = Date.now() + ttl;
     } else if (token === s.host &&
       (!s.phonesOnly || ["settings", "reset", "start"].includes(m.type))) {
       if (m.type === "settings" && s.phase === "lobby") {

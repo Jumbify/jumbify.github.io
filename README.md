@@ -42,13 +42,19 @@ Play at /partygames/corporate-coup with 5–10 players. The Chair nominates a
 Director. A majority elects the pair. Each silently discards one resolution,
 leaving one to pass. Three failed elections or accepted vetoes pass the top
 card without its power. Terms reset on that deadlock. Players who disconnect
-keep their seats. Play waits for their return instead of choosing for them.
+keep their seats. Play waits for their return or a substitute using the
+same nickname. Hosts can open an idle seat with **Arrange a substitute**.
+A substitute plays the seat without inheriting host controls. Reopen the
+room link in the original browser to resume hosting and reclaim the seat.
+Starting a match and each accepted move renew the two-hour room lifetime.
 
 Employees need five Trust resolutions or the Mole dismissed. Infiltrators
 need six Takeovers or the Mole elected Director after three Takeovers.
 The starting player count determines team knowledge and executive powers.
 Run `node tests/coup.cjs http://localhost:8787` with Playwright and the local
 Worker running to exercise a shared screen and five phones through replay.
+Run `node tests/coup-online.cjs http://localhost:8787` to test host recovery,
+substitution and private controls.
 
 ### Party Rush
 

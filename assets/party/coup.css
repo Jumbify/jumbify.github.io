@@ -55,5 +55,12 @@ body[data-mode="coup"] {
 .cc-role, .cc-log > div { padding: .55em 0; border-top: 1px solid #89969c75 }
 .cc-role { margin-top: .6em }
 .cc-role summary { cursor: pointer; font-weight: bold }
-.cc-log { max-height: 7em; overflow-y: auto; margin: .6em 0; font-size: .9em }
+.cc-log { margin: .6em 0; font-size: .9em }
 .cc-board .cc-options button { margin: 0; min-width: 0; overflow-wrap: anywhere }
+.cc-board :is(.cc-offline, #cc-expiry):empty { display: none }
+.cc-board :is(.cc-private, .cc-seats) summary { cursor: pointer; padding: .7em 0; font-weight: 800 }
+.cc-private { border: 2px dashed currentColor; border-radius: .65em; padding: 0 .8em; margin: .7em 0 }
+.cc-history { max-height: 80dvh; overflow-y: auto; text-align: left; overflow-wrap: anywhere }
+.cc-history form { position: sticky; top: 0; text-align: right }
+.cc-history > div { padding: .75em 0; border-bottom: 1px solid #89969c75 }
+.cc-history small { margin-top: .35em; line-height: 1.5 }
