@@ -436,3 +436,70 @@ test("Corporate Coup requires five seats and gives the owner only their own role
   await owner.act("reset");
   assert.equal(owner.view.role, undefined);
 });
+
+async function onlineBoard() {
+  const game = await setup("coup", true, undefined, true);
+  const { owner, guest, join, room } = game;
+  const seats = [owner, guest, await join("Lou"), await join("Kai"), await join("Mia")];
+  room.s.expires = Date.now() + 1000;
+  await owner.act("start");
+  assert(owner.view.expires > Date.now() + 7100000);
+  const chair = seats[owner.view.chair];
+  await chair.act("submit", { value: chair.view.targets[0] });
+  return { ...game, seats };
+}
+
+test("a substitute can finish the host ballot without receiving host controls", async () => {
+  const { room, owner, join, token, seats } = await onlineBoard();
+  const role = owner.view.role;
+  await room.webSocketClose(owner);
+  for (const seat of seats.slice(1)) await seat.act("submit", { value: true });
+  const sub = await join("Jo");
+  assert.equal(sub.view.role, role);
+  assert.equal(sub.view.owner, false);
+  assert.equal(sub.view.me, 0);
+  assert.equal((await join("Jo")).readyState, 3);
+  await sub.act("reset");
+  assert.equal(room.s.phase, "ballot");
+  room.s.expires = Date.now() + 1000;
+  await sub.act("submit", { value: true });
+  assert.equal(room.s.phase, "shortlist");
+  assert(room.s.expires > Date.now() + 7100000);
+  const back = await join("Jo", token);
+  assert.equal(sub.readyState, 3);
+  assert(back.view.owner);
+  assert.equal(back.view.role, role);
+  assert.equal(back.view.me, 0);
+  await back.act("reset");
+  assert.equal(room.s.phase, "lobby");
+});
+
+test("opening an idle guest seat preserves the locked ballot and role", async () => {
+  const { owner, room, guest, join } = await onlineBoard();
+  const role = guest.view.role;
+  await guest.act("submit", { value: false });
+  await guest.act("releaseSeat", { seat: 2 });
+  await owner.act("releaseSeat", { seat: 0 });
+  await owner.act("releaseSeat", { seat: 1, turn: -1 });
+  assert(owner.view.players.every(p => p.online));
+  await owner.act("releaseSeat", { seat: 1 });
+  assert.equal(guest.readyState, 3);
+  assert(!owner.view.players[1].online);
+  const sub = await join("Jay");
+  assert.equal(sub.view.role, role);
+  assert.equal(sub.view.me, 1);
+  assert(!sub.view.canAct);
+  await sub.act("submit", { value: true });
+  assert.equal(room.s.coup.votes[1], false);
+});
+
+test("a delayed reset is valid only for its own match", async () => {
+  const { owner, room } = await onlineBoard();
+  const delayed = { started: owner.view.started, turn: owner.view.turn - 1 };
+  await owner.act("reset", delayed);
+  assert.equal(room.s.phase, "lobby");
+  await owner.act("start");
+  await owner.act("reset", delayed);
+  await owner.act("reset", { started: delayed.started, turn: room.s.turn });
+  assert.equal(room.s.phase, "nominate");
+});

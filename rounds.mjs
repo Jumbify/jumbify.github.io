@@ -65,7 +65,10 @@ export function timeout(s) {
   s.turn++;
 }
 export function act(s, me, m, connected) {
-  if (s.turn !== m.turn) return false;
+  // A confirmation dialog can outlive a turn, but never reset a later match.
+  if (me === -1 && m.type === "reset" && s.mode === "coup" && m.started != null) {
+    if (m.started !== s.coup?.started) return false;
+  } else if (s.turn !== m.turn) return false;
   const { engine, rounds } = modes[s.mode];
   if (me === -1) {
     if (m.type === "settings" && s.mode === "pinpoint" && s.phase === "lobby")

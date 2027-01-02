@@ -12,6 +12,7 @@ export function start(s) {
   const roles = ["Mole", ...Array(rivals).fill("Infiltrator")];
   while (roles.length < n) roles.push("Employee");
   s.coup = {
+    started: crypto.randomUUID(),
     roles: shuffle(roles), chair: Math.floor(Math.random() * n), director: null,
     deck: shuffle([...Array(6).fill("Trust"), ...Array(11).fill("Takeover")]),
     powers: [n >= 9 ? "inspect" : null, n >= 7 ? "inspect" : null,
@@ -105,6 +106,7 @@ function ballot(s, me, value) {
     else if (c.takeover >= 3 && c.roles[c.director] === "Mole")
       finish(s, "Infiltrators", "The Mole was elected Director after three or more Takeovers.");
     else {
+      if (c.takeover >= 3) c.minutes[0].cleared = true;
       c.lastChair = c.chair;
       c.lastDirector = c.director;
       c.hand = c.deck.splice(0, 3);
@@ -165,6 +167,7 @@ export function submit(s, me, value) {
       break;
     case "veto":
       if (typeof value !== "boolean") return false;
+      c.minutes[0].veto = value ? "accepted" : "refused";
       if (value) {
         c.discard.push(...c.hand.splice(0));
         refill(c);
@@ -183,8 +186,9 @@ export function submit(s, me, value) {
 export function view(s, me) {
   const c = s.coup;
   const { chair, director, trust, takeover, strikes, minutes, fired, powers, winner, reason } = c;
-  const result = { chair, director, trust, takeover, strikes, minutes, fired, powers,
+  const result = { started: c.started, chair, director, trust, takeover, strikes, minutes, fired, powers,
     deckSize: c.deck.length, discardSize: c.discard.length };
+  if (s.phase === "nominate") result.eligible = targets(c, "nominate");
   if (winner) return { ...result, winner, reason, roles: c.roles };
   const role = c.roles[me];
   if (role) {
