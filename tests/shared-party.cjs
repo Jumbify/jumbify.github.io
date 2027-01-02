@@ -43,13 +43,19 @@ const assert = require("node:assert/strict");
     await solo.click('[data-game="meld"] [data-first]');
     await solo.click("#tvHost");
     await solo.waitForSelector(".gather #qr canvas");
-    for (const name of ["Ann", "Bo"]) {
+    for (const name of ["Ann", "Bo", "Cy"]) {
+      if (name === "Cy") {
+        await solo.getByText("You need 1 more player to start Mind Meld.").waitFor();
+        assert(await solo.isDisabled("#browseGames"));
+        assert(await solo.isVisible("#allGames"));
+      }
       const page = await open(mobile);
       await page.goto(solo.url());
       await page.fill("#name", name);
       await page.click("#join button");
       await page.getByText("First up: Mind Meld").waitFor();
     }
+    await solo.waitForSelector("#browseGames:enabled");
     assert.match(await solo.innerText("#browseGames"), /Play Mind Meld/);
     assert(await solo.isVisible("#allGames"));
     await solo.click("#browseGames");

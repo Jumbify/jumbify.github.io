@@ -474,7 +474,7 @@ test("a substitute can finish the host ballot without receiving host controls", 
   assert.equal(room.s.phase, "lobby");
 });
 
-test("opening an idle guest seat preserves the locked ballot and role", async () => {
+test("opening an idle guest seat preserves the editable ballot and role", async () => {
   const { owner, room, guest, join } = await onlineBoard();
   const role = guest.view.role;
   await guest.act("submit", { value: false });
@@ -488,9 +488,13 @@ test("opening an idle guest seat preserves the locked ballot and role", async ()
   const sub = await join("Jay");
   assert.equal(sub.view.role, role);
   assert.equal(sub.view.me, 1);
-  assert(!sub.view.canAct);
+  assert(sub.view.canAct);
+  assert.equal(sub.view.myVote, false);
+  assert.equal(owner.view.myVote, undefined);
   await sub.act("submit", { value: true });
-  assert.equal(room.s.coup.votes[1], false);
+  assert.equal(room.s.coup.votes[1], true);
+  assert.equal(sub.view.myVote, true);
+  assert(!owner.view.pending.includes(1));
 });
 
 test("a delayed reset is valid only for its own match", async () => {

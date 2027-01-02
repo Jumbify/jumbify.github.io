@@ -50,16 +50,21 @@ function finish(s, winner, reason) {
   s.phase = "report";
 }
 
+function nextChair(c) {
+  let seat = c.resume ?? c.chair;
+  do seat = (seat + 1) % c.roles.length;
+  while (c.fired.includes(seat));
+  return seat;
+}
+
 function rotate(s, special) {
   const c = s.coup;
   if (special != null) {
     c.resume = c.chair;
     c.chair = special;
   } else {
-    c.chair = c.resume ?? c.chair;
+    c.chair = nextChair(c);
     delete c.resume;
-    do c.chair = (c.chair + 1) % c.roles.length;
-    while (c.fired.includes(c.chair));
   }
   c.director = null;
   c.votes = {};
@@ -97,7 +102,7 @@ function failed(s, outcome) {
 
 function ballot(s, me, value) {
   const c = s.coup;
-  if (typeof value !== "boolean" || me in c.votes) return false;
+  if (typeof value !== "boolean" || c.votes[me] === value) return false;
   c.votes[me] = value;
   const seats = active(c);
   if (seats.every(i => i in c.votes)) {
@@ -120,7 +125,23 @@ function actor(s) {
   return s.phase === "enact" ? s.coup.director : s.coup.chair;
 }
 
+// A reveal is presentation time only. Rejoining devices see the same deadline,
+// and a subsequent action always supersedes the previous result.
 export function submit(s, me, value) {
+  const before = s.phase;
+  if (!applyMove(s, me, value)) return false;
+  const kind = {
+    ballot: s.phase === "ballot" ? null : "election",
+    enact: value === "veto" ? null : "resolution",
+    dismiss: "dismissal",
+    veto: "veto",
+  }[before];
+  if (kind) s.coup.reveal = { kind, until: Date.now() + 3300 };
+  else delete s.coup.reveal;
+  return true;
+}
+
+function applyMove(s, me, value) {
   const c = s.coup;
   if (!c || !active(c).includes(me)) return false;
   if (s.phase === "ballot") return ballot(s, me, value);
@@ -188,8 +209,13 @@ export function view(s, me) {
   const { chair, director, trust, takeover, strikes, minutes, fired, powers, winner, reason } = c;
   const result = { started: c.started, chair, director, trust, takeover, strikes, minutes, fired, powers,
     deckSize: c.deck.length, discardSize: c.discard.length };
+  if (c.reveal) {
+    const remaining = c.reveal.until - Date.now();
+    if (remaining > 0) result.reveal = { kind: c.reveal.kind, remaining };
+  }
   if (s.phase === "nominate") result.eligible = targets(c, "nominate");
   if (winner) return { ...result, winner, reason, roles: c.roles };
+  if (s.phase !== "special") result.nextChair = nextChair(c);
   const role = c.roles[me];
   if (role) {
     result.role = role;
@@ -199,7 +225,8 @@ export function view(s, me) {
   }
   if (s.phase === "ballot") {
     result.pending = active(c).filter(i => !(i in c.votes));
-    result.canAct = result.pending.includes(me);
+    result.canAct = role != null && !fired.includes(me);
+    if (result.canAct && me in c.votes) result.myVote = c.votes[me];
   } else if (me === actor(s)) {
     result.canAct = true;
     if (["nominate", "inspect", "special", "dismiss"].includes(s.phase))

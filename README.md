@@ -39,7 +39,10 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 ### Corporate Coup
 
 Play at /partygames/corporate-coup with 5–10 players. The Chair nominates a
-Director. A majority elects the pair. Each silently discards one resolution,
+Director. Players can change their secret vote until the last ballot arrives.
+A majority elects the pair. The tally and each subsequent public decision
+appear briefly on all screens and remain in meeting history.
+Each officer silently discards one resolution,
 leaving one to pass. Three failed elections or accepted vetoes pass the top
 card without its power. Terms reset on that deadlock. Players who disconnect
 keep their seats. Play waits for their return or a substitute using the
