@@ -92,6 +92,7 @@ export function act(s, me, m, connected) {
       return true;
     }
     if (m.type === "reset" && s.phase !== "lobby") {
+      if (s.mode === "coup") delete s.coup;
       s.phase = "lobby";
       s.until = null;
       s.round = 1;
@@ -118,7 +119,7 @@ export function act(s, me, m, connected) {
     s.turn++;
     return true;
   }
-  const open = s.until == null ? !!s.wait : Date.now() < s.until;
+  const open = s.mode === "coup" || (s.until == null ? !!s.wait : Date.now() < s.until);
   if (m.type === "draft" && s.mode === "punch" && open)
     return punch.draft(s, me, m.value);
   if (

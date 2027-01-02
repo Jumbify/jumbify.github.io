@@ -1,124 +1,209 @@
-import { duration } from "./pace.mjs";
-
-const seconds = { nominate: 35, ballot: 30, sign: 20, audit: 25 };
-function enter(s, phase) {
-  s.phase = phase;
-  s.coup.moves = {};
-  s.until = phase === "report" ? null : Date.now() + duration(s, seconds[phase] * 1000);
+function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
 }
 
 export function start(s) {
-  const seats = s.players.map((_, i) => i);
-  const draw = () => seats.splice(Math.floor(Math.random() * seats.length), 1)[0];
-  const roles = seats.map(() => "Employee");
-  roles[draw()] = "Mole";
-  for (let n = Math.floor((roles.length - 1) / 2) - 1; n > 0; n--)
-    roles[draw()] = "Infiltrator";
+  const n = s.players.length;
+  const rivals = Math.floor((n - 3) / 2);
+  const roles = ["Mole", ...Array(rivals).fill("Infiltrator")];
+  while (roles.length < n) roles.push("Employee");
   s.coup = {
-    roles, chair: Math.floor(Math.random() * roles.length), director: null,
-    trust: 0, takeover: 0, audits: 2, strikes: 0, moleWins: 0, minutes: [],
+    roles: shuffle(roles), chair: Math.floor(Math.random() * n), director: null,
+    deck: shuffle([...Array(6).fill("Trust"), ...Array(11).fill("Takeover")]),
+    powers: [n >= 9 ? "inspect" : null, n >= 7 ? "inspect" : null,
+      n >= 7 ? "special" : "peek", "dismiss", "dismiss", null],
+    discard: [], fired: [], inspected: [], minutes: [], votes: {},
+    trust: 0, takeover: 0, strikes: 0,
   };
-  enter(s, "nominate");
+  s.phase = "nominate";
+  s.until = null;
 }
 
-function voters(s) {
-  const { chair, director } = s.coup;
-  if (s.phase === "nominate") return [chair];
-  if (s.phase === "sign") return [chair, director];
-  return s.players.flatMap((p, i) => p.away ? [] : [i]);
+const active = c => c.roles.map((_, i) => i).filter(i => !c.fired.includes(i));
+const team = role => role === "Employee" ? "Employees" : "Infiltrators";
+
+function targets(c, phase) {
+  const seats = active(c);
+  return seats.filter(i => {
+    if (i === c.chair) return false;
+    if (phase === "inspect") return !c.inspected.includes(i);
+    if (phase === "nominate")
+      return i !== c.lastDirector && (seats.length <= 5 || i !== c.lastChair);
+    return true;
+  });
+}
+
+function refill(c) {
+  if (c.deck.length < 3) {
+    c.deck = shuffle(c.deck.concat(c.discard));
+    c.discard = [];
+  }
+}
+
+function finish(s, winner, reason) {
+  Object.assign(s.coup, { winner, reason });
+  s.phase = "report";
+}
+
+function rotate(s, special) {
+  const c = s.coup;
+  if (special != null) {
+    c.resume = c.chair;
+    c.chair = special;
+  } else {
+    c.chair = c.resume ?? c.chair;
+    delete c.resume;
+    do c.chair = (c.chair + 1) % c.roles.length;
+    while (c.fired.includes(c.chair));
+  }
+  c.director = null;
+  c.votes = {};
+  delete c.vetoDenied;
+  delete c.finding;
+  s.phase = "nominate";
+}
+
+function enact(s, policy, chaos = false) {
+  const c = s.coup;
+  c.strikes = 0;
+  c.minutes[0].outcome = (chaos ? "Deadlock · " : "") + policy;
+  refill(c);
+  if (policy === "Trust") {
+    if (++c.trust === 5) return finish(s, "Employees", "Five Trust resolutions passed.");
+  } else {
+    if (++c.takeover === 6) return finish(s, "Infiltrators", "Six Takeover resolutions passed.");
+    const power = c.powers[c.takeover - 1];
+    if (!chaos && power) {
+      s.phase = power;
+      return;
+    }
+  }
+  rotate(s);
+}
+
+function failed(s, outcome) {
+  const c = s.coup;
+  c.minutes[0].outcome = outcome;
+  if (++c.strikes < 3) return rotate(s);
+  delete c.lastChair;
+  delete c.lastDirector;
+  enact(s, c.deck.shift(), true);
+}
+
+function ballot(s, me, value) {
+  const c = s.coup;
+  if (typeof value !== "boolean" || me in c.votes) return false;
+  c.votes[me] = value;
+  const seats = active(c);
+  if (seats.every(i => i in c.votes)) {
+    c.minutes.unshift({ chair: c.chair, director: c.director, votes: c.votes, outcome: "Elected" });
+    if (seats.filter(i => c.votes[i]).length <= seats.length / 2) failed(s, "Rejected");
+    else if (c.takeover >= 3 && c.roles[c.director] === "Mole")
+      finish(s, "Infiltrators", "The Mole was elected Director after three or more Takeovers.");
+    else {
+      c.lastChair = c.chair;
+      c.lastDirector = c.director;
+      c.hand = c.deck.splice(0, 3);
+      s.phase = "shortlist";
+    }
+  }
+  return true;
+}
+
+function actor(s) {
+  return s.phase === "enact" ? s.coup.director : s.coup.chair;
 }
 
 export function submit(s, me, value) {
   const c = s.coup;
-  if (!Object.hasOwn(seconds, s.phase) || !voters(s).includes(me) || me in c.moves)
-    return false;
-  if (s.phase === "nominate") {
-    if (!Number.isInteger(value) || value === me || !s.players[value] || s.players[value].away)
+  if (!c || !active(c).includes(me)) return false;
+  if (s.phase === "ballot") return ballot(s, me, value);
+  if (me !== actor(s)) return false;
+  switch (s.phase) {
+    case "nominate":
+    case "inspect":
+    case "special":
+    case "dismiss":
+      if (!targets(c, s.phase).includes(value)) return false;
+      if (s.phase === "nominate") {
+        c.director = value;
+        s.phase = "ballot";
+      } else if (s.phase === "inspect") {
+        c.inspected.push(value);
+        c.minutes[0].inspected = value;
+        c.finding = team(c.roles[value]);
+        s.phase = "finding";
+      } else if (s.phase === "special") {
+        c.minutes[0].special = value;
+        rotate(s, value);
+      } else {
+        c.fired.push(value);
+        c.minutes[0].fired = value;
+        if (c.roles[value] === "Mole") finish(s, "Employees", "The Chair dismissed the Mole.");
+        else rotate(s);
+      }
+      break;
+    case "finding":
+    case "peek":
+      if (value !== "done") return false;
+      rotate(s);
+      break;
+    case "shortlist":
+    case "enact":
+      if (s.phase === "enact" && value === "veto" && c.takeover === 5 && !c.vetoDenied) {
+        s.phase = "veto";
+        break;
+      }
+      if (!Number.isInteger(value) || value < 0 || value >= c.hand.length) return false;
+      c.discard.push(...c.hand.splice(value, 1));
+      if (s.phase === "shortlist") s.phase = "enact";
+      else enact(s, c.hand.pop());
+      break;
+    case "veto":
+      if (typeof value !== "boolean") return false;
+      if (value) {
+        c.discard.push(...c.hand.splice(0));
+        refill(c);
+        failed(s, "Vetoed");
+      } else {
+        c.vetoDenied = true;
+        s.phase = "enact";
+      }
+      break;
+    default:
       return false;
-  } else if (typeof value !== "boolean") return false;
-  c.moves[me] = value;
-  if (voters(s).every(i => i in c.moves)) advance(s);
+  }
   return true;
 }
 
-function rotate(s, result) {
-  const c = s.coup;
-  c.minutes.unshift({ chair: c.chair, director: c.director, votes: c.votes, ...result });
-  if (c.trust === 4 || c.takeover === 4 || c.moleWins === 2) {
-    c.winner = c.trust === 4 ? "Employees" : "Infiltrators";
-    return enter(s, "report");
-  }
-  for (let n = 0; n < s.players.length; n++) {
-    c.chair = (c.chair + 1) % s.players.length;
-    if (!s.players[c.chair].away) break;
-  }
-  c.director = null;
-  delete c.votes;
-  delete c.orders;
-  enter(s, "nominate");
-}
-
-function settle(s, audited) {
-  const c = s.coup;
-  const [chair, director] = c.orders;
-  if (audited) c.audits--;
-  const trust = audited ? chair || director : chair && director;
-  if (trust) c.trust++;
-  else {
-    c.takeover++;
-    if (c.roles[c.director] === "Mole") c.moleWins++;
-  }
-  rotate(s, { outcome: trust ? "Trust" : "Takeover", orders: audited ? c.orders : undefined });
-}
-
-export function advance(s) {
-  const c = s.coup;
-  const majority = () => {
-    const seats = voters(s);
-    return seats.filter(i => c.moves[i]).length > seats.length / 2;
-  };
-  switch (s.phase) {
-    case "nominate":
-      if (c.chair in c.moves) {
-        c.director = c.moves[c.chair];
-        return enter(s, "ballot");
-      }
-      break;
-    case "ballot":
-      c.votes = c.moves;
-      if (majority()) {
-        c.strikes = 0;
-        return enter(s, "sign");
-      }
-      break;
-    case "sign":
-      // A missed signature defaults to investing in the company.
-      c.orders = [c.moves[c.chair] ?? true, c.moves[c.director] ?? true];
-      return c.audits ? enter(s, "audit") : settle(s, false);
-    case "audit":
-      return settle(s, majority());
-    default:
-      return;
-  }
-  if (++c.strikes === 2) {
-    c.takeover++;
-    c.strikes = 0;
-    return rotate(s, { outcome: "Deadlock · Takeover" });
-  }
-  rotate(s, { outcome: c.director == null ? "No nomination" : "Rejected" });
-}
-
 export function view(s, me) {
-  const { chair, director, roles, trust, takeover, audits, strikes, minutes, moves, votes, winner, moleWins } = s.coup;
-  const publicState = { chair, director, trust, takeover, audits, strikes, minutes, votes };
-  if (winner) return { ...publicState, winner, roles, coupWin: moleWins === 2 };
-  const seats = voters(s);
-  const role = roles[me];
-  return {
-    ...publicState, role,
-    allies: role === "Infiltrator" || role === "Mole"
-      ? roles.flatMap((r, i) => i !== me && r !== "Employee" ? [i] : []) : [],
-    locked: me in moves, canAct: seats.includes(me) && !(me in moves),
-    ready: seats.filter(i => i in moves).length, total: seats.length,
-  };
+  const c = s.coup;
+  const { chair, director, trust, takeover, strikes, minutes, fired, powers, winner, reason } = c;
+  const result = { chair, director, trust, takeover, strikes, minutes, fired, powers,
+    deckSize: c.deck.length, discardSize: c.discard.length };
+  if (winner) return { ...result, winner, reason, roles: c.roles };
+  const role = c.roles[me];
+  if (role) {
+    result.role = role;
+    if (role === "Infiltrator" || (role === "Mole" && c.roles.length <= 6))
+      result.allies = c.roles.flatMap((r, i) =>
+        i !== me && r !== "Employee" ? [{ seat: i, role: r }] : []);
+  }
+  if (s.phase === "ballot") {
+    result.pending = active(c).filter(i => !(i in c.votes));
+    result.canAct = result.pending.includes(me);
+  } else if (me === actor(s)) {
+    result.canAct = true;
+    if (["nominate", "inspect", "special", "dismiss"].includes(s.phase))
+      result.targets = targets(c, s.phase);
+    if (["shortlist", "enact"].includes(s.phase)) result.hand = c.hand;
+    if (s.phase === "enact") result.canVeto = takeover === 5 && !c.vetoDenied;
+    if (s.phase === "peek") result.preview = c.deck.slice(0, 3);
+    if (s.phase === "finding") result.finding = c.finding;
+  }
+  return result;
 }
