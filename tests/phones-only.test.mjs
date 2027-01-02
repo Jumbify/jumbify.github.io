@@ -418,3 +418,21 @@ test("TV Rush sends public snapshots only from the host to seated phones", async
   assert.deepEqual(second.view.arena, arena);
   assert.equal(owner.view.arena, undefined);
 });
+
+test("Corporate Coup requires five seats and gives the owner only their own role", async () => {
+  const { room, owner, guest, join } = await setup("coup");
+  await join("Lou");
+  await join("Ace");
+  await owner.act("start");
+  assert.equal(owner.view.phase, "lobby");
+  await join("Max");
+  await owner.act("start");
+  assert.equal(owner.view.phase, "nominate");
+  assert.equal(owner.view.role, room.s.coup.roles[0]);
+  assert.equal(guest.view.role, room.s.coup.roles[1]);
+  assert.equal(owner.view.roles, undefined);
+  await guest.act("reset");
+  assert.equal(owner.view.phase, "nominate");
+  await owner.act("reset");
+  assert.equal(owner.view.role, undefined);
+});

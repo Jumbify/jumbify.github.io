@@ -428,8 +428,8 @@ body #room.party-room .crew .person {
 }
 /* Keep every game on one TV screen. */
 @media (min-width: 851px) and (min-height: 600px) {
-  .shared #room.party-room:has(.browse) { font-size: min(2.08vh, 1.17vw); }
-  .shared #gameChoices { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .shared #room.party-room:has(.browse) { font-size: min(1.94vh, 1.09vw); }
+  .shared #gameChoices { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   .shared #gameChoices .cover { aspect-ratio: 2.35; }
   .shared .browse-head { margin-bottom: .6em; }
 }

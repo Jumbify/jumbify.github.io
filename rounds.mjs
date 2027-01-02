@@ -1,4 +1,5 @@
 import { paceView } from "./pace.mjs";
+import * as coup from "./coup.mjs";
 import * as agent from "./agent.mjs";
 import * as pinpoint from "./pinpoint.mjs";
 import { advance as advanceSignal } from "./signal.mjs";
@@ -7,6 +8,7 @@ import * as bluff from "./bluff.mjs";
 import * as social from "./social.mjs";
 
 export const modes = {
+  coup: { engine: coup, min: 5, max: 10, rounds: 1 },
   agent: { engine: agent, min: 4, max: 12, rounds: 3 },
   pinpoint: { engine: pinpoint, max: 12 },
   likely: { engine: social, max: 16, rounds: 8 },
@@ -121,7 +123,7 @@ export function act(s, me, m, connected) {
     return punch.draft(s, me, m.value);
   if (
     m.type !== "submit" ||
-    !["write", "vote"].includes(s.phase) ||
+    (s.mode !== "coup" && !["write", "vote"].includes(s.phase)) ||
     !open
   )
     return false;

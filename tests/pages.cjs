@@ -22,6 +22,7 @@ const assert = require("node:assert/strict");
       "most-likely",
       "punchline",
       "bluff-bowl",
+      "corporate-coup",
       "double-agent",
       "pinpoint",
       "mind-meld",

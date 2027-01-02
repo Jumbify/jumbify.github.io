@@ -18,7 +18,7 @@ const assert = require("node:assert/strict");
     // Filter the main page by type.
     const filter = await open(mobile);
     await filter.goto(hub);
-    for (const [label, count] of [["Action", 4], ["Social", 8], ["All", 12]]) {
+    for (const [label, count] of [["Action", 4], ["Social", 9], ["All", 13]]) {
       const button = filter.locator("#types button", { hasText: label });
       assert.equal(await button.innerText(), label + " (" + count + ")");
       await button.click();
@@ -124,7 +124,7 @@ const assert = require("node:assert/strict");
       await host.click("#browseGames");
       for (const page of [host, ...guests]) {
         await page.waitForSelector(".browse");
-        assert.equal(await page.locator("#gameChoices button").count(), 12);
+        assert.equal(await page.locator("#gameChoices button").count(), 13);
         for (const selector of ["#library article", "#gameChoices button"]) {
           const ids = await page.locator(selector).evaluateAll(cards =>
             cards.map(card => card.dataset.game || card.dataset.pick));
@@ -140,7 +140,7 @@ const assert = require("node:assert/strict");
       // Filtering is personal, and a vote never undoes it.
       await host.click('#roomTypes [data-type="action"]');
       assert.equal(await host.locator("#gameChoices button:visible").count(), 4);
-      assert.equal(await guest.locator("#gameChoices button:visible").count(), 12);
+      assert.equal(await guest.locator("#gameChoices button:visible").count(), 13);
       await guest.click('[data-pick="knockout"]');
       await host.locator('[data-pick="knockout"]').getByText("1 vote").waitFor();
       assert.equal(await host.locator("#gameChoices button:visible").count(), 4);
