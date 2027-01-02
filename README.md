@@ -36,6 +36,19 @@ The short links `/leyline` and `/meadowknight` redirect to the matching games on
 
 ## Party Games
 
+### Corporate Coup
+
+Play at /partygames/corporate-coup with 5–10 players. The Chair nominates a
+Director. A majority elects the pair to sign separate, secret spending orders.
+Two Investments earn Trust. Any Diversion earns a Takeover unless a majority
+spends one of two audits before the reveal. Audits expose both signatures and
+turn a split into Trust. Two failed elections in a row earn a Takeover.
+
+Employees win at four Trust. Infiltrators win at four Takeovers or when
+their Mole directs two Takeovers. The Chair rotates and everyone stays in play.
+Run `node tests/coup.cjs http://localhost:8787` with Playwright and the local
+Worker running to exercise a shared screen and five phones through replay.
+
 ### Party Rush
 
 Choose **Main Cup** or **Encore Cup** in the host lobby. Each cup has ten

@@ -1,3 +1,4 @@
+import { coupGame, renderCoup } from "./coup.js";
 import { enhanceLikely, likelyAward } from "./likely.js";
 import { enhancePunch } from "./punch.js";
 import { enhanceMeld, playMeld } from "./meld.js";
@@ -7,6 +8,7 @@ import { agentGame, enhanceAgent, playAgent, renderBrief, updateBrief } from "./
 import { wordKey } from "./words.js";
 import { gains, seat, since } from "./motion.js";
 export const games = {
+  coup: coupGame,
   agent: agentGame,
   pinpoint: {
     name: "Pinpoint",
@@ -150,6 +152,7 @@ export function choosePack(g, send) {
   }
 }
 export function renderRound(room, g, send, escape) {
+  if (g.mode === "coup") return renderCoup(room, g, send, escape);
   if (g.mode === "pinpoint") return renderPin(room, g, send, escape);
   const {
     players,

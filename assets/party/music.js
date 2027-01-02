@@ -52,7 +52,7 @@ function playMusic() {
   } catch {}
 }
 
-const sharedTracks = { pinpoint: "meld", agent: "signal" };
+const sharedTracks = { coup: "signal", pinpoint: "meld", agent: "signal" };
 
 export function music(game) {
   const name = game?.host || game?.owner

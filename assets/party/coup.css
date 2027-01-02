@@ -1,0 +1,59 @@
+[data-game="coup"] {
+  --paper: #102b39;
+  --text: #fff6db;
+  --accent: #91ebc8;
+}
+.cover.coup {
+  background: linear-gradient(115deg, #102b39 58%, transparent 58%),
+    repeating-linear-gradient(90deg, transparent 0 6cqw, #142b38 6cqw 7cqw),
+    repeating-linear-gradient(#94eace 0 7cqw, #142b38 7cqw 8cqw);
+}
+.cover.coup b {
+  position: absolute;
+  left: 6%;
+  top: 20%;
+  font: 15cqw/.98 Bangers;
+  color: #fff5d9;
+  transform: rotate(-6deg);
+  text-shadow: .6cqw .6cqw #112d3b;
+}
+.cover.coup b::after {
+  content: "↗";
+  position: absolute;
+  left: 68%;
+  top: 41%;
+  background: #ff644b;
+  color: #102b39;
+  padding: 0 3cqw 2cqw;
+  transform: rotate(12deg);
+}
+body[data-mode="coup"] {
+  --theme: #113440;
+  --pop: #8be6c5;
+  --day: linear-gradient(145deg,#c0ecde,#dbe3ed) fixed;
+  --night: linear-gradient(145deg,#11414a,#112336) fixed;
+}
+.cc-board { text-align: left }
+.cc-board small { display: block }
+.cc-track, .cc-options {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .6em;
+  margin: .7em 0;
+}
+.cc-track > div {
+  background: #103f42;
+  color: #a6ffdf;
+  font-weight: 800;
+  padding: .6em;
+  border-radius: .6em;
+}
+.cc-track > div + div { background: #502833; color: #ffb29c }
+.cc-track span { display: flex; gap: .25em; margin-top: .4em }
+.cc-track i { flex: 1; background: currentColor; opacity: .2; height: .38em; border-radius: 2px }
+.cc-track i.filled { opacity: 1 }
+.cc-role, .cc-log > div { padding: .55em 0; border-top: 1px solid #89969c75 }
+.cc-role { margin-top: .6em }
+.cc-role summary { cursor: pointer; font-weight: bold }
+.cc-log { max-height: 7em; overflow-y: auto; margin: .6em 0; font-size: .9em }
+.cc-board .cc-options button { margin: 0; min-width: 0; overflow-wrap: anywhere }
